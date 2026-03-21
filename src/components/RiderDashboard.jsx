@@ -144,9 +144,32 @@ export default function RiderDashboard({
 
   return (
     <section className="grid-role">
+      <article className="card hero-card full-width">
+        <p className="eyebrow">Rider hub</p>
+        <div className="section-heading">
+          <div className="metric">
+            <strong>GHS {formatAmount(earningsSummary.available)}</strong>
+            <span>{formatAmount(earningsSummary.available)} Meal Credits available</span>
+          </div>
+          <div className="pill-row">
+            <span className="pill">{visibleActiveJobs.length} active jobs</span>
+            <span className="pill">{sortedAvailableJobs.length} open jobs</span>
+          </div>
+        </div>
+        <div className="order-flow">
+          <span>Accept Job</span>
+          <span>Complete Delivery</span>
+          <span>Request Payout</span>
+        </div>
+      </article>
+
       <article className="card full-width">
-        <h2>Rider earnings</h2>
-        <p className="muted">Accept jobs, complete deliveries, and your earnings will move from pending to available here.</p>
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow-label">Earnings</p>
+            <h2>Rider earnings</h2>
+          </div>
+        </div>
         <p className="muted">Earnings are reviewed and released within ~24 hours.</p>
         <p className="muted">{earningsTimelineHint(earningsSummary, earnings)}</p>
         <div className="list cards">
@@ -218,10 +241,12 @@ export default function RiderDashboard({
       </article>
 
       <article className="card full-width">
-        <h2>Available Jobs</h2>
-        <p className="muted">
-          These are ready_for_pickup orders that any rider can claim. Accept a job to earn and move it into your active jobs list.
-        </p>
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow-label">Open work</p>
+            <h2>Available jobs</h2>
+          </div>
+        </div>
         {sortedAvailableJobs.length === 0 ? (
           <p className="muted">No available jobs right now. Check back soon for new ready orders from vendors.</p>
         ) : (
@@ -262,10 +287,12 @@ export default function RiderDashboard({
       </article>
 
       <article className="card full-width">
-        <h2>My Active Jobs</h2>
-        <p className="muted">
-          After you claim a job, it moves here. Pick up, start delivery, then confirm with the student's PIN.
-        </p>
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow-label">In progress</p>
+            <h2>My active jobs</h2>
+          </div>
+        </div>
         {visibleActiveJobs.length === 0 ? (
           <p className="muted">No active rider jobs yet. Accept a job above to start earning.</p>
         ) : (

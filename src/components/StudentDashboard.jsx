@@ -166,25 +166,70 @@ export default function StudentDashboard({
 
   return (
     <section className="grid-role">
-      <article className="card">
-        <h2>Meal Credits</h2>
-        <p className="muted">Top up first, then place your order. Your available balance is what you can spend right now.</p>
-        <div className="metric">
-          <strong>GHS {formatAmount(wallet?.available_balance_mc)}</strong>
-          <span>({formatAmount(wallet?.available_balance_mc)} Meal Credits available)</span>
+      <article className="card hero-card full-width">
+        <p className="eyebrow">Student wallet</p>
+        <div className="section-heading">
+          <div className="metric">
+            <strong>GHS {formatAmount(wallet?.available_balance_mc)}</strong>
+            <span>{formatAmount(wallet?.available_balance_mc)} Meal Credits ready to spend</span>
+          </div>
+          <div className="pill-row">
+            <span className="pill">Reserved GHS {formatAmount(wallet?.reserved_balance_mc)}</span>
+            <span className="pill">{currentOrder ? "Live order updates" : "Order when ready"}</span>
+          </div>
         </div>
-        <p className="muted">
-          Reserved: GHS {formatAmount(wallet?.reserved_balance_mc)}
-          <br />
-          ({formatAmount(wallet?.reserved_balance_mc)} Meal Credits reserved)
-        </p>
-        <p className="muted">
-          Meal Credits are non-withdrawable and can only be used for food purchases on ChopBox.
-        </p>
+        <p className="muted">Top up, order food, and track delivery from one place.</p>
+        <div className="hero-actions">
+          <button
+            type="button"
+            onClick={onRequestTopup}
+            disabled={actionPending || !Number.isInteger(Number(topupAmountGhs)) || Number(topupAmountGhs) <= 0}
+          >
+            {actionPending ? "Redirecting..." : "Top Up"}
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={onPlaceOrder}
+            disabled={actionPending || !vendorProfileId || subtotalMc <= 0 || insufficientBalance}
+          >
+            Order Food
+          </button>
+        </div>
+      </article>
+
+      <article className="card">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow-label">Wallet</p>
+            <h2>Meal Credits</h2>
+          </div>
+        </div>
+        <div className="split-grid">
+          <div className="surface-strip">
+            <span className="eyebrow-label">Available</span>
+            <div className="number-block">
+              <strong>GHS {formatAmount(wallet?.available_balance_mc)}</strong>
+              <span className="muted">{formatAmount(wallet?.available_balance_mc)} Meal Credits</span>
+            </div>
+          </div>
+          <div className="surface-strip">
+            <span className="eyebrow-label">Reserved</span>
+            <div className="number-block">
+              <strong>GHS {formatAmount(wallet?.reserved_balance_mc)}</strong>
+              <span className="muted">{formatAmount(wallet?.reserved_balance_mc)} Meal Credits</span>
+            </div>
+          </div>
+        </div>
         <p className="muted">{reservationHint(currentOrder)}</p>
         <p className="muted">Available balance is ready to spend now. Reserved balance is already tied to active orders below and cannot be spent twice.</p>
         <div className="stack">
-          <strong>Reserved balance breakdown</strong>
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow-label">Reserve detail</p>
+              <h3>Active holds</h3>
+            </div>
+          </div>
           {reservationOrders.length ? (
             <div className="list">
               {reservationOrders.map((order) => (
@@ -221,12 +266,8 @@ export default function StudentDashboard({
               disabled={actionPending}
             />
           </label>
-          <button
-            type="button"
-            onClick={onRequestTopup}
-            disabled={actionPending || !Number.isInteger(Number(topupAmountGhs)) || Number(topupAmountGhs) <= 0}
-          >
-            {actionPending ? "Redirecting..." : "Top up to order"}
+          <button type="button" className="cta-wide" onClick={onRequestTopup} disabled={actionPending || !Number.isInteger(Number(topupAmountGhs)) || Number(topupAmountGhs) <= 0}>
+            {actionPending ? "Redirecting..." : "Top Up with Paystack"}
           </button>
           <p className="muted">You will go to Paystack, pay securely, then return here to see your updated balance.</p>
           {topupRequests.length ? (
@@ -251,8 +292,12 @@ export default function StudentDashboard({
       </article>
 
       <article className="card">
-        <h2>Browse menu</h2>
-        <p className="muted">Pick a vendor, add items, then review the total in the order box before submitting.</p>
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow-label">Discover</p>
+            <h2>Browse menu</h2>
+          </div>
+        </div>
         <div className="stack">
           <label>
             <span>Vendor</span>
@@ -312,15 +357,20 @@ export default function StudentDashboard({
       </article>
 
       <article className="card">
-        <h2>Place order</h2>
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow-label">Checkout</p>
+            <h2>Order summary</h2>
+          </div>
+        </div>
         <div className="stack">
-          <p className="muted">Your total is reserved when you place the order, then captured only after successful delivery.</p>
-          <p className="muted">Items selected: {selectedItemCount(cart)}</p>
+          <p className="muted">Your total is reserved when you order and captured only after successful delivery.</p>
+          <div className="pill-row">
+            <span className="pill">Items {selectedItemCount(cart)}</span>
+            <span className="pill">Delivery GHS {formatAmount(subtotalMc > 0 ? deliveryFeeMc : 0)}</span>
+          </div>
           <p className="muted">
             Subtotal: <AmountDisplay value={subtotalMc} />
-          </p>
-          <p className="muted">
-            Delivery fee: <AmountDisplay value={subtotalMc > 0 ? deliveryFeeMc : 0} />
           </p>
           <p>
             <strong>Total to reserve now: GHS {formatAmount(totalAmountMc)}</strong>
@@ -377,21 +427,29 @@ export default function StudentDashboard({
 
           <button
             type="button"
+            className="cta-wide"
             onClick={onPlaceOrder}
             disabled={actionPending || !vendorProfileId || subtotalMc <= 0 || insufficientBalance}
           >
-            {actionPending ? "Placing..." : insufficientBalance ? "Top up to order" : "Place order"}
+            {actionPending ? "Placing..." : insufficientBalance ? "Top Up to Order" : "Place Order"}
           </button>
         </div>
       </article>
 
       <article className="card">
-        <h2>Current order</h2>
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow-label">Live order</p>
+            <h2>Current order</h2>
+          </div>
+        </div>
         {currentOrder ? (
           <div className="stack">
-            <p className="muted">Watch this card for your next step and the latest delivery updates.</p>
-            <p><strong>Status:</strong> {currentOrder.status}</p>
-            <p className="muted">{studentOrderStatusHint(currentOrder)}</p>
+            <div className="surface-strip">
+              <p className="eyebrow-label">Status</p>
+              <h3 className="accent-text">{currentOrder.status}</h3>
+              <p className="muted">{studentOrderStatusHint(currentOrder)}</p>
+            </div>
             {currentOrder.needs_admin_attention ? (
               <p className="message info">
                 Order issue: {currentOrder.admin_attention_note || "This order has been flagged for admin attention."}
@@ -453,7 +511,12 @@ export default function StudentDashboard({
       </article>
 
       <article className="card full-width">
-        <h2>Order history</h2>
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow-label">History</p>
+            <h2>Past orders</h2>
+          </div>
+        </div>
         {orders.length === 0 ? (
           <p className="muted">You have not placed an order yet. Your completed and active orders will appear here.</p>
         ) : (

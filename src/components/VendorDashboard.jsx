@@ -187,14 +187,36 @@ export default function VendorDashboard({
   const activeMenuItems = menuItems.filter((item) => item.is_active);
   const inactiveMenuItems = menuItems.filter((item) => !item.is_active);
   const createPriceValid = Number(menuForm.price_mc) > 0;
+  const actionOrders = readyToProcessOrders.filter((order) => ["placed", "accepted", "preparing"].includes(order.status));
 
   return (
     <section className="grid-role">
+      <article className="card hero-card full-width">
+        <p className="eyebrow">Vendor console</p>
+        <div className="section-heading">
+          <div>
+            <h1>{actionOrders.length}</h1>
+            <p className="muted">orders need action now</p>
+          </div>
+          <div className="pill-row">
+            <span className="pill">{scheduledOrders.length} scheduled</span>
+            <span className="pill">{activeMenuItems.length} active items</span>
+          </div>
+        </div>
+        <div className="order-flow">
+          <span>Accept</span>
+          <span>Prepare</span>
+          <span>Ready</span>
+        </div>
+      </article>
+
       <article className="card full-width">
-        <h2>Vendor orders</h2>
-        <p className="muted">
-          Incoming work appears first. Accept the order, prepare the meal, then mark it ready to get riders.
-        </p>
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow-label">Orders</p>
+            <h2>Vendor orders</h2>
+          </div>
+        </div>
         {visibleOrders.length === 0 ? (
           <p className="muted">No vendor orders yet. New student orders will appear here automatically.</p>
         ) : (
@@ -276,8 +298,12 @@ export default function VendorDashboard({
       </article>
 
       <article className="card">
-        <h2>Menu items</h2>
-        <p className="muted">Create a simple menu so first-time students know exactly what they can order and what it costs.</p>
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow-label">Menu</p>
+            <h2>Add menu item</h2>
+          </div>
+        </div>
         {actionPending ? <p className="muted">Saving menu changes...</p> : null}
         {status?.message ? (
           <p className={`message ${status.type ?? "info"}`}>{status.message}</p>
@@ -329,7 +355,12 @@ export default function VendorDashboard({
       </article>
 
       <article className="card full-width">
-        <h2>Current vendor menu</h2>
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow-label">Catalog</p>
+            <h2>Current vendor menu</h2>
+          </div>
+        </div>
         <p className="muted">Keep active items visible to students. Mark items inactive instead of deleting them when they are unavailable.</p>
         {actionPending ? <p className="muted">Updating vendor menu...</p> : null}
         {menuItems.length === 0 ? (
