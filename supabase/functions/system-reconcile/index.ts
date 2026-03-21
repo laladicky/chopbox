@@ -20,7 +20,7 @@ Deno.serve(async (request) => {
 
     const { data: staleOrders, error: staleOrdersError } = await supabase
       .from("orders")
-      .select("id, status, rider_profile_id, needs_admin_attention, admin_attention_note, ready_at")
+      .select("id, student_profile_id, status, rider_profile_id, needs_admin_attention, admin_attention_note, ready_at")
       .in("status", ["ready_for_pickup", "rider_assigned"])
       .lt("ready_at", minutesAgoIso(STUCK_READY_MINUTES));
 
@@ -69,6 +69,18 @@ Deno.serve(async (request) => {
           throw new Error(eventError.message);
         }
 
+        const { error: notificationError } = await supabase.rpc("create_notification", {
+          p_profile_id: order.student_profile_id,
+          p_title: "Order issue update",
+          p_body: `We're having trouble finding a rider for your order ${order.id}. We're opening the job to other riders now.`,
+          p_category: "order_issue",
+          p_order_id: order.id,
+        });
+
+        if (notificationError) {
+          throw new Error(notificationError.message);
+        }
+
         releasedClaims += 1;
         continue;
       }
@@ -106,6 +118,18 @@ Deno.serve(async (request) => {
 
         if (eventError) {
           throw new Error(eventError.message);
+        }
+
+        const { error: notificationError } = await supabase.rpc("create_notification", {
+          p_profile_id: order.student_profile_id,
+          p_title: "Order issue update",
+          p_body: `We're having trouble finding a rider for your order ${order.id}. Our team has been alerted.`,
+          p_category: "order_issue",
+          p_order_id: order.id,
+        });
+
+        if (notificationError) {
+          throw new Error(notificationError.message);
         }
 
         flaggedOrders += 1;

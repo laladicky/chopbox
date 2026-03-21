@@ -147,6 +147,7 @@ export default function RiderDashboard({
       <article className="card full-width">
         <h2>Rider earnings</h2>
         <p className="muted">Accept jobs, complete deliveries, and your earnings will move from pending to available here.</p>
+        <p className="muted">Earnings are reviewed and released within ~24 hours.</p>
         <p className="muted">{earningsTimelineHint(earningsSummary, earnings)}</p>
         <div className="list cards">
           <div className="card nested">

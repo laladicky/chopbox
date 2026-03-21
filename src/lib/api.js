@@ -433,10 +433,6 @@ export async function requestRiderPayout(payload = {}) {
   return invokeFunction("rider-request-payout", payload);
 }
 
-export async function requestManualTopup(payload) {
-  return invokeFunction("request-manual-topup", payload);
-}
-
 export async function approveManualTopup(payload) {
   return invokeFunction("admin-approve-manual-topup", payload);
 }
