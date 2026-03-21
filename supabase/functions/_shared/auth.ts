@@ -13,19 +13,23 @@ export async function requireAuthenticatedUser(request: Request) {
     throw new Error("Missing Authorization header");
   }
 
+  const bearerPrefix = "Bearer ";
+  const accessToken = authorization.startsWith(bearerPrefix)
+    ? authorization.slice(bearerPrefix.length).trim()
+    : authorization.trim();
+
+  if (!accessToken) {
+    throw new Error("Missing Bearer token");
+  }
+
   const supabase = createClient(supabaseUrl, anonKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
     },
-    global: {
-      headers: {
-        Authorization: authorization,
-      },
-    },
   });
 
-  const { data, error } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getUser(accessToken);
 
   if (error || !data.user) {
     throw new Error("Authentication required");
