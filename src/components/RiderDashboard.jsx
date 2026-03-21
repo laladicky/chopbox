@@ -63,6 +63,16 @@ function nextRiderStep(order) {
   return "No rider action is available.";
 }
 
+function riderStatusHint(order) {
+  if (order.status === "rider_assigned") return "You won this job. Go to the vendor and collect the order.";
+  if (order.status === "picked_up") return "Pickup is confirmed. Start delivery when you leave the vendor.";
+  if (order.status === "in_transit") return "The order is on the way. Ask the student for the delivery PIN at handoff.";
+  if (order.status === "delivery_failed") return "Delivery failed. Wait for admin guidance before retrying anything.";
+  if (order.status === "delivered") return "Delivery is complete. Earnings should move through settlement next.";
+  if (order.status === "cancelled" || order.status === "rejected") return "This order is closed and needs no further rider action.";
+  return "Follow the delivery steps in order.";
+}
+
 function getEarningsSummary(earnings) {
   return earnings.reduce((summary, row) => {
     const amount = Number(row.net_amount_mc ?? 0);
@@ -209,8 +219,11 @@ export default function RiderDashboard({
                 ) : null}
 
                 <button onClick={() => onClaimJob(order.id)} disabled={actionPending || visibleActiveJobs.length >= 5}>
-                  Accept Job
+                  Claim job to earn
                 </button>
+                {visibleActiveJobs.length >= 5 ? (
+                  <p className="muted">Job limit reached. Finish one active job before claiming another.</p>
+                ) : null}
               </div>
             ))}
           </div>
@@ -241,6 +254,7 @@ export default function RiderDashboard({
                   </div>
 
                   <p className="muted">{nextRiderStep(order)}</p>
+                  <p className="muted">{riderStatusHint(order)}</p>
                   <p className="muted">Total: GHS {formatAmount(order.total_amount_mc)} ({formatAmount(order.total_amount_mc)} Meal Credits)</p>
                   <p className="muted">Delivery fee: GHS {formatAmount(order.delivery_fee_mc)} ({formatAmount(order.delivery_fee_mc)} Meal Credits)</p>
                   <p className="muted">
@@ -255,7 +269,7 @@ export default function RiderDashboard({
                         onClick={() => onTransition(order.id, "picked_up")}
                         disabled={actionPending}
                       >
-                        Mark picked_up
+                        Confirm pickup
                       </button>
                     ) : null}
 
@@ -264,7 +278,7 @@ export default function RiderDashboard({
                         onClick={() => onTransition(order.id, "in_transit")}
                         disabled={actionPending}
                       >
-                        Mark in_transit
+                        Start delivery
                       </button>
                     ) : null}
                   </div>
@@ -293,7 +307,7 @@ export default function RiderDashboard({
                         onClick={() => onConfirmDelivery(order.id)}
                         disabled={actionPending || !deliveryPinValue}
                       >
-                        Confirm delivery
+                        Confirm delivery with PIN
                       </button>
                     </div>
                   ) : null}

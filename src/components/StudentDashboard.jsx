@@ -71,6 +71,22 @@ function hasActiveDeliveryPin(order) {
   return new Date(order.delivery_pin_expires_at).getTime() > Date.now();
 }
 
+function studentOrderStatusHint(order) {
+  if (!order) return "Your latest order and live updates appear here.";
+  if (order.status === "placed") return order.scheduled_for ? "Your order is scheduled and waiting for its time window." : "Your order is waiting for the vendor to accept it.";
+  if (order.status === "accepted") return "The vendor accepted your order and should start preparing it soon.";
+  if (order.status === "preparing") return "The vendor is preparing your meal now.";
+  if (order.status === "ready_for_pickup") return "Your meal is ready. Riders can now claim the delivery.";
+  if (order.status === "rider_assigned") return "A rider has claimed your order and should head to the vendor.";
+  if (order.status === "picked_up") return "Your rider has picked up the order and is about to start delivery.";
+  if (order.status === "in_transit") return "Your rider is on the way. Keep your delivery PIN ready for handoff.";
+  if (order.status === "delivered") return "Delivery is complete and your reserved credits were captured.";
+  if (order.status === "cancelled") return "This order was cancelled and any releasable reserved credits should be returned.";
+  if (order.status === "rejected") return "The vendor rejected this order, so it is closed.";
+  if (order.status === "delivery_failed") return "Delivery failed and this order may need admin follow-up.";
+  return "Check this card for the latest order progress.";
+}
+
 export default function StudentDashboard({
   wallet,
   orders,
@@ -302,10 +318,20 @@ export default function StudentDashboard({
           <div className="stack">
             <p className="muted">Watch this card for your next step and the latest delivery updates.</p>
             <p><strong>Status:</strong> {currentOrder.status}</p>
+            <p className="muted">{studentOrderStatusHint(currentOrder)}</p>
             {currentOrder.scheduled_for ? <p><strong>Scheduled for:</strong> {formatDateTime(currentOrder.scheduled_for)}</p> : null}
             <p><strong>Subtotal:</strong> <AmountDisplay value={currentOrder.subtotal_mc} /></p>
             <p><strong>Total:</strong> <AmountDisplay value={currentOrder.total_amount_mc} label="will be used" /></p>
             <p className="muted">Order ID: {currentOrder.id}</p>
+            {currentOrderCanCancel ? (
+              <p className="muted">You can still cancel this scheduled order now. Reserved credits will be released.</p>
+            ) : null}
+            {currentOrder.scheduled_for && !currentOrderCanCancel ? (
+              <p className="muted">This scheduled order can no longer be cancelled here because it is now actionable or already being processed.</p>
+            ) : null}
+            {!currentOrder.scheduled_for && ["placed", "accepted", "preparing", "ready_for_pickup", "rider_assigned", "picked_up", "in_transit"].includes(currentOrder.status) ? (
+              <p className="muted">This active order cannot be cancelled from the student side at this stage.</p>
+            ) : null}
             {currentOrderHasActiveDeliveryPin ? (
               <div className="card">
                 <h3>Delivery PIN</h3>

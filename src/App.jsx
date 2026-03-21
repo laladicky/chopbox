@@ -75,6 +75,24 @@ function transitionSuccessMessage(nextStatus) {
   return `Order moved to ${nextStatus}.`;
 }
 
+function blockedActionMessage(message, fallback) {
+  const text = (message ?? "").toLowerCase();
+
+  if (text.includes("invalid jwt")) {
+    return "Your session expired. Refresh the page and sign in again, then retry.";
+  }
+
+  if (text.includes("scheduled") && text.includes("before")) {
+    return "This scheduled order is still locked. Wait until its scheduled time before taking action.";
+  }
+
+  if (text.includes("not allowed") || text.includes("forbidden")) {
+    return "This action is blocked for your account or the order's current state.";
+  }
+
+  return message || fallback;
+}
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -492,9 +510,12 @@ export default function App() {
         });
       } catch (error) {
         if (cancelled) return;
+        const message = error instanceof Error ? error.message : "Failed to verify Paystack top-up";
         setStatus({
           type: "error",
-          message: error instanceof Error ? error.message : "Failed to verify Paystack top-up",
+          message: message.toLowerCase().includes("paystack")
+            ? message
+            : `Payment was not confirmed yet. Your wallet was not credited. ${blockedActionMessage(message, "Try verifying again from your latest top-up entry.")}`,
         });
       } finally {
         url.searchParams.delete("paystack_topup");
@@ -617,7 +638,7 @@ export default function App() {
     } catch (error) {
       setStatus({
         type: "error",
-        message: error instanceof Error ? error.message : "Action failed",
+        message: blockedActionMessage(error instanceof Error ? error.message : "", "Action failed"),
       });
       return null;
     } finally {
@@ -710,8 +731,8 @@ export default function App() {
       setStatus({
         type: "success",
         message: scheduledForIso
-          ? "Scheduled order placed and credits reserved."
-          : "Order placed and credits reserved.",
+          ? "Scheduled order placed. Your credits are reserved now, and the vendor can act on it after the scheduled time."
+          : "Order placed. The vendor can now accept it, and your credits are reserved until delivery or cancellation.",
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Action failed";
@@ -863,11 +884,19 @@ export default function App() {
         throw new Error("Paystack checkout URL was not returned");
       }
 
+      setStatus({
+        type: "info",
+        message: `Redirecting to Paystack. Current balance: GHS ${Number(wallet?.available_balance_mc ?? 0).toFixed(2)}. After payment, you will return here and we will verify the top-up before credits are added.`,
+      });
+
       window.location.assign(result.authorization_url);
     } catch (error) {
       setStatus({
         type: "error",
-        message: error instanceof Error ? error.message : "Failed to start Paystack top-up",
+        message: blockedActionMessage(
+          error instanceof Error ? error.message : "",
+          "Failed to start Paystack top-up. No payment was created.",
+        ),
       });
       setActionPending(false);
     }

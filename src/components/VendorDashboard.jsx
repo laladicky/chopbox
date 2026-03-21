@@ -54,6 +54,20 @@ function nextVendorStep(order) {
   return "No vendor action is available.";
 }
 
+function vendorStatusHint(order) {
+  if (order.status === "placed") return "Waiting for your decision. Accept to start work on this order.";
+  if (order.status === "accepted") return "You accepted this order. Move it into preparation when work begins.";
+  if (order.status === "preparing") return "Food is being prepared. Mark it ready when the meal can be collected.";
+  if (order.status === "ready_for_pickup") return "The meal is ready and riders can now claim the job.";
+  if (order.status === "rider_assigned") return "A rider is assigned. Keep the order ready for pickup handoff.";
+  if (order.status === "picked_up") return "The rider has collected the order. Delivery is now in progress.";
+  if (order.status === "in_transit") return "The rider is delivering this order now.";
+  if (order.status === "delivery_failed") return "Delivery failed. This order may need admin help.";
+  if (order.status === "delivered") return "This order has been delivered successfully.";
+  if (order.status === "cancelled" || order.status === "rejected") return "This order is closed.";
+  return "Check the current status before taking action.";
+}
+
 function formatDateTime(value) {
   if (!value) return "n/a";
   return new Date(value).toLocaleString();
@@ -203,6 +217,7 @@ export default function VendorDashboard({
                       </div>
 
                       <p className="muted">{nextVendorStep(order)}</p>
+                      <p className="muted">{vendorStatusHint(order)}</p>
 
                       <div className="actions">
                         {order.status === "placed" ? (
