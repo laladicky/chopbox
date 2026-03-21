@@ -8,6 +8,10 @@ alter table public.profiles
   add column if not exists business_description text,
   add column if not exists onboarding_completed_at timestamptz;
 
+update public.profiles
+set onboarding_completed_at = coalesce(onboarding_completed_at, created_at)
+where onboarding_completed_at is null;
+
 create or replace function public.handle_new_auth_user()
 returns trigger
 language plpgsql

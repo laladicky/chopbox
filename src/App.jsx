@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bell, ChevronDown, CircleUserRound, LogOut, RefreshCw, WalletMinimal, Store } from "lucide-react";
 import AuthScreen from "./components/AuthScreen.jsx";
+import AuthCallback from "./components/AuthCallback.jsx";
 import OnboardingScreen from "./components/OnboardingScreen.jsx";
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
@@ -37,11 +38,11 @@ import {
   requestRiderPayout,
   rejectManualTopup,
   initializePaystackTopup,
-  signUpWithPassword,
+  completeOnboarding,
+  signUp,
   signInWithPassword,
   signOut,
   transitionOrder,
-  updateMyProfile,
   updateVendorMenuItem,
   verifyPaystackTopup,
 } from "./lib/api.js";
@@ -98,17 +99,8 @@ function blockedActionMessage(message, fallback) {
   return message || fallback;
 }
 
-function isProfileComplete(profile) {
-  if (!profile?.role) return false;
-
-  if (profile.role === "vendor") {
-    return Boolean(profile.business_name?.trim() && profile.phone?.trim() && profile.campus?.trim());
-  }
-
-  return Boolean(profile.full_name?.trim() && profile.phone?.trim() && profile.campus?.trim());
-}
-
 export default function App() {
+  const [pathname, setPathname] = useState(() => window.location.pathname);
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [wallet, setWallet] = useState(null);
@@ -150,6 +142,15 @@ export default function App() {
   const [handledPaystackReference, setHandledPaystackReference] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const handlePopState = () => setPathname(window.location.pathname);
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -642,12 +643,12 @@ export default function App() {
     }
   }
 
-  async function handleSignUp({ email, password, role }) {
+  async function handleSignUp({ email, password, role, full_name, business_name }) {
     try {
       setAuthPending(true);
       setAuthError("");
       setAuthMessage("");
-      const result = await signUpWithPassword({ email, password, role });
+      const result = await signUp({ email, password, role, full_name, business_name });
 
       if (!result.session) {
         setAuthMessage("Check your email to confirm your account, then sign in.");
@@ -1113,7 +1114,7 @@ export default function App() {
           hall_residence: profile?.role === "student" ? values.hall_residence.trim() || null : null,
         };
 
-      await updateMyProfile(payload);
+      await completeOnboarding(payload);
       await refreshRoleData();
       const nextProfile = await getMyProfile();
       setProfile(nextProfile);
@@ -1126,6 +1127,10 @@ export default function App() {
     } finally {
       setOnboardingPending(false);
     }
+  }
+
+  if (pathname === "/auth/callback") {
+    return <AuthCallback onResolved={() => setPathname(window.location.pathname)} />;
   }
 
   if (loadingApp && !session) {
@@ -1148,7 +1153,7 @@ export default function App() {
     return <main className="auth-shell"><p>Loading your ChopBox dashboard...</p></main>;
   }
 
-  if (!isProfileComplete(profile)) {
+  if (!profile?.onboarding_completed_at) {
     return (
       <OnboardingScreen
         profile={profile}

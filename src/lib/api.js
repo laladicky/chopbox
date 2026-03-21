@@ -1,5 +1,18 @@
 import { supabase } from "./supabase.js";
 
+function getAppUrl() {
+  const configured = import.meta.env.VITE_APP_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/$/, "");
+  }
+
+  if (typeof window !== "undefined") {
+    return window.location.origin;
+  }
+
+  throw new Error("Missing VITE_APP_URL");
+}
+
 async function toErrorMessage(name, error, payload) {
   if (payload?.error) {
     return payload.error;
@@ -78,14 +91,17 @@ export async function signInWithPassword(email, password) {
   return data;
 }
 
-export async function signUpWithPassword({ email, password, role }) {
+export async function signUp({ email, password, role, full_name, business_name }) {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       data: {
         role,
+        full_name,
+        business_name,
       },
+      emailRedirectTo: `${getAppUrl()}/auth/callback`,
     },
   });
 
@@ -94,6 +110,10 @@ export async function signUpWithPassword({ email, password, role }) {
   }
 
   return data;
+}
+
+export async function signUpWithPassword(payload) {
+  return signUp(payload);
 }
 
 export async function signOut() {
@@ -135,7 +155,7 @@ export async function getMyProfile() {
   return data;
 }
 
-export async function updateMyProfile(values) {
+export async function completeOnboarding(values) {
   const userId = await requireCurrentUserId();
   const payload = {
     ...values,
@@ -155,6 +175,10 @@ export async function updateMyProfile(values) {
   }
 
   return data;
+}
+
+export async function updateMyProfile(values) {
+  return completeOnboarding(values);
 }
 
 export async function getMyWallet() {

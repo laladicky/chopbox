@@ -12,12 +12,19 @@ export default function AuthScreen({ onSignIn, onSignUp, pending, error, message
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("student");
+  const [name, setName] = useState("");
 
   async function handleSubmit(event) {
     event.preventDefault();
 
     if (mode === "signup") {
-      await onSignUp({ email, password, role });
+      await onSignUp({
+        email,
+        password,
+        role,
+        full_name: role === "vendor" ? "" : name,
+        business_name: role === "vendor" ? name : "",
+      });
       return;
     }
 
@@ -56,22 +63,34 @@ export default function AuthScreen({ onSignIn, onSignUp, pending, error, message
 
         <form className="stack" onSubmit={handleSubmit}>
           {mode === "signup" ? (
-            <div className="role-picker">
-              {ROLE_OPTIONS.map((option) => {
-                const Icon = option.icon;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className={role === option.id ? "role-choice active" : "role-choice"}
-                    onClick={() => setRole(option.id)}
-                  >
-                    <Icon size={18} strokeWidth={1.9} />
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              <div className="role-picker">
+                {ROLE_OPTIONS.map((option) => {
+                  const Icon = option.icon;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className={role === option.id ? "role-choice active" : "role-choice"}
+                      onClick={() => setRole(option.id)}
+                    >
+                      <Icon size={18} strokeWidth={1.9} />
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <label>
+                <span>{role === "vendor" ? "Business name" : "Full name"}</span>
+                <input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder={role === "vendor" ? "Mama T's Kitchen" : "Jefferson Manu"}
+                  required
+                />
+              </label>
+            </>
           ) : null}
 
           <label>
