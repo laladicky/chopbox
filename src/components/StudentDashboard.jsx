@@ -106,6 +106,13 @@ function firstName(name) {
   return String(name ?? "").trim().split(" ")[0] || "there";
 }
 
+function greetingForTime() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
 function formatDateLabel(value) {
   if (!value) return "Unknown date";
   return new Date(value).toLocaleDateString(undefined, {
@@ -341,20 +348,9 @@ export default function StudentDashboard({
       {activeView === "home" ? (
         <div className="mobile-stack">
           <article className="mobile-hero">
-            <p className="eyebrow">Hello, {firstName(profileName)}</p>
-            <div className="hero-balance">
-              <span>Wallet balance</span>
-              <strong>GHS {formatAmount(wallet?.available_balance_mc)}</strong>
-            </div>
-            <div className="hero-metrics">
-              <div className="metric-chip">
-                <span>Available</span>
-                <strong>GHS {formatAmount(wallet?.available_balance_mc)}</strong>
-              </div>
-              <div className="metric-chip">
-                <span>Reserved</span>
-                <strong>GHS {formatAmount(wallet?.reserved_balance_mc)}</strong>
-              </div>
+            <p className="eyebrow">{greetingForTime()}, {firstName(profileName)}</p>
+            <div className="hero-copy">
+              <h2>Ready to order?</h2>
             </div>
             <div className="hero-actions compact">
               <button type="button" onClick={() => setActiveView("menu")}>
@@ -378,7 +374,7 @@ export default function StudentDashboard({
               <h3>Wallet</h3>
               <WalletMinimal size={18} strokeWidth={1.9} className="section-icon" />
             </div>
-            <div className="detail-list">
+            <div className="wallet-grid">
               <div className="detail-row">
                 <span>Available</span>
                 <strong>GHS {formatAmount(wallet?.available_balance_mc)}</strong>
@@ -430,7 +426,7 @@ export default function StudentDashboard({
                 {actionPending ? "Opening..." : "Top Up"}
               </button>
             </div>
-            <p className="muted">Pay in Paystack. Balance updates after verification.</p>
+            <p className="muted">Balance updates after verification.</p>
           </article>
 
           <article className="mobile-card">
