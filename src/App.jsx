@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, WalletMinimal, Store } from "lucide-react";
+import { Bell, ChevronDown, CircleUserRound, LogOut, RefreshCw, WalletMinimal, Store } from "lucide-react";
 import AuthScreen from "./components/AuthScreen.jsx";
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
@@ -134,6 +134,7 @@ export default function App() {
   });
   const [handledPaystackReference, setHandledPaystackReference] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -1103,9 +1104,12 @@ export default function App() {
           {profile?.role !== "admin" ? (
             <button
               type="button"
-              className="notification-trigger secondary"
+              className="notification-trigger secondary icon-button"
               title="Notifications"
-              onClick={() => setNotificationsOpen((current) => !current)}
+              onClick={() => {
+                setNotificationsOpen((current) => !current);
+                setProfileMenuOpen(false);
+              }}
             >
               <Bell size={18} strokeWidth={1.9} />
               {unreadNotificationCount > 0 ? (
@@ -1113,12 +1117,44 @@ export default function App() {
               ) : null}
             </button>
           ) : null}
-          <button className="secondary" onClick={refreshRoleData} disabled={loadingApp || actionPending}>
-            Refresh
+          <button
+            type="button"
+            className="secondary icon-button"
+            title="Refresh"
+            onClick={refreshRoleData}
+            disabled={loadingApp || actionPending}
+          >
+            <RefreshCw size={18} strokeWidth={1.9} />
           </button>
-          <button className="secondary" onClick={handleSignOut}>
-            Sign out
-          </button>
+          <div className="profile-menu-wrap">
+            <button
+              type="button"
+              className="secondary profile-trigger"
+              title="Profile"
+              onClick={() => {
+                setProfileMenuOpen((current) => !current);
+                setNotificationsOpen(false);
+              }}
+            >
+              <CircleUserRound size={18} strokeWidth={1.9} />
+              <ChevronDown size={16} strokeWidth={1.9} />
+            </button>
+            {profileMenuOpen ? (
+              <div className="profile-menu">
+                <button
+                  type="button"
+                  className="profile-menu-item"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    handleSignOut();
+                  }}
+                >
+                  <LogOut size={16} strokeWidth={1.9} />
+                  Sign out
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
       </header>
 

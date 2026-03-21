@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CreditCard, ReceiptText, Search, ShoppingBag, WalletMinimal } from "lucide-react";
 
 const MENU_FILTERS = ["all", "meals", "rice", "drinks", "snacks"];
+const HISTORY_STORAGE_KEY = "chopbox-cleared-history";
 
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
@@ -90,6 +91,10 @@ function studentOrderStatusHint(order) {
   return order.status;
 }
 
+function isActiveStudentOrder(order) {
+  return !["delivered", "cancelled", "rejected"].includes(order?.status);
+}
+
 function orderStatusTone(status) {
   if (["delivered"].includes(status)) return "success";
   if (["cancelled", "rejected", "delivery_failed"].includes(status)) return "danger";
@@ -99,6 +104,40 @@ function orderStatusTone(status) {
 
 function firstName(name) {
   return String(name ?? "").trim().split(" ")[0] || "there";
+}
+
+function formatDateLabel(value) {
+  if (!value) return "Unknown date";
+  return new Date(value).toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function groupHistoryOrders(orders) {
+  return orders.reduce((groups, order) => {
+    const key = formatDateLabel(order.delivered_at ?? order.updated_at ?? order.placed_at ?? order.created_at);
+    groups[key] = groups[key] ?? [];
+    groups[key].push(order);
+    return groups;
+  }, {});
+}
+
+function readClearedHistory() {
+  if (typeof window === "undefined") return [];
+
+  try {
+    const value = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+    return value ? JSON.parse(value) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeClearedHistory(ids) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(ids));
 }
 
 function filterMatches(item, searchTerm, category) {
@@ -152,12 +191,12 @@ function StudentOrderCard({
 
       {order.needs_admin_attention ? (
         <p className="message info">
-          {order.admin_attention_note || "We’re checking an issue with this order."}
+          {order.admin_attention_note || "We're checking an issue with this order."}
         </p>
       ) : null}
 
       {!order.needs_admin_attention && order.status === "ready_for_pickup" ? (
-        <p className="muted">We’re having trouble finding a rider.</p>
+        <p className="muted">We're having trouble finding a rider.</p>
       ) : null}
 
       <div className="detail-list compact">
@@ -237,8 +276,12 @@ export default function StudentDashboard({
   actionPending,
 }) {
   const [activeView, setActiveView] = useState("home");
+  const [ordersView, setOrdersView] = useState("active");
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [trackedOrderId, setTrackedOrderId] = useState("");
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [clearedHistoryIds, setClearedHistoryIds] = useState([]);
   const currentOrder = orders[0] ?? null;
   const subtotalMc = menuItems.reduce((sum, item) => sum + (item.price_mc * (cart[item.id] ?? 0)), 0);
   const totalAmountMc = subtotalMc + (subtotalMc > 0 ? deliveryFeeMc : 0);
@@ -252,6 +295,29 @@ export default function StudentDashboard({
     () => menuItems.filter((item) => filterMatches(item, searchTerm, categoryFilter)),
     [menuItems, searchTerm, categoryFilter],
   );
+  const activeOrders = useMemo(
+    () => orders.filter((order) => isActiveStudentOrder(order)),
+    [orders],
+  );
+  const trackedOrder = activeOrders.find((order) => order.id === trackedOrderId) ?? activeOrders[0] ?? currentOrder;
+  const visibleHistoryOrders = useMemo(
+    () => orders.filter((order) => !isActiveStudentOrder(order) && !clearedHistoryIds.includes(order.id)),
+    [orders, clearedHistoryIds],
+  );
+  const historyGroups = useMemo(
+    () => Object.entries(groupHistoryOrders(visibleHistoryOrders)),
+    [visibleHistoryOrders],
+  );
+
+  useEffect(() => {
+    setClearedHistoryIds(readClearedHistory());
+  }, []);
+
+  useEffect(() => {
+    if (!trackedOrderId && activeOrders[0]?.id) {
+      setTrackedOrderId(activeOrders[0].id);
+    }
+  }, [activeOrders, trackedOrderId]);
 
   return (
     <section className="student-shell">
@@ -564,40 +630,122 @@ export default function StudentDashboard({
 
       {activeView === "orders" ? (
         <div className="mobile-stack">
-          <StudentOrderCard
-            order={currentOrder}
-            canCancel={currentOrderCanCancel}
-            hasActiveDeliveryPin={currentOrderHasActiveDeliveryPin}
-            actionPending={actionPending}
-            onCancelScheduledOrder={onCancelScheduledOrder}
-          />
-
           <article className="mobile-card">
             <div className="section-title-row">
-              <h3>Order history</h3>
-              <span className="muted">{orders.length}</span>
-            </div>
-            {orders.length === 0 ? (
-              <p className="muted">No orders yet</p>
-            ) : (
-              <div className="compact-list">
-                {orders.map((order) => (
-                  <div className="compact-row order-history-row" key={order.id}>
-                    <div>
-                      <div className="row-inline">
-                        <strong>Order #{shortOrderId(order.id)}</strong>
-                        <span className={`status-pill ${orderStatusTone(order.status)}`}>
-                          {studentOrderStatusHint(order)}
-                        </span>
-                      </div>
-                      {order.scheduled_for ? <p className="muted">{formatDateTime(order.scheduled_for)}</p> : null}
-                    </div>
-                    <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
-                  </div>
-                ))}
+              <h3>Orders</h3>
+              <div className="sub-tabs">
+                <button
+                  type="button"
+                  className={ordersView === "active" ? "filter-chip active" : "filter-chip"}
+                  onClick={() => setOrdersView("active")}
+                >
+                  Active
+                </button>
+                <button
+                  type="button"
+                  className={ordersView === "history" ? "filter-chip active" : "filter-chip"}
+                  onClick={() => setOrdersView("history")}
+                >
+                  History
+                </button>
               </div>
+            </div>
+
+            {ordersView === "active" ? (
+              activeOrders.length === 0 ? (
+                <p className="muted">No active orders</p>
+              ) : (
+                <div className="compact-list">
+                  {activeOrders.map((order) => (
+                    <div className="compact-row order-history-row" key={order.id}>
+                      <div>
+                        <div className="row-inline">
+                          <strong>Order #{shortOrderId(order.id)}</strong>
+                          <span className={`status-pill ${orderStatusTone(order.status)}`}>
+                            {studentOrderStatusHint(order)}
+                          </span>
+                        </div>
+                        {order.scheduled_for ? <p className="muted">{formatDateTime(order.scheduled_for)}</p> : null}
+                      </div>
+                      <div className="row-action-group">
+                        <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                        <div className="row-inline">
+                          <button
+                            type="button"
+                            className="secondary compact-button"
+                            onClick={() => setTrackedOrderId(order.id)}
+                          >
+                            Track
+                          </button>
+                          {isScheduledOrderLocked(order) ? (
+                            <button
+                              type="button"
+                              className="secondary compact-button"
+                              onClick={() => onCancelScheduledOrder(order.id)}
+                              disabled={actionPending}
+                            >
+                              Cancel
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : (
+              <>
+                <div className="section-title-row section-title-row-tight">
+                  <span className="muted">{visibleHistoryOrders.length} orders</span>
+                  <button
+                    type="button"
+                    className="secondary compact-button"
+                    onClick={() => setHistoryModalOpen(true)}
+                    disabled={visibleHistoryOrders.length === 0}
+                  >
+                    Clear history
+                  </button>
+                </div>
+                {historyGroups.length === 0 ? (
+                  <p className="muted">No history to show</p>
+                ) : (
+                  <div className="history-groups">
+                    {historyGroups.map(([dateLabel, dateOrders]) => (
+                      <div className="history-group" key={dateLabel}>
+                        <p className="history-date-label">{dateLabel}</p>
+                        <div className="compact-list">
+                          {dateOrders.map((order) => (
+                            <div className="compact-row order-history-row" key={order.id}>
+                              <div>
+                                <div className="row-inline">
+                                  <strong>Order #{shortOrderId(order.id)}</strong>
+                                  <span className={`status-pill ${orderStatusTone(order.status)}`}>
+                                    {studentOrderStatusHint(order)}
+                                  </span>
+                                </div>
+                                <p className="muted">{formatDateTime(order.delivered_at ?? order.updated_at ?? order.placed_at)}</p>
+                              </div>
+                              <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </article>
+
+          {ordersView === "active" ? (
+            <StudentOrderCard
+              order={trackedOrder}
+              canCancel={isScheduledOrderLocked(trackedOrder)}
+              hasActiveDeliveryPin={hasActiveDeliveryPin(trackedOrder)}
+              actionPending={actionPending}
+              onCancelScheduledOrder={onCancelScheduledOrder}
+            />
+          ) : null}
 
           <article className="mobile-card">
             <div className="section-title-row">
@@ -620,6 +768,35 @@ export default function StudentDashboard({
               </div>
             )}
           </article>
+        </div>
+      ) : null}
+
+      {historyModalOpen ? (
+        <div className="modal-overlay" onClick={() => setHistoryModalOpen(false)}>
+          <div className="confirm-modal" onClick={(event) => event.stopPropagation()}>
+            <h3>Clear order history?</h3>
+            <p className="muted">This hides past orders on this device.</p>
+            <div className="actions">
+              <button
+                type="button"
+                onClick={() => {
+                  const nextIds = [...new Set([...clearedHistoryIds, ...orders.filter((order) => !isActiveStudentOrder(order)).map((order) => order.id)])];
+                  setClearedHistoryIds(nextIds);
+                  writeClearedHistory(nextIds);
+                  setHistoryModalOpen(false);
+                }}
+              >
+                Clear history
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setHistoryModalOpen(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
     </section>

@@ -130,6 +130,11 @@ label span {
   align-items: center;
 }
 
+.icon-button {
+  width: 2.7rem;
+  height: 2.7rem;
+}
+
 .brand-lockup {
   display: flex;
   align-items: center;
@@ -161,6 +166,42 @@ label span {
   background: rgba(23, 107, 77, 0.08);
   color: var(--accent-strong);
   font-weight: 700;
+}
+
+.profile-menu-wrap {
+  position: relative;
+}
+
+.profile-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2.7rem;
+  padding: 0 0.75rem;
+}
+
+.profile-menu {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  min-width: 11rem;
+  padding: 0.35rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid rgba(20, 49, 39, 0.06);
+  box-shadow: 0 14px 28px rgba(18, 41, 32, 0.12);
+  z-index: 10;
+}
+
+.profile-menu-item {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  justify-content: flex-start;
+  background: rgba(255, 255, 255, 0.96);
+  color: #143127;
+  box-shadow: none;
 }
 
 .eyebrow {
@@ -862,13 +903,72 @@ h3 {
   padding: 0.55rem 0.72rem;
 }
 
+.sub-tabs {
+  display: inline-flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.section-title-row-tight {
+  margin-top: 0.35rem;
+}
+
+.history-groups {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.history-group {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.history-date-label {
+  margin-bottom: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #66786e;
+}
+
+.row-action-group {
+  display: grid;
+  gap: 0.45rem;
+  justify-items: end;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(14, 24, 19, 0.32);
+}
+
+.confirm-modal {
+  width: min(360px, 100%);
+  padding: 1rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid rgba(20, 49, 39, 0.06);
+  box-shadow: 0 18px 40px rgba(18, 41, 32, 0.16);
+}
+
 @media (max-width: 720px) {
   .app-header,
-  .header-actions,
   .list-row,
   .card-header {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .header-actions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
   }
 
   .auth-shell,
@@ -918,7 +1018,12 @@ h3 {
   .card-topline,
   .detail-row,
   .compact-row,
-  .notification-topline {
+  .notification-topline,
+  .row-action-group {
     align-items: flex-start;
+  }
+
+  .row-action-group {
+    justify-items: stretch;
   }
 }
