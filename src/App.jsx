@@ -1142,6 +1142,7 @@ export default function App() {
 
       {profile?.role === "student" ? (
         <StudentDashboard
+          profileName={profile?.full_name ?? ""}
           wallet={wallet}
           orders={orders}
           topupRequests={manualTopupRequests}

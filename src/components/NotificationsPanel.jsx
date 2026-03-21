@@ -11,7 +11,7 @@ function shortOrderId(orderId) {
 export default function NotificationsPanel({ notifications, unreadCount, onMarkRead, onMarkAllRead, actionPending }) {
   return (
     <article className="notification-panel">
-      <div className="card-header">
+      <div className="notification-panel-header">
         <div>
           <h2>Notifications</h2>
           <p className="muted">{unreadCount} unread</p>
@@ -33,12 +33,14 @@ export default function NotificationsPanel({ notifications, unreadCount, onMarkR
           {notifications.map((notification) => (
             <div className="notification-item" key={notification.id}>
               <div className="notification-copy">
-                <strong>{notification.title}</strong>
+                <div className="notification-topline">
+                  <strong>{notification.title}</strong>
+                  <span className="muted">{formatDateTime(notification.created_at)}</span>
+                </div>
                 {notification.order_id ? (
                   <p className="muted">Order #{shortOrderId(notification.order_id)}</p>
                 ) : null}
                 <p className="muted">{notification.body}</p>
-                <span className="muted">{formatDateTime(notification.created_at)}</span>
               </div>
               <div className="stack compact-actions">
                 <span className={`notification-badge ${notification.is_read ? "read" : "unread"}`}>
