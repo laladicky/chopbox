@@ -33,7 +33,6 @@ import {
   markNotificationRead,
   requestRiderPayout,
   rejectManualTopup,
-  runOperationalRecovery,
   initializePaystackTopup,
   signInWithPassword,
   signOut,
@@ -133,14 +132,6 @@ export default function App() {
   });
   const [handledPaystackReference, setHandledPaystackReference] = useState("");
 
-  async function runRecoverySafely() {
-    try {
-      await runOperationalRecovery();
-    } catch {
-      // Recovery should not block the normal dashboard refresh path.
-    }
-  }
-
   useEffect(() => {
     let active = true;
 
@@ -218,8 +209,6 @@ export default function App() {
         if (ignore) return;
 
         setProfile(nextProfile);
-        await runRecoverySafely();
-        if (ignore) return;
 
         if (nextProfile.role === "student") {
           const nextOrders = await getOrdersForRole();
@@ -329,7 +318,6 @@ export default function App() {
   }, [session]);
 
   async function refreshStudentData() {
-    await runRecoverySafely();
     const nextOrders = await getOrdersForRole();
     const nextWallet = await getMyWallet();
     const nextMenuItems = studentForm.vendor_profile_id
@@ -356,7 +344,6 @@ export default function App() {
   async function refreshVendorData() {
     if (!profile) return;
 
-    await runRecoverySafely();
     const nextOrders = await getOrdersForRole();
     const [nextMenuItems, nextNotifications] = await Promise.all([
       getVendorMenuItems(profile.id),
@@ -374,21 +361,18 @@ export default function App() {
   }
 
   async function refreshRiderOrders() {
-    await runRecoverySafely();
     const nextOrders = await getOrdersForRole();
     setOrders(nextOrders);
     setAdminOps(null);
   }
 
   async function refreshRiderAvailableJobs() {
-    await runRecoverySafely();
     const nextAvailableJobs = await getRiderAvailableJobs();
     setAvailableJobs(nextAvailableJobs);
     setAdminOps(null);
   }
 
   async function refreshRiderData() {
-    await runRecoverySafely();
     const [nextOrders, nextAvailableJobs, nextRiderEarnings, nextPayoutRequests, nextNotifications] = await Promise.all([
       getOrdersForRole(),
       getRiderAvailableJobs(),
@@ -425,7 +409,6 @@ export default function App() {
     }
 
     if (profile.role === "admin") {
-      await runRecoverySafely();
       const snapshot = await getAdminOpsSnapshot();
       setOrders([]);
       setWallet(null);

@@ -476,10 +476,6 @@ export async function verifyPaystackTopup(payload) {
   return invokeFunction("paystack-verify-topup", payload);
 }
 
-export async function runOperationalRecovery() {
-  return invokeFunction("system-reconcile", {});
-}
-
 export async function adminFlagOrderAttention(payload) {
   return invokeFunction("admin-flag-order-attention", payload);
 }
