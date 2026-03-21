@@ -152,6 +152,7 @@ export default function RiderDashboard({
         <div className="list cards">
           <div className="card nested">
             <strong>Available Earnings</strong>
+            <p className="muted">These earnings are cleared for payout requests.</p>
             <AmountDisplay value={earningsSummary.available} />
             {earningsSummary.available <= 0 ? (
               <p className="muted">No available earnings yet. Completed jobs will appear here after settlement.</p>
@@ -159,6 +160,7 @@ export default function RiderDashboard({
           </div>
           <div className="card nested">
             <strong>Pending Earnings</strong>
+            <p className="muted">These earnings are waiting for review and release before payout.</p>
             <AmountDisplay value={earningsSummary.pending} />
             {earningsSummary.pending <= 0 ? (
               <p className="muted">No pending earnings right now. Accept a job to start earning.</p>

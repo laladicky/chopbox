@@ -81,6 +81,14 @@ function topupStatusLabel(request) {
   return request.status;
 }
 
+function topupChannelLabel(request) {
+  if (request.metadata?.paystack_topup) {
+    return "Paystack top-up";
+  }
+
+  return "Wallet credit";
+}
+
 function topupStatusHint(request) {
   if (request.status === "succeeded") {
     return "Credits were added to your wallet.";
@@ -174,6 +182,7 @@ export default function StudentDashboard({
           Meal Credits are non-withdrawable and can only be used for food purchases on ChopBox.
         </p>
         <p className="muted">{reservationHint(currentOrder)}</p>
+        <p className="muted">Available balance is ready to spend now. Reserved balance is already tied to active orders below and cannot be spent twice.</p>
         <div className="stack">
           <strong>Reserved balance breakdown</strong>
           {reservationOrders.length ? (
@@ -191,6 +200,9 @@ export default function StudentDashboard({
           ) : (
             <p className="muted">No active reservations right now.</p>
           )}
+          {reservationOrders.length ? (
+            <p className="muted">The reserved total above should match the active order amounts listed here.</p>
+          ) : null}
           {hasInvisibleReservedBalance ? (
             <p className="message info">
               Some credits are still reserved, but no active order is visible here. Refresh the app or contact admin if this does not clear.
@@ -224,7 +236,7 @@ export default function StudentDashboard({
                   <div>
                     <strong>{topupStatusLabel(request)}</strong>
                     <p className="muted">
-                      {request.metadata?.paystack_topup ? "Paystack top-up" : "Manual top-up"} - {formatDateTime(request.created_at)}
+                      {topupChannelLabel(request)} - {formatDateTime(request.created_at)}
                     </p>
                     <p className="muted">{topupStatusHint(request)}</p>
                   </div>
