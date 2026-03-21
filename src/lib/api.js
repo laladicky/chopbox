@@ -1,0 +1,441 @@
+import { supabase } from "./supabase.js";
+
+async function toErrorMessage(name, error, payload) {
+  if (payload?.error) {
+    return payload.error;
+  }
+
+  const response = error?.context;
+
+  if (response && typeof response.clone === "function") {
+    try {
+      const body = await response.clone().json();
+      if (body?.error) {
+        return body.error;
+      }
+    } catch {
+      // Ignore JSON parse failures and fall back below.
+    }
+
+    try {
+      const text = await response.clone().text();
+      if (text) {
+        return text;
+      }
+    } catch {
+      // Ignore text parse failures and fall back below.
+    }
+  }
+
+  return error?.message ?? `Failed to call ${name}`;
+}
+
+async function requireCurrentUserId() {
+  const { data, error } = await supabase.auth.getUser();
+
+  if (error || !data.user) {
+    throw new Error("Authentication required");
+  }
+
+  return data.user.id;
+}
+
+async function invokeFunction(name, body) {
+  const { data, error } = await supabase.functions.invoke(name, { body });
+
+  if (error) {
+    throw new Error(await toErrorMessage(name, error, data));
+  }
+
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+
+  return data?.data ?? data;
+}
+
+export async function signInWithPassword(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
+export async function signOut() {
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function getSession() {
+  const { data, error } = await supabase.auth.getSession();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data.session;
+}
+
+export function onAuthStateChange(callback) {
+  return supabase.auth.onAuthStateChange((_event, session) => {
+    callback(session);
+  });
+}
+
+export async function getMyProfile() {
+  const userId = await requireCurrentUserId();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, role, full_name")
+    .eq("id", userId)
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
+export async function getMyWallet() {
+  const userId = await requireCurrentUserId();
+  const { data, error } = await supabase
+    .from("wallet_accounts")
+    .select("id, available_balance_mc, reserved_balance_mc")
+    .eq("profile_id", userId)
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
+export async function getMyManualTopupRequests() {
+  const userId = await requireCurrentUserId();
+  const { data, error } = await supabase
+    .from("payment_transactions")
+    .select("id, wallet_account_id, gross_amount_ghs, credits_issued_mc, status, metadata, created_at, completed_at, reversed_at")
+    .eq("profile_id", userId)
+    .contains("metadata", { manual_topup_request: true })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data ?? [];
+}
+
+export async function getMyNotifications() {
+  const userId = await requireCurrentUserId();
+  const { data, error } = await supabase
+    .from("notifications")
+    .select("id, order_id, title, body, category, is_read, read_at, created_at")
+    .eq("profile_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data ?? [];
+}
+
+export async function markNotificationRead(notificationId) {
+  const { data, error } = await supabase
+    .from("notifications")
+    .update({
+      is_read: true,
+      read_at: new Date().toISOString(),
+    })
+    .eq("id", notificationId)
+    .select("id")
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
+export async function getOrdersForRole() {
+  const { data, error } = await supabase
+    .from("orders")
+    .select(`
+      id,
+      student_profile_id,
+      vendor_profile_id,
+      rider_profile_id,
+      status,
+      subtotal_mc,
+      delivery_fee_mc,
+      total_amount_mc,
+      scheduled_for,
+      placed_at,
+      accepted_at,
+      ready_at,
+      picked_up_at,
+      delivered_at,
+      cancelled_at,
+      rejected_at,
+      delivery_pin_plaintext,
+      delivery_pin_expires_at,
+      order_items (
+        id,
+        item_name,
+        quantity,
+        unit_price_mc,
+        line_total_mc
+      )
+    `)
+    .order("placed_at", { ascending: false });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data ?? [];
+}
+
+export async function getAdminOpsSnapshot() {
+  const [
+    latestOrdersResult,
+    orderEventsResult,
+    walletLedgerResult,
+    paymentTransactionsResult,
+    vendorEarningsResult,
+    riderEarningsResult,
+    payoutRequestsResult,
+    adminAuditLogsResult,
+  ] = await Promise.all([
+    supabase
+      .from("orders")
+      .select("id, student_profile_id, vendor_profile_id, rider_profile_id, status, total_amount_mc, scheduled_for, placed_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at, rejected_at, needs_admin_attention, admin_attention_note, admin_attention_flagged_at")
+      .order("placed_at", { ascending: false })
+      .limit(25),
+    supabase
+      .from("order_events")
+      .select("id, order_id, event_type, actor_profile_id, actor_role, from_status, to_status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(15),
+    supabase
+      .from("wallet_ledger")
+      .select("id, wallet_account_id, entry_type, order_id, amount_mc, available_delta_mc, reserved_delta_mc, created_at")
+      .order("created_at", { ascending: false })
+      .limit(15),
+    supabase
+      .from("payment_transactions")
+      .select("id, profile_id, wallet_account_id, gross_amount_ghs, credits_issued_mc, status, metadata, created_at, completed_at")
+      .contains("metadata", { manual_topup_request: true })
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("vendor_earnings")
+      .select("id, order_id, vendor_profile_id, net_amount_mc, settlement_status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(10),
+    supabase
+      .from("rider_earnings")
+      .select("id, order_id, rider_profile_id, net_amount_mc, settlement_status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(10),
+    supabase
+      .from("payout_requests")
+      .select("id, beneficiary_profile_id, request_type, status, total_amount_mc, requested_at")
+      .order("requested_at", { ascending: false })
+      .limit(10),
+    supabase
+      .from("admin_audit_logs")
+      .select("id, actor_profile_id, action:action_type, target_table, target_id, created_at")
+      .order("created_at", { ascending: false })
+      .limit(15),
+  ]);
+
+  const results = [
+    latestOrdersResult,
+    orderEventsResult,
+    walletLedgerResult,
+    paymentTransactionsResult,
+    vendorEarningsResult,
+    riderEarningsResult,
+    payoutRequestsResult,
+    adminAuditLogsResult,
+  ];
+
+  for (const result of results) {
+    if (result.error) {
+      throw new Error(result.error.message);
+    }
+  }
+
+  return {
+    latestOrders: latestOrdersResult.data ?? [],
+    orderEvents: orderEventsResult.data ?? [],
+    walletLedger: walletLedgerResult.data ?? [],
+    manualTopupRequests: paymentTransactionsResult.data ?? [],
+    vendorEarnings: vendorEarningsResult.data ?? [],
+    riderEarnings: riderEarningsResult.data ?? [],
+    payoutRequests: payoutRequestsResult.data ?? [],
+    adminAuditLogs: adminAuditLogsResult.data ?? [],
+  };
+}
+
+export async function getDirectoryOptions(directory) {
+  return invokeFunction("directory-options", { directory });
+}
+
+export async function getVendorMenuItems(vendorProfileId) {
+  const { data, error } = await supabase
+    .from("vendor_menu_items")
+    .select("id, vendor_profile_id, name, description, price_mc, is_active")
+    .eq("vendor_profile_id", vendorProfileId)
+    .order("name", { ascending: true });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data ?? [];
+}
+
+export async function createVendorMenuItem(payload) {
+  const { data, error } = await supabase
+    .from("vendor_menu_items")
+    .insert({
+      vendor_profile_id: payload.vendor_profile_id,
+      name: payload.name,
+      description: payload.description,
+      price_mc: payload.price_mc,
+      is_active: true,
+    })
+    .select("id, vendor_profile_id, name, description, price_mc, is_active")
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
+export async function updateVendorMenuItem(itemId, values) {
+  const { data, error } = await supabase
+    .from("vendor_menu_items")
+    .update(values)
+    .eq("id", itemId)
+    .select("id, vendor_profile_id, name, description, price_mc, is_active")
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
+export async function getRiderAvailableJobs() {
+  return invokeFunction("rider-available-jobs", {});
+}
+
+export async function getMyRiderEarnings() {
+  const userId = await requireCurrentUserId();
+  const { data, error } = await supabase
+    .from("rider_earnings")
+    .select(`
+      id,
+      order_id,
+      rider_profile_id,
+      net_amount_mc,
+      settlement_status,
+      created_at,
+      payout_request_items (
+        id,
+        payout_request_id
+      )
+    `)
+    .eq("rider_profile_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data ?? [];
+}
+
+export async function getMyPayoutRequests() {
+  const userId = await requireCurrentUserId();
+  const { data, error } = await supabase
+    .from("payout_requests")
+    .select("id, request_type, status, total_amount_mc, requested_at, approved_at, rejected_at, paid_at")
+    .eq("beneficiary_profile_id", userId)
+    .order("requested_at", { ascending: false });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data ?? [];
+}
+
+export async function placeOrder(payload) {
+  return invokeFunction("place-order", payload);
+}
+
+export async function transitionOrder(payload) {
+  return invokeFunction("order-transition", payload);
+}
+
+export async function assignRider(payload) {
+  return invokeFunction("assign-rider", payload);
+}
+
+export async function claimRiderJob(payload) {
+  return invokeFunction("rider-claim-job", payload);
+}
+
+export async function confirmDelivery(payload) {
+  return invokeFunction("confirm-delivery", payload);
+}
+
+export async function markOrderEarningsAvailable(payload) {
+  return invokeFunction("earnings-mark-available", payload);
+}
+
+export async function requestRiderPayout(payload = {}) {
+  return invokeFunction("rider-request-payout", payload);
+}
+
+export async function requestManualTopup(payload) {
+  return invokeFunction("request-manual-topup", payload);
+}
+
+export async function approveManualTopup(payload) {
+  return invokeFunction("admin-approve-manual-topup", payload);
+}
+
+export async function rejectManualTopup(payload) {
+  return invokeFunction("admin-reject-manual-topup", payload);
+}
+
+export async function adminFlagOrderAttention(payload) {
+  return invokeFunction("admin-flag-order-attention", payload);
+}
+
+export async function adminReleaseRiderClaim(payload) {
+  return invokeFunction("admin-release-rider-claim", payload);
+}
+
+export async function adminCancelStuckOrder(payload) {
+  return invokeFunction("admin-cancel-stuck-order", payload);
+}

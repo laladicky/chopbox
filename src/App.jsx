@@ -1,0 +1,1129 @@
+import { useEffect, useState } from "react";
+import AuthScreen from "./components/AuthScreen.jsx";
+import StatusBanner from "./components/StatusBanner.jsx";
+import NotificationsPanel from "./components/NotificationsPanel.jsx";
+import StudentDashboard from "./components/StudentDashboard.jsx";
+import VendorDashboard from "./components/VendorDashboard.jsx";
+import RiderDashboard from "./components/RiderDashboard.jsx";
+import AdminDashboard from "./components/AdminDashboard.jsx";
+import { supabase } from "./lib/supabase.js";
+import {
+  approveManualTopup,
+  adminCancelStuckOrder,
+  adminFlagOrderAttention,
+  adminReleaseRiderClaim,
+  claimRiderJob,
+  confirmDelivery,
+  createVendorMenuItem,
+  getAdminOpsSnapshot,
+  getDirectoryOptions,
+  getMyNotifications,
+  getMyManualTopupRequests,
+  getMyPayoutRequests,
+  getMyProfile,
+  getMyRiderEarnings,
+  getMyWallet,
+  getOrdersForRole,
+  getRiderAvailableJobs,
+  getVendorMenuItems,
+  getSession,
+  markOrderEarningsAvailable,
+  onAuthStateChange,
+  placeOrder,
+  markNotificationRead,
+  requestRiderPayout,
+  requestManualTopup,
+  rejectManualTopup,
+  signInWithPassword,
+  signOut,
+  transitionOrder,
+  updateVendorMenuItem,
+} from "./lib/api.js";
+
+const DEFAULT_DELIVERY_FEE_MC = 5;
+const ACTIVE_RIDER_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
+const RIDER_PAYOUT_MINIMUM_MC = 50;
+const SCHEDULE_ORDER_LEAD_TIME_MINUTES = 15;
+
+function roleTitle(role) {
+  if (role === "student") return "Student";
+  if (role === "vendor") return "Vendor";
+  if (role === "rider") return "Rider";
+  return "Admin";
+}
+
+function getStudentOrderTotal(menuItems, cart, deliveryFeeMc) {
+  const subtotalMc = menuItems.reduce((sum, item) => sum + (item.price_mc * (cart[item.id] ?? 0)), 0);
+  return subtotalMc + (subtotalMc > 0 ? deliveryFeeMc : 0);
+}
+
+function toIsoStringFromDatetimeLocal(value) {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString();
+}
+
+export default function App() {
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [wallet, setWallet] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [vendors, setVendors] = useState([]);
+  const [studentMenuItems, setStudentMenuItems] = useState([]);
+  const [vendorMenuItems, setVendorMenuItems] = useState([]);
+  const [availableJobs, setAvailableJobs] = useState([]);
+  const [riderEarnings, setRiderEarnings] = useState([]);
+  const [payoutRequests, setPayoutRequests] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [manualTopupRequests, setManualTopupRequests] = useState([]);
+  const [adminOps, setAdminOps] = useState(null);
+  const [loadingApp, setLoadingApp] = useState(true);
+  const [authPending, setAuthPending] = useState(false);
+  const [actionPending, setActionPending] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [status, setStatus] = useState(null);
+  const [studentForm, setStudentForm] = useState({
+    vendor_profile_id: "",
+    timing: "now",
+    scheduled_for: "",
+  });
+  const [vendorMenuForm, setVendorMenuForm] = useState({
+    name: "",
+    description: "",
+    price_mc: "10.00",
+  });
+  const [manualTopupForm, setManualTopupForm] = useState({
+    amount_ghs: "20",
+  });
+  const [studentCart, setStudentCart] = useState({});
+  const [pins, setPins] = useState({
+    generated: {},
+    entered: {},
+  });
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadSession() {
+      try {
+        const currentSession = await getSession();
+        if (active) {
+          setSession(currentSession);
+        }
+      } catch (error) {
+        if (active) {
+          setAuthError(error instanceof Error ? error.message : "Failed to load session");
+        }
+      } finally {
+        if (active) {
+          setLoadingApp(false);
+        }
+      }
+    }
+
+    loadSession();
+
+    const { data: subscription } = onAuthStateChange((nextSession) => {
+      setSession(nextSession);
+      setStatus(null);
+    });
+
+    return () => {
+      active = false;
+      subscription.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!session) {
+      setProfile(null);
+      setWallet(null);
+      setOrders([]);
+      setVendors([]);
+      setStudentMenuItems([]);
+      setVendorMenuItems([]);
+      setAvailableJobs([]);
+      setRiderEarnings([]);
+      setPayoutRequests([]);
+      setNotifications([]);
+      setManualTopupRequests([]);
+      setAdminOps(null);
+      setVendorMenuForm({
+        name: "",
+        description: "",
+        price_mc: "10.00",
+      });
+      setStudentForm({
+        vendor_profile_id: "",
+        timing: "now",
+        scheduled_for: "",
+      });
+      setStudentCart({});
+      setManualTopupForm({
+        amount_ghs: "20",
+      });
+      setPins({
+        generated: {},
+        entered: {},
+      });
+      return;
+    }
+
+    let ignore = false;
+
+    async function loadAppData() {
+      try {
+        setLoadingApp(true);
+        const nextProfile = await getMyProfile();
+        if (ignore) return;
+
+        setProfile(nextProfile);
+
+        if (nextProfile.role === "student") {
+          const nextOrders = await getOrdersForRole();
+          if (ignore) return;
+          const [nextWallet, nextVendors, nextNotifications] = await Promise.all([
+            getMyWallet(),
+            getDirectoryOptions("vendors"),
+            getMyNotifications(),
+          ]);
+          const nextTopupRequests = await getMyManualTopupRequests();
+
+          if (ignore) return;
+          const nextVendorId = studentForm.vendor_profile_id || nextVendors[0]?.id || "";
+          const nextMenuItems = nextVendorId
+            ? await getVendorMenuItems(nextVendorId)
+            : [];
+
+          if (ignore) return;
+          setOrders(nextOrders);
+          setWallet(nextWallet);
+          setVendors(nextVendors);
+          setStudentForm((current) => ({
+            ...current,
+            vendor_profile_id: nextVendorId,
+          }));
+          setStudentMenuItems(nextMenuItems.filter((item) => item.is_active));
+          setVendorMenuItems([]);
+          setAvailableJobs([]);
+          setRiderEarnings([]);
+          setPayoutRequests([]);
+          setNotifications(nextNotifications);
+          setManualTopupRequests(nextTopupRequests);
+          setAdminOps(null);
+        } else if (nextProfile.role === "vendor") {
+          const nextOrders = await getOrdersForRole();
+          if (ignore) return;
+          const [nextMenuItems, nextNotifications] = await Promise.all([
+            getVendorMenuItems(nextProfile.id),
+            getMyNotifications(),
+          ]);
+          if (ignore) return;
+          setOrders(nextOrders);
+          setWallet(null);
+          setVendors([]);
+          setStudentMenuItems([]);
+          setVendorMenuItems(nextMenuItems);
+          setAvailableJobs([]);
+          setRiderEarnings([]);
+          setPayoutRequests([]);
+          setNotifications(nextNotifications);
+          setManualTopupRequests([]);
+          setAdminOps(null);
+        } else if (nextProfile.role === "rider") {
+          const [nextOrders, nextAvailableJobs, nextRiderEarnings, nextPayoutRequests, nextNotifications] = await Promise.all([
+            getOrdersForRole(),
+            getRiderAvailableJobs(),
+            getMyRiderEarnings(),
+            getMyPayoutRequests(),
+            getMyNotifications(),
+          ]);
+          if (ignore) return;
+          setOrders(nextOrders);
+          setWallet(null);
+          setVendors([]);
+          setStudentMenuItems([]);
+          setVendorMenuItems([]);
+          setAvailableJobs(nextAvailableJobs);
+          setRiderEarnings(nextRiderEarnings);
+          setPayoutRequests(nextPayoutRequests);
+          setNotifications(nextNotifications);
+          setManualTopupRequests([]);
+          setAdminOps(null);
+        } else {
+          const snapshot = await getAdminOpsSnapshot();
+          if (ignore) return;
+          setWallet(null);
+          setOrders([]);
+          setVendors([]);
+          setStudentMenuItems([]);
+          setVendorMenuItems([]);
+          setAvailableJobs([]);
+          setRiderEarnings([]);
+          setPayoutRequests([]);
+          setNotifications([]);
+          setManualTopupRequests([]);
+          setAdminOps(snapshot);
+        }
+      } catch (error) {
+        if (!ignore) {
+          setStatus({
+            type: "error",
+            message: error instanceof Error ? error.message : "Failed to load app data",
+          });
+        }
+      } finally {
+        if (!ignore) {
+          setLoadingApp(false);
+        }
+      }
+    }
+
+    loadAppData();
+
+    return () => {
+      ignore = true;
+    };
+  }, [session]);
+
+  async function refreshStudentData() {
+    const nextOrders = await getOrdersForRole();
+    const nextWallet = await getMyWallet();
+    const nextMenuItems = studentForm.vendor_profile_id
+      ? await getVendorMenuItems(studentForm.vendor_profile_id)
+      : [];
+    const nextNotifications = await getMyNotifications();
+    const nextTopupRequests = await getMyManualTopupRequests();
+
+    setOrders(nextOrders);
+    setWallet(nextWallet);
+    setStudentMenuItems(nextMenuItems.filter((item) => item.is_active));
+    setAvailableJobs([]);
+    setRiderEarnings([]);
+    setPayoutRequests([]);
+    setNotifications(nextNotifications);
+    setManualTopupRequests(nextTopupRequests);
+    setAdminOps(null);
+  }
+
+  async function refreshVendorData() {
+    if (!profile) return;
+
+    const nextOrders = await getOrdersForRole();
+    const [nextMenuItems, nextNotifications] = await Promise.all([
+      getVendorMenuItems(profile.id),
+      getMyNotifications(),
+    ]);
+
+    setOrders(nextOrders);
+    setVendorMenuItems(nextMenuItems);
+    setAvailableJobs([]);
+    setRiderEarnings([]);
+    setPayoutRequests([]);
+    setNotifications(nextNotifications);
+    setManualTopupRequests([]);
+    setAdminOps(null);
+  }
+
+  async function refreshRiderOrders() {
+    const nextOrders = await getOrdersForRole();
+    setOrders(nextOrders);
+    setAdminOps(null);
+  }
+
+  async function refreshRiderAvailableJobs() {
+    const nextAvailableJobs = await getRiderAvailableJobs();
+    setAvailableJobs(nextAvailableJobs);
+    setAdminOps(null);
+  }
+
+  async function refreshRiderData() {
+    const [nextOrders, nextAvailableJobs, nextRiderEarnings, nextPayoutRequests, nextNotifications] = await Promise.all([
+      getOrdersForRole(),
+      getRiderAvailableJobs(),
+      getMyRiderEarnings(),
+      getMyPayoutRequests(),
+      getMyNotifications(),
+    ]);
+
+    setOrders(nextOrders);
+    setAvailableJobs(nextAvailableJobs);
+    setRiderEarnings(nextRiderEarnings);
+    setPayoutRequests(nextPayoutRequests);
+    setNotifications(nextNotifications);
+    setManualTopupRequests([]);
+    setAdminOps(null);
+  }
+
+  async function refreshRoleData() {
+    if (!profile) return;
+
+    if (profile.role === "student") {
+      await refreshStudentData();
+      return;
+    }
+
+    if (profile.role === "vendor") {
+      await refreshVendorData();
+      return;
+    }
+
+    if (profile.role === "rider") {
+      await refreshRiderData();
+      return;
+    }
+
+    if (profile.role === "admin") {
+      const snapshot = await getAdminOpsSnapshot();
+      setOrders([]);
+      setWallet(null);
+      setAvailableJobs([]);
+      setRiderEarnings([]);
+      setPayoutRequests([]);
+      setNotifications([]);
+      setManualTopupRequests([]);
+      setAdminOps(snapshot);
+    }
+  }
+
+  useEffect(() => {
+    if (!session || !profile || profile.role === "admin") return undefined;
+
+    const channel = supabase
+      .channel(`notifications-${profile.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "notifications",
+          filter: `profile_id=eq.${profile.id}`,
+        },
+        () => {
+          getMyNotifications()
+            .then(setNotifications)
+            .catch((error) => {
+              setStatus({
+                type: "error",
+                message: error instanceof Error ? error.message : "Failed to refresh notifications",
+              });
+            });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [session, profile?.id, profile?.role]);
+
+  useEffect(() => {
+    if (!session || !profile || profile.role !== "student") return undefined;
+
+    const channel = supabase
+      .channel(`student-orders-${profile.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "orders",
+          filter: `student_profile_id=eq.${profile.id}`,
+        },
+        () => {
+          refreshStudentData().catch((error) => {
+            setStatus({
+              type: "error",
+              message: error instanceof Error ? error.message : "Failed to refresh student orders",
+            });
+          });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [session, profile?.id, profile?.role, studentForm.vendor_profile_id]);
+
+  useEffect(() => {
+    if (!session || !profile || profile.role !== "vendor") return undefined;
+
+    const channel = supabase
+      .channel(`vendor-orders-${profile.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "orders",
+          filter: `vendor_profile_id=eq.${profile.id}`,
+        },
+        () => {
+          refreshVendorData().catch((error) => {
+            setStatus({
+              type: "error",
+              message: error instanceof Error ? error.message : "Failed to refresh vendor orders",
+            });
+          });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [session, profile?.id, profile?.role]);
+
+  useEffect(() => {
+    if (!session || !profile || profile.role !== "rider") return undefined;
+
+    const channel = supabase
+      .channel(`rider-orders-${profile.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "orders",
+        },
+        (payload) => {
+          const nextOrder = payload.new ?? {};
+          const previousOrder = payload.old ?? {};
+          const wasAvailable = previousOrder.status === "ready_for_pickup" && !previousOrder.rider_profile_id;
+          const isAvailable = nextOrder.status === "ready_for_pickup" && !nextOrder.rider_profile_id;
+          const riderWasAssigned = previousOrder.rider_profile_id === profile.id;
+          const riderIsAssigned = nextOrder.rider_profile_id === profile.id;
+
+          if (wasAvailable || isAvailable) {
+            refreshRiderAvailableJobs().catch((error) => {
+              setStatus({
+                type: "error",
+                message: error instanceof Error ? error.message : "Failed to refresh available jobs",
+              });
+            });
+          }
+
+          if (riderWasAssigned || riderIsAssigned) {
+            refreshRiderOrders().catch((error) => {
+              setStatus({
+                type: "error",
+                message: error instanceof Error ? error.message : "Failed to refresh active jobs",
+              });
+            });
+          }
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [session, profile?.id, profile?.role]);
+
+  async function handleSignIn({ email, password }) {
+    try {
+      setAuthPending(true);
+      setAuthError("");
+      await signInWithPassword(email, password);
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Sign-in failed");
+    } finally {
+      setAuthPending(false);
+    }
+  }
+
+  async function handleSignOut() {
+    await signOut();
+  }
+
+  async function runAction(work, successMessage) {
+    try {
+      setActionPending(true);
+      const result = await work();
+      await refreshRoleData();
+      setStatus({
+        type: "success",
+        message: successMessage,
+      });
+      return result;
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Action failed",
+      });
+      return null;
+    } finally {
+      setActionPending(false);
+    }
+  }
+
+  async function handlePlaceOrder() {
+    if (!studentForm.vendor_profile_id) {
+      setStatus({
+        type: "error",
+        message: "Choose a vendor before placing an order.",
+      });
+      return;
+    }
+
+    const items = studentMenuItems
+      .filter((item) => (studentCart[item.id] ?? 0) > 0)
+      .map((item) => ({
+        menu_item_id: item.id,
+        quantity: studentCart[item.id],
+      }));
+
+    if (items.length === 0) {
+      setStatus({
+        type: "error",
+        message: "Choose at least one menu item before placing an order.",
+      });
+      return;
+    }
+
+    if (studentForm.timing === "later" && !studentForm.scheduled_for) {
+      setStatus({
+        type: "error",
+        message: "Choose a future time before placing a scheduled order.",
+      });
+      return;
+    }
+
+    const totalAmountMc = getStudentOrderTotal(studentMenuItems, studentCart, DEFAULT_DELIVERY_FEE_MC);
+    const availableBalanceMc = Number(wallet?.available_balance_mc ?? 0);
+    const scheduledForIso = studentForm.timing === "later"
+      ? toIsoStringFromDatetimeLocal(studentForm.scheduled_for)
+      : null;
+    const minimumScheduledTime = Date.now() + (SCHEDULE_ORDER_LEAD_TIME_MINUTES * 60 * 1000);
+
+    if (studentForm.timing === "later" && !scheduledForIso) {
+      setStatus({
+        type: "error",
+        message: "Choose a valid scheduled time before placing this order.",
+      });
+      return;
+    }
+
+    if (scheduledForIso && new Date(scheduledForIso).getTime() <= Date.now()) {
+      setStatus({
+        type: "error",
+        message: "Scheduled orders must use a future time.",
+      });
+      return;
+    }
+
+    if (scheduledForIso && new Date(scheduledForIso).getTime() < minimumScheduledTime) {
+      setStatus({
+        type: "error",
+        message: `Scheduled orders must be at least ${SCHEDULE_ORDER_LEAD_TIME_MINUTES} minutes from now.`,
+      });
+      return;
+    }
+
+    if (totalAmountMc > availableBalanceMc) {
+      setStatus({
+        type: "error",
+        message: `Insufficient Meal Credits. You do not have enough balance to place this order. Available: GHS ${availableBalanceMc.toFixed(2)}. Order total: GHS ${totalAmountMc.toFixed(2)}.`,
+      });
+      return;
+    }
+
+    let result = null;
+
+    try {
+      setActionPending(true);
+      result = await placeOrder({
+        vendor_profile_id: studentForm.vendor_profile_id,
+        items,
+        delivery_fee_mc: DEFAULT_DELIVERY_FEE_MC,
+        scheduled_for: scheduledForIso,
+      });
+      await refreshRoleData();
+      setStatus({
+        type: "success",
+        message: scheduledForIso
+          ? "Scheduled order placed and credits reserved."
+          : "Order placed and credits reserved.",
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Action failed";
+
+      if (message.toLowerCase().includes("insufficient available balance")) {
+        setStatus({
+          type: "error",
+          message: `Insufficient Meal Credits. You do not have enough balance to place this order. Available: GHS ${availableBalanceMc.toFixed(2)}. Order total: GHS ${totalAmountMc.toFixed(2)}.`,
+        });
+      } else {
+        setStatus({
+          type: "error",
+          message,
+        });
+      }
+    } finally {
+      setActionPending(false);
+    }
+
+    if (result) {
+      setStudentCart({});
+      setStudentForm((current) => ({
+        ...current,
+        timing: "now",
+        scheduled_for: "",
+      }));
+    }
+  }
+
+  async function handleTransition(orderId, nextStatus) {
+    const result = await runAction(
+      async () => transitionOrder({
+        order_id: orderId,
+        next_status: nextStatus,
+      }),
+      `Order moved to ${nextStatus}.`,
+    );
+
+    if (result?.delivery_pin) {
+      setPins((current) => ({
+        ...current,
+        generated: {
+          ...current.generated,
+          [orderId]: result.delivery_pin,
+        },
+        entered: {
+          ...current.entered,
+          [orderId]: result.delivery_pin,
+        },
+      }));
+      setStatus({
+        type: "success",
+        message: `Order moved to in_transit. Demo PIN: ${result.delivery_pin}`,
+      });
+    }
+  }
+
+  async function handleCancelScheduledOrder(orderId) {
+    await runAction(
+      async () => transitionOrder({
+        order_id: orderId,
+        next_status: "cancelled",
+      }),
+      "Scheduled order cancelled and credits released.",
+    );
+  }
+
+  async function handleClaimJob(orderId) {
+    await runAction(
+      async () => claimRiderJob({
+        order_id: orderId,
+      }),
+      "Job claimed successfully.",
+    );
+  }
+
+  async function handleRequestRiderPayout() {
+    await runAction(
+      async () => requestRiderPayout({}),
+      "Payout request submitted.",
+    );
+  }
+
+  async function handleConfirmDelivery(orderId) {
+    const pin = (pins.entered[orderId] ?? pins.generated[orderId] ?? "").trim();
+
+    if (!/^\d{6}$/.test(pin)) {
+      setStatus({
+        type: "error",
+        message: "Enter the 6-digit delivery PIN before confirming delivery.",
+      });
+      return;
+    }
+
+    const result = await runAction(
+      async () => confirmDelivery({
+        order_id: orderId,
+        delivery_pin: pin,
+      }),
+      "Delivery confirmed. Wallet capture and earnings creation completed.",
+    );
+
+    if (result) {
+      setPins((current) => ({
+        generated: {
+          ...current.generated,
+          [orderId]: "",
+        },
+        entered: {
+          ...current.entered,
+          [orderId]: "",
+        },
+      }));
+    }
+  }
+
+  async function handleMarkEarningsAvailable(orderId) {
+    await runAction(
+      async () => markOrderEarningsAvailable({
+        order_id: orderId,
+      }),
+      "Earnings marked available.",
+    );
+  }
+
+  async function handleRequestManualTopup() {
+    const amountGhs = Number(manualTopupForm.amount_ghs);
+
+    if (!Number.isInteger(amountGhs) || amountGhs <= 0) {
+      setStatus({
+        type: "error",
+        message: "Enter a whole-number top-up amount greater than zero.",
+      });
+      return;
+    }
+
+    const result = await runAction(
+      async () => requestManualTopup({
+        amount_ghs: amountGhs,
+      }),
+      "Top-up request submitted for admin review.",
+    );
+
+    if (result) {
+      setManualTopupForm({ amount_ghs: "20" });
+    }
+  }
+
+  async function handleApproveManualTopup(paymentTransactionId) {
+    await runAction(
+      async () => approveManualTopup({
+        payment_transaction_id: paymentTransactionId,
+      }),
+      "Top-up request approved and wallet credited.",
+    );
+  }
+
+  async function handleRejectManualTopup(paymentTransactionId) {
+    await runAction(
+      async () => rejectManualTopup({
+        payment_transaction_id: paymentTransactionId,
+      }),
+      "Top-up request rejected.",
+    );
+  }
+
+  async function handleAdminFlagOrder(orderId, needsAttention) {
+    await runAction(
+      async () => adminFlagOrderAttention({
+        order_id: orderId,
+        needs_attention: needsAttention,
+      }),
+      needsAttention ? "Order flagged for admin attention." : "Order attention flag cleared.",
+    );
+  }
+
+  async function handleAdminReleaseRiderClaim(orderId) {
+    await runAction(
+      async () => adminReleaseRiderClaim({
+        order_id: orderId,
+      }),
+      "Rider claim released. Order is claimable again.",
+    );
+  }
+
+  async function handleAdminCancelStuckOrder(orderId) {
+    await runAction(
+      async () => adminCancelStuckOrder({
+        order_id: orderId,
+      }),
+      "Stuck order cancelled.",
+    );
+  }
+
+  async function handleCreateMenuItem() {
+    if (!profile || profile.role !== "vendor") return;
+
+    const trimmedName = vendorMenuForm.name.trim();
+    const numericPrice = Number(vendorMenuForm.price_mc);
+
+    if (!trimmedName) {
+      setStatus({
+        type: "error",
+        message: "Enter a menu item name first.",
+      });
+      return;
+    }
+
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      setStatus({
+        type: "error",
+        message: "Enter a price greater than zero.",
+      });
+      return;
+    }
+
+    await runAction(
+      async () => createVendorMenuItem({
+        vendor_profile_id: profile.id,
+        name: trimmedName,
+        description: vendorMenuForm.description.trim() || null,
+        price_mc: numericPrice,
+      }),
+      "Menu item added.",
+    );
+
+    setVendorMenuForm({
+      name: "",
+      description: "",
+      price_mc: "10.00",
+    });
+  }
+
+  async function handleToggleMenuItem(itemId, isActive) {
+    await runAction(
+      async () => updateVendorMenuItem(itemId, {
+        is_active: isActive,
+      }),
+      isActive ? "Menu item enabled." : "Menu item disabled.",
+    );
+  }
+
+  async function handleUpdateMenuItem(itemId, values) {
+    const trimmedName = String(values.name ?? "").trim();
+    const numericPrice = Number(values.price_mc);
+
+    if (!trimmedName) {
+      setStatus({
+        type: "error",
+        message: "Item name is required.",
+      });
+      return;
+    }
+
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      setStatus({
+        type: "error",
+        message: "Item price must be greater than zero.",
+      });
+      return;
+    }
+
+    await runAction(
+      async () => updateVendorMenuItem(itemId, {
+        name: trimmedName,
+        description: String(values.description ?? "").trim() || null,
+        price_mc: numericPrice,
+      }),
+      "Menu item updated.",
+    );
+  }
+
+  async function handleMarkNotificationRead(notificationId) {
+    try {
+      await markNotificationRead(notificationId);
+      const nextNotifications = await getMyNotifications();
+      setNotifications(nextNotifications);
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Failed to mark notification as read",
+      });
+    }
+  }
+
+  if (loadingApp && !session) {
+    return <main className="auth-shell"><p>Loading...</p></main>;
+  }
+
+  if (!session) {
+    return (
+      <AuthScreen
+        onSignIn={handleSignIn}
+        pending={authPending}
+        error={authError}
+      />
+    );
+  }
+
+  if (loadingApp || !profile) {
+    return <main className="auth-shell"><p>Loading your ChopBox dashboard...</p></main>;
+  }
+
+  const riderActiveJobs = orders.filter((order) => ACTIVE_RIDER_STATUSES.has(order.status));
+  const studentOrderTotalMc = getStudentOrderTotal(studentMenuItems, studentCart, DEFAULT_DELIVERY_FEE_MC);
+  const studentHasInsufficientBalance = profile?.role === "student"
+    && studentOrderTotalMc > 0
+    && Number(wallet?.available_balance_mc ?? 0) < studentOrderTotalMc;
+  const unreadNotificationCount = notifications.filter((notification) => !notification.is_read).length;
+
+  return (
+    <main className="app-shell">
+      <header className="app-header">
+        <div>
+          <p className="eyebrow">ChopBox demo</p>
+          <h1>{roleTitle(profile?.role)} flow</h1>
+          <p className="muted">
+            Reads use RLS-protected Supabase queries. Sensitive mutations go through approved backend functions.
+          </p>
+        </div>
+
+        <div className="header-actions">
+          {profile?.role !== "admin" ? (
+            <span className="notification-count" title="Unread notifications">
+              {unreadNotificationCount}
+            </span>
+          ) : null}
+          <button className="secondary" onClick={refreshRoleData} disabled={loadingApp || actionPending}>
+            Refresh
+          </button>
+          <button className="secondary" onClick={handleSignOut}>
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      <StatusBanner status={status} />
+
+      {profile?.role !== "admin" ? (
+        <NotificationsPanel
+          notifications={notifications}
+          unreadCount={unreadNotificationCount}
+          onMarkRead={handleMarkNotificationRead}
+          actionPending={actionPending}
+        />
+      ) : null}
+
+      {loadingApp ? <p>Refreshing data...</p> : null}
+
+      {profile?.role === "student" ? (
+        <StudentDashboard
+          wallet={wallet}
+          orders={orders}
+          topupRequests={manualTopupRequests}
+          topupAmountGhs={manualTopupForm.amount_ghs}
+          vendors={vendors}
+          menuItems={studentMenuItems}
+          cart={studentCart}
+          vendorProfileId={studentForm.vendor_profile_id}
+          deliveryFeeMc={DEFAULT_DELIVERY_FEE_MC}
+          availableBalanceMc={Number(wallet?.available_balance_mc ?? 0)}
+          insufficientBalance={studentHasInsufficientBalance}
+          scheduledLeadTimeMinutes={SCHEDULE_ORDER_LEAD_TIME_MINUTES}
+          scheduleMode={studentForm.timing}
+          scheduledFor={studentForm.scheduled_for}
+          onScheduleModeChange={(mode) => {
+            setStudentForm((current) => ({
+              ...current,
+              timing: mode,
+              scheduled_for: mode === "now" ? "" : current.scheduled_for,
+            }));
+          }}
+          onScheduledForChange={(value) => {
+            setStudentForm((current) => ({
+              ...current,
+              scheduled_for: value,
+            }));
+          }}
+          onVendorChange={async (vendorId) => {
+            setStudentForm((current) => ({
+              ...current,
+              vendor_profile_id: vendorId,
+            }));
+            setStudentCart({});
+
+            if (!vendorId) {
+              setStudentMenuItems([]);
+              return;
+            }
+
+            try {
+              const nextMenuItems = await getVendorMenuItems(vendorId);
+              setStudentMenuItems(nextMenuItems.filter((item) => item.is_active));
+            } catch (error) {
+              setStatus({
+                type: "error",
+                message: error instanceof Error ? error.message : "Failed to load vendor menu",
+              });
+            }
+          }}
+          onQuantityChange={(itemId, quantity) => {
+            setStudentCart((current) => ({
+              ...current,
+              [itemId]: quantity,
+            }));
+          }}
+          onPlaceOrder={handlePlaceOrder}
+          onCancelScheduledOrder={handleCancelScheduledOrder}
+          onTopupAmountChange={(value) => {
+            setManualTopupForm({ amount_ghs: value });
+          }}
+          onRequestTopup={handleRequestManualTopup}
+          actionPending={actionPending}
+        />
+      ) : null}
+
+      {profile?.role === "vendor" ? (
+        <VendorDashboard
+          orders={orders}
+          onTransition={handleTransition}
+          actionPending={actionPending}
+          status={status}
+          menuItems={vendorMenuItems}
+          menuForm={vendorMenuForm}
+          onMenuFormChange={(field, value) => {
+            setVendorMenuForm((current) => ({ ...current, [field]: value }));
+          }}
+          onCreateMenuItem={handleCreateMenuItem}
+          onUpdateMenuItem={handleUpdateMenuItem}
+          onToggleMenuItem={handleToggleMenuItem}
+        />
+      ) : null}
+
+      {profile?.role === "rider" ? (
+        <RiderDashboard
+          availableJobs={availableJobs}
+          activeJobs={riderActiveJobs}
+          earnings={riderEarnings}
+          payoutRequests={payoutRequests}
+          payoutMinimumMc={RIDER_PAYOUT_MINIMUM_MC}
+          pins={pins}
+          onPinChange={(orderId, pin) => {
+            setPins((current) => ({
+              ...current,
+              entered: {
+                ...current.entered,
+                [orderId]: pin,
+              },
+            }));
+          }}
+          onClaimJob={handleClaimJob}
+          onRequestPayout={handleRequestRiderPayout}
+          onTransition={handleTransition}
+          onConfirmDelivery={handleConfirmDelivery}
+          actionPending={actionPending}
+        />
+      ) : null}
+
+      {profile?.role === "admin" ? (
+        <AdminDashboard snapshot={adminOps ?? {
+          latestOrders: [],
+          orderEvents: [],
+          walletLedger: [],
+          manualTopupRequests: [],
+          vendorEarnings: [],
+          riderEarnings: [],
+          payoutRequests: [],
+          adminAuditLogs: [],
+        }}
+          onMarkEarningsAvailable={handleMarkEarningsAvailable}
+          onApproveTopup={handleApproveManualTopup}
+          onRejectTopup={handleRejectManualTopup}
+          onFlagOrderAttention={handleAdminFlagOrder}
+          onReleaseRiderClaim={handleAdminReleaseRiderClaim}
+          onCancelOrder={handleAdminCancelStuckOrder}
+          actionPending={actionPending}
+        />
+      ) : null}
+    </main>
+  );
+}

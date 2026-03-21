@@ -1,0 +1,266 @@
+:root {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  color: #173429;
+  background: linear-gradient(180deg, #f4efe4 0%, #e8f1ec 100%);
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  overflow-x: hidden;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 12px;
+  padding: 0.8rem 1rem;
+  background: #1f7a5b;
+  color: #fff;
+}
+
+button.secondary {
+  background: #d9e6de;
+  color: #173429;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+input,
+select {
+  width: 100%;
+  border: 1px solid #c2d3c8;
+  border-radius: 12px;
+  padding: 0.8rem 0.9rem;
+  background: #fff;
+}
+
+label span {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+.auth-shell,
+.app-shell {
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+.auth-shell {
+  display: grid;
+  place-items: center;
+}
+
+.auth-card,
+.card {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(31, 122, 91, 0.12);
+  border-radius: 24px;
+  padding: 1.5rem;
+  box-shadow: 0 18px 40px rgba(23, 52, 41, 0.08);
+}
+
+.auth-card {
+  width: min(420px, 100%);
+}
+
+.app-shell {
+  width: min(1200px, 100%);
+  margin: 0 auto;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+
+.app-header > *,
+.list-row > *,
+.card-header > * {
+  min-width: 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.8rem;
+  margin: 0 0 0.3rem;
+  color: #5d7469;
+}
+
+.muted {
+  color: #5d7469;
+}
+
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.compact-actions {
+  gap: 0.5rem;
+  justify-items: end;
+}
+
+.menu-row {
+  align-items: flex-start;
+}
+
+.quantity-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.quantity-row button {
+  min-width: 2.5rem;
+  padding: 0.55rem 0.75rem;
+}
+
+.quantity-value {
+  min-width: 1.5rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.grid-role {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.metric strong {
+  display: block;
+  font-size: 2rem;
+}
+
+.message {
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.message.success {
+  background: #dff3e7;
+  color: #184f37;
+}
+
+.message.error {
+  background: #fde2df;
+  color: #8b2f24;
+}
+
+.message.info {
+  background: #e6effa;
+  color: #244e7d;
+}
+
+.notification-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 999px;
+  background: #1f7a5b;
+  color: #fff;
+  font-weight: 700;
+}
+
+.notification-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.5rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+
+.notification-badge.unread {
+  background: #fde2df;
+  color: #8b2f24;
+}
+
+.notification-badge.read {
+  background: #d9e6de;
+  color: #173429;
+}
+
+.list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.list.cards {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.list-row,
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.nested {
+  padding: 1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 720px) {
+  .app-header,
+  .header-actions,
+  .list-row,
+  .card-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .auth-shell,
+  .app-shell {
+    padding: 1rem;
+  }
+
+  .compact-actions {
+    justify-items: stretch;
+  }
+}

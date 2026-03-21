@@ -1,0 +1,363 @@
+function formatAmount(value) {
+  return Number(value ?? 0).toFixed(2);
+}
+
+function AmountDisplay({ value, label }) {
+  return (
+    <span>
+      GHS {formatAmount(value)}
+      <br />
+      <span className="muted">
+        ({formatAmount(value)} Meal Credits{label ? ` ${label}` : ""})
+      </span>
+    </span>
+  );
+}
+
+function reservationHint(order) {
+  if (!order) {
+    return "When you place an order, ChopBox moves the matching GHS value from available balance into reserved balance, with Meal Credits tracked underneath.";
+  }
+
+  if (order.status === "cancelled" || order.status === "rejected") {
+    return "This order ended without success, so its reserved balance should have been released back to your available balance.";
+  }
+
+  if (order.status === "delivered") {
+    return "This order was delivered, so the reserved amount should have been captured from your wallet.";
+  }
+
+  return "This order is still active, so its total should remain reserved until delivery or cancellation.";
+}
+
+function selectedItemCount(cart) {
+  return Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
+}
+
+function toDatetimeLocalValue(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const offset = date.getTimezoneOffset();
+  const localDate = new Date(date.getTime() - (offset * 60 * 1000));
+  return localDate.toISOString().slice(0, 16);
+}
+
+function formatDateTime(value) {
+  if (!value) return "n/a";
+  return new Date(value).toLocaleString();
+}
+
+function getMinimumScheduledValue(leadTimeMinutes) {
+  const target = new Date(Date.now() + (leadTimeMinutes * 60 * 1000));
+  return toDatetimeLocalValue(target.toISOString());
+}
+
+function isScheduledOrderLocked(order) {
+  return order?.status === "placed"
+    && Boolean(order?.scheduled_for)
+    && new Date(order.scheduled_for).getTime() > Date.now();
+}
+
+function hasActiveDeliveryPin(order) {
+  if (order?.status !== "in_transit") {
+    return false;
+  }
+
+  if (!order?.delivery_pin_plaintext || !order?.delivery_pin_expires_at) {
+    return false;
+  }
+
+  return new Date(order.delivery_pin_expires_at).getTime() > Date.now();
+}
+
+export default function StudentDashboard({
+  wallet,
+  orders,
+  topupRequests,
+  topupAmountGhs,
+  vendors,
+  menuItems,
+  cart,
+  vendorProfileId,
+  deliveryFeeMc,
+  availableBalanceMc,
+  insufficientBalance,
+  scheduledLeadTimeMinutes,
+  scheduleMode,
+  scheduledFor,
+  onScheduleModeChange,
+  onScheduledForChange,
+  onVendorChange,
+  onQuantityChange,
+  onPlaceOrder,
+  onCancelScheduledOrder,
+  onTopupAmountChange,
+  onRequestTopup,
+  actionPending,
+}) {
+  const currentOrder = orders[0] ?? null;
+  const subtotalMc = menuItems.reduce((sum, item) => sum + (item.price_mc * (cart[item.id] ?? 0)), 0);
+  const totalAmountMc = subtotalMc + (subtotalMc > 0 ? deliveryFeeMc : 0);
+  const minimumScheduledValue = getMinimumScheduledValue(scheduledLeadTimeMinutes);
+  const currentOrderCanCancel = isScheduledOrderLocked(currentOrder);
+  const currentOrderHasActiveDeliveryPin = hasActiveDeliveryPin(currentOrder);
+
+  return (
+    <section className="grid-role">
+      <article className="card">
+        <h2>Meal Credits</h2>
+        <div className="metric">
+          <strong>GHS {formatAmount(wallet?.available_balance_mc)}</strong>
+          <span>({formatAmount(wallet?.available_balance_mc)} Meal Credits available)</span>
+        </div>
+        <p className="muted">
+          Reserved: GHS {formatAmount(wallet?.reserved_balance_mc)}
+          <br />
+          ({formatAmount(wallet?.reserved_balance_mc)} Meal Credits reserved)
+        </p>
+        <p className="muted">
+          Meal Credits are non-withdrawable and can only be used for food purchases on ChopBox.
+        </p>
+        <p className="muted">{reservationHint(currentOrder)}</p>
+        <div className="stack">
+          <label>
+            <span>Top up amount (GHS)</span>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={topupAmountGhs}
+              onChange={(event) => onTopupAmountChange(event.target.value)}
+              disabled={actionPending}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={onRequestTopup}
+            disabled={actionPending || !Number.isInteger(Number(topupAmountGhs)) || Number(topupAmountGhs) <= 0}
+          >
+            {actionPending ? "Submitting..." : "Top up wallet"}
+          </button>
+          <p className="muted">Top-up requests are reviewed manually by an admin.</p>
+          {topupRequests.length ? (
+            <div className="list">
+              {topupRequests.slice(0, 5).map((request) => (
+                <div className="list-row" key={request.id}>
+                  <div>
+                    <strong>{request.status}</strong>
+                    <p className="muted">Requested {formatDateTime(request.created_at)}</p>
+                  </div>
+                  <AmountDisplay value={request.credits_issued_mc} label="requested" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">No top-up requests yet.</p>
+          )}
+        </div>
+      </article>
+
+      <article className="card">
+        <h2>Browse menu</h2>
+        <div className="stack">
+          <label>
+            <span>Vendor</span>
+            <select
+              value={vendorProfileId}
+              onChange={(event) => onVendorChange(event.target.value)}
+              required
+            >
+              <option value="">Select a vendor</option>
+              {vendors.map((vendor) => (
+                <option key={vendor.id} value={vendor.id}>
+                  {vendor.full_name || `Vendor ${vendor.id.slice(0, 8)}`}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {!vendorProfileId ? (
+            <p className="muted">Choose a vendor to view menu items.</p>
+          ) : menuItems.length === 0 ? (
+            <p className="muted">This vendor has no active menu items yet.</p>
+          ) : (
+            <div className="list">
+              {menuItems.map((item) => (
+                <div className="list-row menu-row" key={item.id}>
+                  <div>
+                    <strong>{item.name}</strong>
+                    {item.description ? <p className="muted">{item.description}</p> : null}
+                  </div>
+
+                  <div className="stack compact-actions">
+                    <AmountDisplay value={item.price_mc} />
+                    <div className="quantity-row">
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => onQuantityChange(item.id, Math.max(0, (cart[item.id] ?? 0) - 1))}
+                        disabled={actionPending || (cart[item.id] ?? 0) === 0}
+                      >
+                        -
+                      </button>
+                      <span className="quantity-value">{cart[item.id] ?? 0}</span>
+                      <button
+                        type="button"
+                        onClick={() => onQuantityChange(item.id, (cart[item.id] ?? 0) + 1)}
+                        disabled={actionPending}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </article>
+
+      <article className="card">
+        <h2>Place order</h2>
+        <div className="stack">
+          <p className="muted">Items selected: {selectedItemCount(cart)}</p>
+          <p className="muted">
+            Subtotal: <AmountDisplay value={subtotalMc} />
+          </p>
+          <p className="muted">
+            Delivery fee: <AmountDisplay value={subtotalMc > 0 ? deliveryFeeMc : 0} />
+          </p>
+          <p>
+            <strong>Total to reserve now: GHS {formatAmount(totalAmountMc)}</strong>
+            <br />
+            <span className="muted">({formatAmount(totalAmountMc)} Meal Credits will be used)</span>
+          </p>
+
+          <div className="stack">
+            <strong>Timing</strong>
+            <label>
+              <input
+                type="radio"
+                name="order-timing"
+                checked={scheduleMode === "now"}
+                onChange={() => onScheduleModeChange("now")}
+                disabled={actionPending}
+              />
+              {" "}Order now
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="order-timing"
+                checked={scheduleMode === "later"}
+                onChange={() => onScheduleModeChange("later")}
+                disabled={actionPending}
+              />
+              {" "}Schedule for later
+            </label>
+            {scheduleMode === "later" ? (
+              <label>
+                <span>Scheduled time</span>
+                <input
+                  type="datetime-local"
+                  value={toDatetimeLocalValue(scheduledFor)}
+                  onChange={(event) => onScheduledForChange(event.target.value)}
+                  min={minimumScheduledValue}
+                  disabled={actionPending}
+                />
+              </label>
+            ) : null}
+            {scheduleMode === "later" ? (
+              <p className="muted">
+                Scheduled orders must be at least {scheduledLeadTimeMinutes} minutes from now.
+              </p>
+            ) : null}
+          </div>
+
+          {insufficientBalance ? (
+            <p className="muted">
+              Insufficient Meal Credits. Available: GHS {formatAmount(availableBalanceMc)}. Order total: GHS {formatAmount(totalAmountMc)}.
+            </p>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={onPlaceOrder}
+            disabled={actionPending || !vendorProfileId || subtotalMc <= 0 || insufficientBalance}
+          >
+            {actionPending ? "Placing..." : "Place order"}
+          </button>
+        </div>
+      </article>
+
+      <article className="card">
+        <h2>Current order</h2>
+        {currentOrder ? (
+          <div className="stack">
+            <p><strong>Status:</strong> {currentOrder.status}</p>
+            {currentOrder.scheduled_for ? <p><strong>Scheduled for:</strong> {formatDateTime(currentOrder.scheduled_for)}</p> : null}
+            <p><strong>Subtotal:</strong> <AmountDisplay value={currentOrder.subtotal_mc} /></p>
+            <p><strong>Total:</strong> <AmountDisplay value={currentOrder.total_amount_mc} label="will be used" /></p>
+            <p className="muted">Order ID: {currentOrder.id}</p>
+            {currentOrderHasActiveDeliveryPin ? (
+              <div className="card">
+                <h3>Delivery PIN</h3>
+                <p>
+                  <strong>{currentOrder.delivery_pin_plaintext}</strong>
+                </p>
+                <p className="muted">Give this code to your rider to confirm delivery.</p>
+                <p className="muted">Valid until {formatDateTime(currentOrder.delivery_pin_expires_at)}.</p>
+              </div>
+            ) : null}
+            {currentOrder.order_items?.length ? (
+              <div className="list">
+                {currentOrder.order_items.map((item) => (
+                  <div className="list-row" key={item.id}>
+                    <span>{item.item_name} x {item.quantity}</span>
+                    <AmountDisplay value={item.line_total_mc} />
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {currentOrderCanCancel ? (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => onCancelScheduledOrder(currentOrder.id)}
+                disabled={actionPending}
+              >
+                Cancel scheduled order
+              </button>
+            ) : null}
+            <p className="muted">
+              Status comes from backend truth. Your wallet reflects reserve, release, and capture through the backend ledger flow.
+            </p>
+          </div>
+        ) : (
+          <p className="muted">No student order yet.</p>
+        )}
+      </article>
+
+      <article className="card full-width">
+        <h2>Order history</h2>
+        {orders.length === 0 ? (
+          <p className="muted">You have not placed an order yet.</p>
+        ) : (
+          <div className="list">
+            {orders.map((order) => (
+              <div className="list-row" key={order.id}>
+                <div>
+                  <strong>{order.status}</strong>
+                  <p className="muted">Order {order.id}</p>
+                  {order.scheduled_for ? <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}</p> : null}
+                </div>
+                <AmountDisplay value={order.total_amount_mc} />
+              </div>
+            ))}
+          </div>
+        )}
+      </article>
+    </section>
+  );
+}

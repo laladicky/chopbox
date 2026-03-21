@@ -1,0 +1,60 @@
+import { requirePost, jsonResponse } from "../_shared/http.ts";
+import { requireAuthenticatedUser } from "../_shared/auth.ts";
+import { createServiceRoleClient } from "../_shared/service-role.ts";
+
+Deno.serve(async (request) => {
+  const earlyResponse = requirePost(request);
+  if (earlyResponse) return earlyResponse;
+
+  try {
+    const user = await requireAuthenticatedUser(request);
+    const supabase = createServiceRoleClient();
+    const nowIso = new Date().toISOString();
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("id, role")
+      .eq("id", user.id)
+      .single();
+
+    if (profileError) {
+      throw new Error(profileError.message);
+    }
+
+    if (profile.role !== "rider") {
+      throw new Error("Only riders can view available jobs");
+    }
+
+    const { data, error } = await supabase
+      .from("orders")
+      .select(`
+        id,
+        vendor_profile_id,
+        total_amount_mc,
+        subtotal_mc,
+        delivery_fee_mc,
+        placed_at,
+        ready_at,
+        order_items (
+          id,
+          item_name,
+          quantity,
+          unit_price_mc,
+          line_total_mc
+        )
+      `)
+      .eq("status", "ready_for_pickup")
+      .is("rider_profile_id", null)
+      .or(`scheduled_for.is.null,scheduled_for.lte.${nowIso}`)
+      .order("ready_at", { ascending: false })
+      .limit(25);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return jsonResponse({ data: data ?? [] });
+  } catch (error) {
+    return jsonResponse({ error: error instanceof Error ? error.message : "Unexpected error" }, 400);
+  }
+});

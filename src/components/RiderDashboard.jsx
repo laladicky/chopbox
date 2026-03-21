@@ -1,0 +1,301 @@
+function formatAmount(value) {
+  return Number(value ?? 0).toFixed(2);
+}
+
+function AmountDisplay({ value, detail }) {
+  return (
+    <span>
+      GHS {formatAmount(value)}
+      <br />
+      <span className="muted">({formatAmount(value)} Meal Credits{detail ? ` ${detail}` : ""})</span>
+    </span>
+  );
+}
+
+function formatTime(value) {
+  if (!value) return "n/a";
+  return new Date(value).toLocaleTimeString();
+}
+
+function formatDateTime(value) {
+  if (!value) return "n/a";
+  return new Date(value).toLocaleString();
+}
+
+function sortRiderOrders(orders) {
+  const rank = {
+    rider_assigned: 0,
+    picked_up: 1,
+    in_transit: 2,
+    delivery_failed: 3,
+    delivered: 4,
+    cancelled: 5,
+    rejected: 6,
+  };
+
+  return [...orders].sort((left, right) => {
+    const leftRank = rank[left.status] ?? 99;
+    const rightRank = rank[right.status] ?? 99;
+
+    if (leftRank !== rightRank) {
+      return leftRank - rightRank;
+    }
+
+    return new Date(right.placed_at ?? 0).getTime() - new Date(left.placed_at ?? 0).getTime();
+  });
+}
+
+function sortAvailableJobs(orders) {
+  return [...orders].sort((left, right) => {
+    const leftTime = new Date(left.ready_at ?? left.placed_at ?? 0).getTime();
+    const rightTime = new Date(right.ready_at ?? right.placed_at ?? 0).getTime();
+    return rightTime - leftTime;
+  });
+}
+
+function nextRiderStep(order) {
+  if (order.status === "rider_assigned") return "Pick up the order from the vendor first.";
+  if (order.status === "picked_up") return "Start delivery and generate the delivery PIN step.";
+  if (order.status === "in_transit") return "Enter the correct delivery PIN to finish the order.";
+  if (order.status === "delivery_failed") return "Delivery stopped. Wait for backend follow-up.";
+  if (order.status === "delivered") return "This order is complete.";
+  if (order.status === "cancelled" || order.status === "rejected") return "This order is closed.";
+  return "No rider action is available.";
+}
+
+function getEarningsSummary(earnings) {
+  return earnings.reduce((summary, row) => {
+    const amount = Number(row.net_amount_mc ?? 0);
+    const isCommittedToPayout = Array.isArray(row.payout_request_items) && row.payout_request_items.length > 0;
+
+    if (row.settlement_status === "available" && !isCommittedToPayout) {
+      summary.available += amount;
+    } else if (row.settlement_status === "pending") {
+      summary.pending += amount;
+    }
+
+    return summary;
+  }, { available: 0, pending: 0 });
+}
+
+function findOrderEarning(earnings, orderId) {
+  return earnings.find((row) => row.order_id === orderId) ?? null;
+}
+
+function payoutStatusLabel(status) {
+  if (status === "requested") return "pending";
+  return status ?? "unknown";
+}
+
+export default function RiderDashboard({
+  availableJobs,
+  activeJobs,
+  earnings,
+  payoutRequests,
+  payoutMinimumMc,
+  pins,
+  onPinChange,
+  onClaimJob,
+  onRequestPayout,
+  onTransition,
+  onConfirmDelivery,
+  actionPending,
+}) {
+  const sortedAvailableJobs = sortAvailableJobs(availableJobs);
+  const visibleActiveJobs = sortRiderOrders(activeJobs);
+  const earningsSummary = getEarningsSummary(earnings);
+  const payoutShortfall = Math.max(0, payoutMinimumMc - earningsSummary.available);
+  const isPayoutEligible = earningsSummary.available >= payoutMinimumMc;
+
+  return (
+    <section className="grid-role">
+      <article className="card full-width">
+        <h2>Rider earnings</h2>
+        <div className="list cards">
+          <div className="card nested">
+            <strong>Available Earnings</strong>
+            <AmountDisplay value={earningsSummary.available} />
+          </div>
+          <div className="card nested">
+            <strong>Pending Earnings</strong>
+            <AmountDisplay value={earningsSummary.pending} />
+          </div>
+          <div className="card nested">
+            <strong>Payout eligibility</strong>
+            <p className="muted">Minimum payout: GHS {formatAmount(payoutMinimumMc)} ({formatAmount(payoutMinimumMc)} Meal Credits)</p>
+            {isPayoutEligible ? (
+              <p className="message success">Eligible now. You can request a payout for your available earnings.</p>
+            ) : (
+              <p className="muted">
+                Not eligible yet. You need GHS {formatAmount(payoutShortfall)} more in available earnings before you can request payout.
+              </p>
+            )}
+            <button onClick={onRequestPayout} disabled={actionPending || !isPayoutEligible}>
+              Request Payout
+            </button>
+          </div>
+          <div className="card nested">
+            <strong>Active Jobs: {visibleActiveJobs.length} / 5</strong>
+            <p className="muted">You can claim up to five active jobs at a time.</p>
+          </div>
+        </div>
+      </article>
+
+      <article className="card full-width">
+        <h2>Payout requests</h2>
+        <p className="muted">
+          This shows the payout requests already submitted from your rider earnings. Admin will move them through approval and payment.
+        </p>
+        {payoutRequests.length === 0 ? (
+          <p className="muted">No payout requests yet.</p>
+        ) : (
+          <div className="list cards">
+            {payoutRequests.map((request) => (
+              <div className="card nested" key={request.id}>
+                <div className="card-header">
+                  <div>
+                    <strong>{payoutStatusLabel(request.status)}</strong>
+                    <p className="muted">Request {request.id}</p>
+                  </div>
+                  <AmountDisplay value={request.total_amount_mc} />
+                </div>
+                <p className="muted">Submitted: {formatDateTime(request.requested_at)}</p>
+                {request.approved_at ? <p className="muted">Approved: {formatDateTime(request.approved_at)}</p> : null}
+                {request.paid_at ? <p className="muted">Paid: {formatDateTime(request.paid_at)}</p> : null}
+                {request.rejected_at ? <p className="muted">Rejected: {formatDateTime(request.rejected_at)}</p> : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </article>
+
+      <article className="card full-width">
+        <h2>Available Jobs</h2>
+        <p className="muted">
+          These are ready_for_pickup orders that any rider can claim. Only one rider will win if multiple people try at once.
+        </p>
+        {sortedAvailableJobs.length === 0 ? (
+          <p className="muted">No available jobs right now.</p>
+        ) : (
+          <div className="list cards">
+            {sortedAvailableJobs.map((order) => (
+              <div className="card nested" key={order.id}>
+                <div className="card-header">
+                  <div>
+                    <strong>ready_for_pickup</strong>
+                    <p className="muted">Order {order.id}</p>
+                  </div>
+                  <AmountDisplay value={order.total_amount_mc} />
+                </div>
+
+                <p className="muted">Ready at: {formatTime(order.ready_at)}</p>
+
+                {order.order_items?.length ? (
+                  <div className="list">
+                    {order.order_items.map((item) => (
+                      <div className="list-row" key={item.id}>
+                        <span>{item.item_name} x {item.quantity}</span>
+                        <AmountDisplay value={item.line_total_mc} />
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                <button onClick={() => onClaimJob(order.id)} disabled={actionPending || visibleActiveJobs.length >= 5}>
+                  Accept Job
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </article>
+
+      <article className="card full-width">
+        <h2>My Active Jobs</h2>
+        <p className="muted">
+          After you claim a job, it moves here. Complete each step in order.
+        </p>
+        {visibleActiveJobs.length === 0 ? (
+          <p className="muted">No active rider jobs yet.</p>
+        ) : (
+          <div className="list cards">
+            {visibleActiveJobs.map((order) => {
+              const earning = findOrderEarning(earnings, order.id);
+              const deliveryPinValue = (pins.entered[order.id] ?? pins.generated[order.id] ?? "").trim();
+
+              return (
+                <div className="card nested" key={order.id}>
+                  <div className="card-header">
+                    <div>
+                      <strong>{order.status}</strong>
+                      <p className="muted">Order {order.id}</p>
+                    </div>
+                    <span>PIN expires: {formatTime(order.delivery_pin_expires_at)}</span>
+                  </div>
+
+                  <p className="muted">{nextRiderStep(order)}</p>
+                  <p className="muted">Total: GHS {formatAmount(order.total_amount_mc)} ({formatAmount(order.total_amount_mc)} Meal Credits)</p>
+                  <p className="muted">Delivery fee: GHS {formatAmount(order.delivery_fee_mc)} ({formatAmount(order.delivery_fee_mc)} Meal Credits)</p>
+                  <p className="muted">
+                    Earned: GHS {formatAmount(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}
+                    <br />
+                    ({formatAmount(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)} Meal Credits)
+                  </p>
+
+                  <div className="actions">
+                    {order.status === "rider_assigned" ? (
+                      <button
+                        onClick={() => onTransition(order.id, "picked_up")}
+                        disabled={actionPending}
+                      >
+                        Mark picked_up
+                      </button>
+                    ) : null}
+
+                    {order.status === "picked_up" ? (
+                      <button
+                        onClick={() => onTransition(order.id, "in_transit")}
+                        disabled={actionPending}
+                      >
+                        Mark in_transit
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {pins.generated[order.id] ? (
+                    <p className="message success">
+                      Demo PIN: {pins.generated[order.id]}
+                    </p>
+                  ) : null}
+
+                  {order.status === "in_transit" ? (
+                    <div className="stack">
+                      <label>
+                        <span>Delivery PIN</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={pins.entered[order.id] ?? ""}
+                          onChange={(event) => onPinChange(order.id, event.target.value)}
+                          placeholder="Enter 6-digit PIN"
+                        />
+                      </label>
+
+                      <button
+                        onClick={() => onConfirmDelivery(order.id)}
+                        disabled={actionPending || !deliveryPinValue}
+                      >
+                        Confirm delivery
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </article>
+    </section>
+  );
+}

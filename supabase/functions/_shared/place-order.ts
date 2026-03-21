@@ -1,0 +1,95 @@
+type PlaceOrderPayload = {
+  p_vendor_profile_id: string;
+  p_items: Array<{
+    menu_item_id: string;
+    quantity: number;
+  }>;
+  p_delivery_fee_mc: number;
+  p_scheduled_for: string | null;
+  p_note: string | null;
+  p_metadata: Record<string, unknown>;
+};
+
+function requireUuid(value: unknown, fieldName: string): string {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new Error(`${fieldName} is required`);
+  }
+
+  return value;
+}
+
+function requireNonNegativeAmount(value: unknown, fieldName: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    throw new Error(`${fieldName} must be 0 or greater`);
+  }
+
+  return Number(value.toFixed(2));
+}
+
+function optionalString(value: unknown): string | null {
+  if (value == null) return null;
+  if (typeof value !== "string") {
+    throw new Error("note must be a string");
+  }
+  return value;
+}
+
+function optionalDatetime(value: unknown): string | null {
+  if (value == null || value === "") return null;
+  if (typeof value !== "string") {
+    throw new Error("scheduled_for must be a datetime string");
+  }
+
+  const parsed = new Date(value);
+
+  if (Number.isNaN(parsed.getTime())) {
+    throw new Error("scheduled_for must be a valid datetime");
+  }
+
+  return parsed.toISOString();
+}
+
+function optionalMetadata(value: unknown): Record<string, unknown> {
+  if (value == null) return {};
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("metadata must be a JSON object");
+  }
+  return value as Record<string, unknown>;
+}
+
+function requireItems(value: unknown) {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error("items must be a non-empty array");
+  }
+
+  return value.map((item, index) => {
+    if (typeof item !== "object" || item == null || Array.isArray(item)) {
+      throw new Error(`items[${index}] must be an object`);
+    }
+
+    const record = item as Record<string, unknown>;
+    const quantity = record.quantity;
+
+    if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity <= 0) {
+      throw new Error(`items[${index}].quantity must be a positive integer`);
+    }
+
+    return {
+      menu_item_id: requireUuid(record.menu_item_id, `items[${index}].menu_item_id`),
+      quantity,
+    };
+  });
+}
+
+export function parsePlaceOrderPayload(body: unknown): PlaceOrderPayload {
+  const payload = body as Record<string, unknown>;
+
+  return {
+    p_vendor_profile_id: requireUuid(payload.vendor_profile_id, "vendor_profile_id"),
+    p_items: requireItems(payload.items),
+    p_delivery_fee_mc: requireNonNegativeAmount(payload.delivery_fee_mc ?? 0, "delivery_fee_mc"),
+    p_scheduled_for: optionalDatetime(payload.scheduled_for),
+    p_note: optionalString(payload.note),
+    p_metadata: optionalMetadata(payload.metadata),
+  };
+}
