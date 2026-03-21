@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Bell, WalletMinimal, Store } from "lucide-react";
 import AuthScreen from "./components/AuthScreen.jsx";
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
@@ -1082,15 +1083,23 @@ export default function App() {
   return (
     <main className="app-shell">
       <header className="app-header">
-        <div>
-          <p className="eyebrow">ChopBox demo</p>
-          <h1>{roleTitle(profile?.role)} flow</h1>
-          <p className="muted">
-            Reads use RLS-protected Supabase queries. Sensitive mutations go through approved backend functions.
-          </p>
+        <div className="brand-lockup">
+          <div className="brand-mark">
+            <Store size={18} strokeWidth={2} />
+          </div>
+          <div>
+            <p className="eyebrow">ChopBox</p>
+            <h1>{roleTitle(profile?.role)}</h1>
+          </div>
         </div>
 
         <div className="header-actions">
+          {profile?.role === "student" && wallet ? (
+            <div className="header-balance">
+              <WalletMinimal size={16} strokeWidth={1.9} />
+              <span>GHS {Number(wallet.available_balance_mc ?? 0).toFixed(2)}</span>
+            </div>
+          ) : null}
           {profile?.role !== "admin" ? (
             <button
               type="button"
@@ -1098,7 +1107,7 @@ export default function App() {
               title="Notifications"
               onClick={() => setNotificationsOpen((current) => !current)}
             >
-              <span aria-hidden="true">🔔</span>
+              <Bell size={18} strokeWidth={1.9} />
               {unreadNotificationCount > 0 ? (
                 <span className="notification-count">{unreadNotificationCount}</span>
               ) : null}

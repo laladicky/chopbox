@@ -1,3 +1,5 @@
+import { Bike, HandCoins, WalletMinimal } from "lucide-react";
+
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
 }
@@ -157,9 +159,9 @@ export default function RiderDashboard({
           </div>
         </div>
         <div className="order-flow">
-          <span>Accept Job</span>
-          <span>Complete Delivery</span>
-          <span>Request Payout</span>
+          <span><Bike size={14} strokeWidth={1.9} />Accept Job</span>
+          <span><Bike size={14} strokeWidth={1.9} />Complete Delivery</span>
+          <span><HandCoins size={14} strokeWidth={1.9} />Request Payout</span>
         </div>
       </article>
 
@@ -169,6 +171,7 @@ export default function RiderDashboard({
             <p className="eyebrow-label">Earnings</p>
             <h2>Rider earnings</h2>
           </div>
+          <WalletMinimal size={18} strokeWidth={1.9} className="section-icon" />
         </div>
         <p className="muted">Released after review, usually within ~24 hours.</p>
         <p className="muted">{earningsTimelineHint(earningsSummary, earnings)}</p>

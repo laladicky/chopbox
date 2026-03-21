@@ -7,13 +7,13 @@
     linear-gradient(180deg, #fbf7f1 0%, #f2f7f3 52%, #eef4f0 100%);
   line-height: 1.5;
   font-weight: 400;
-  --accent: #1f8a5b;
-  --accent-strong: #156c46;
-  --accent-warm: #ff9d4e;
+  --accent: #176b4d;
+  --accent-strong: #114f39;
+  --accent-warm: #f08b3e;
   --surface: rgba(255, 255, 255, 0.86);
   --surface-strong: rgba(255, 255, 255, 0.96);
   --border-soft: rgba(20, 49, 39, 0.06);
-  --shadow-soft: 0 18px 40px rgba(18, 41, 32, 0.08);
+  --shadow-soft: 0 12px 28px rgba(18, 41, 32, 0.08);
 }
 
 * {
@@ -37,8 +37,8 @@ textarea {
 button {
   cursor: pointer;
   border: 0;
-  border-radius: 999px;
-  padding: 0.9rem 1.15rem;
+  border-radius: 14px;
+  padding: 0.8rem 1rem;
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
   color: #fff;
   font-weight: 700;
@@ -61,8 +61,8 @@ select,
 textarea {
   width: 100%;
   border: 1px solid rgba(20, 49, 39, 0.08);
-  border-radius: 18px;
-  padding: 0.8rem 0.9rem;
+  border-radius: 14px;
+  padding: 0.75rem 0.85rem;
   background: rgba(255, 255, 255, 0.95);
 }
 
@@ -88,10 +88,10 @@ label span {
 .card {
   background: var(--surface);
   border: 1px solid var(--border-soft);
-  border-radius: 28px;
-  padding: 1.4rem;
+  border-radius: 20px;
+  padding: 1.15rem;
   box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(10px);
 }
 
 .auth-card {
@@ -109,7 +109,11 @@ label span {
   gap: 1.25rem;
   align-items: center;
   margin-bottom: 1.25rem;
-  padding: 1rem 0 0.35rem;
+  padding: 0.8rem 1rem;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(20, 49, 39, 0.05);
+  box-shadow: 0 10px 24px rgba(18, 41, 32, 0.06);
 }
 
 .app-header > *,
@@ -122,6 +126,39 @@ label span {
   display: flex;
   gap: 0.75rem;
   align-items: center;
+}
+
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.brand-mark {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+  color: #fff;
+  box-shadow: 0 10px 18px rgba(23, 107, 77, 0.18);
+}
+
+.auth-brand {
+  margin-bottom: 1rem;
+}
+
+.header-balance {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 14px;
+  background: rgba(23, 107, 77, 0.08);
+  color: var(--accent-strong);
+  font-weight: 700;
 }
 
 .eyebrow {
@@ -142,8 +179,8 @@ p {
 
 h1 {
   margin-bottom: 0.35rem;
-  font-size: clamp(2rem, 4vw, 3rem);
-  line-height: 1.05;
+  font-size: clamp(1.55rem, 3vw, 2.15rem);
+  line-height: 1.08;
 }
 
 h2 {
@@ -244,8 +281,8 @@ h3 {
 }
 
 .message {
-  border-radius: 18px;
-  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  padding: 0.8rem 0.95rem;
   margin-bottom: 1rem;
   border: 1px solid transparent;
 }
@@ -329,7 +366,7 @@ h3 {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-top: 1rem;
+  margin-top: 0.8rem;
 }
 
 .hero-card {
@@ -349,6 +386,14 @@ h3 {
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 0.9rem;
+}
+
+.hero-actions button,
+.notification-trigger,
+.actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
 }
 
 .hero-actions button:not(.secondary) {
@@ -373,6 +418,7 @@ h3 {
 .pill {
   display: inline-flex;
   align-items: center;
+  gap: 0.4rem;
   padding: 0.5rem 0.85rem;
   border-radius: 999px;
   background: rgba(20, 49, 39, 0.06);
@@ -431,6 +477,10 @@ h3 {
   background: rgba(255, 255, 255, 0.7);
 }
 
+.section-icon {
+  color: var(--accent-strong);
+}
+
 .order-flow {
   display: flex;
   flex-wrap: wrap;
@@ -438,6 +488,9 @@ h3 {
 }
 
 .order-flow span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   padding: 0.55rem 0.8rem;
   border-radius: 999px;
   background: rgba(20, 49, 39, 0.06);
@@ -493,9 +546,9 @@ h3 {
 .notification-panel {
   background: rgba(255, 255, 255, 0.98);
   border: 1px solid rgba(20, 49, 39, 0.06);
-  border-radius: 28px;
-  box-shadow: 0 24px 50px rgba(18, 41, 32, 0.16);
-  padding: 1.2rem;
+  border-radius: 18px;
+  box-shadow: 0 18px 42px rgba(18, 41, 32, 0.14);
+  padding: 1rem;
 }
 
 .notification-item {

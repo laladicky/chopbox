@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ReceiptText, Store, UtensilsCrossed } from "lucide-react";
 
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
@@ -204,9 +205,9 @@ export default function VendorDashboard({
           </div>
         </div>
         <div className="order-flow">
-          <span>Accept</span>
-          <span>Prepare</span>
-          <span>Ready</span>
+          <span><ReceiptText size={14} strokeWidth={1.9} />Accept</span>
+          <span><UtensilsCrossed size={14} strokeWidth={1.9} />Prepare</span>
+          <span><Store size={14} strokeWidth={1.9} />Ready</span>
         </div>
       </article>
 
@@ -216,6 +217,7 @@ export default function VendorDashboard({
             <p className="eyebrow-label">Orders</p>
             <h2>Vendor orders</h2>
           </div>
+          <ReceiptText size={18} strokeWidth={1.9} className="section-icon" />
         </div>
         {visibleOrders.length === 0 ? (
           <p className="muted">No vendor orders yet. New student orders will appear here automatically.</p>
@@ -303,6 +305,7 @@ export default function VendorDashboard({
             <p className="eyebrow-label">Menu</p>
             <h2>Add menu item</h2>
           </div>
+          <UtensilsCrossed size={18} strokeWidth={1.9} className="section-icon" />
         </div>
         {actionPending ? <p className="muted">Saving menu changes...</p> : null}
         {status?.message ? (
@@ -360,6 +363,7 @@ export default function VendorDashboard({
             <p className="eyebrow-label">Catalog</p>
             <h2>Current vendor menu</h2>
           </div>
+          <Store size={18} strokeWidth={1.9} className="section-icon" />
         </div>
         <p className="muted">Keep active items visible to students. Mark items inactive instead of deleting them when they are unavailable.</p>
         {actionPending ? <p className="muted">Updating vendor menu...</p> : null}

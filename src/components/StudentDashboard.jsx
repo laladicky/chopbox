@@ -1,3 +1,5 @@
+import { CreditCard, ReceiptText, ShoppingBag, WalletMinimal } from "lucide-react";
+
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
 }
@@ -185,6 +187,7 @@ export default function StudentDashboard({
             onClick={onRequestTopup}
             disabled={actionPending || !Number.isInteger(Number(topupAmountGhs)) || Number(topupAmountGhs) <= 0}
           >
+            <CreditCard size={16} strokeWidth={1.9} />
             {actionPending ? "Redirecting..." : "Top Up"}
           </button>
           <button
@@ -193,6 +196,7 @@ export default function StudentDashboard({
             onClick={onPlaceOrder}
             disabled={actionPending || !vendorProfileId || subtotalMc <= 0 || insufficientBalance}
           >
+            <ShoppingBag size={16} strokeWidth={1.9} />
             Order Food
           </button>
         </div>
@@ -204,6 +208,7 @@ export default function StudentDashboard({
             <p className="eyebrow-label">Wallet</p>
             <h2>Meal Credits</h2>
           </div>
+          <WalletMinimal size={18} strokeWidth={1.9} className="section-icon" />
         </div>
         <div className="split-grid">
           <div className="surface-strip">
@@ -364,6 +369,7 @@ export default function StudentDashboard({
             <p className="eyebrow-label">Checkout</p>
             <h2>Order summary</h2>
           </div>
+          <ReceiptText size={18} strokeWidth={1.9} className="section-icon" />
         </div>
         <div className="stack">
           <div className="pill-row">

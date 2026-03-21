@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Store } from "lucide-react";
 
 export default function AuthScreen({ onSignIn, pending, error }) {
   const [email, setEmail] = useState("");
@@ -12,10 +13,17 @@ export default function AuthScreen({ onSignIn, pending, error }) {
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <p className="eyebrow">ChopBox Phase 8</p>
-        <h1>Minimal end-to-end flow</h1>
+        <div className="brand-lockup auth-brand">
+          <div className="brand-mark">
+            <Store size={18} strokeWidth={2} />
+          </div>
+          <div>
+            <p className="eyebrow">ChopBox</p>
+            <h1>Sign in</h1>
+          </div>
+        </div>
         <p className="muted">
-          Sign in with an existing student, vendor, or rider account to exercise the backend flow.
+          Use an existing student, vendor, or rider account.
         </p>
 
         <form className="stack" onSubmit={handleSubmit}>
