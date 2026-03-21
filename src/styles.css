@@ -20,6 +20,10 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   min-width: 320px;
@@ -45,6 +49,7 @@ button {
   font-weight: 700;
   box-shadow: 0 14px 24px rgba(255, 122, 67, 0.2);
   font-family: Manrope, Inter, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease, opacity 160ms ease;
 }
 
 button.secondary {
@@ -66,6 +71,7 @@ textarea {
   border-radius: 12px;
   padding: 0.72rem 0.82rem;
   background: rgba(255, 255, 255, 0.95);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
 
 label span {
@@ -94,6 +100,7 @@ label span {
   padding: 1rem;
   box-shadow: var(--shadow-soft);
   backdrop-filter: blur(10px);
+  transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
 }
 
 .auth-card {
@@ -274,6 +281,13 @@ h3 {
 
 .menu-item-info {
   min-width: 0;
+}
+
+.menu-item-identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
 }
 
 .menu-item-info p {
@@ -602,6 +616,14 @@ h3 {
   overflow-y: auto;
 }
 
+.notification-empty {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(20, 49, 39, 0.03), rgba(255, 255, 255, 0.75));
+}
+
 .notification-panel-header {
   display: flex;
   align-items: flex-start;
@@ -710,6 +732,10 @@ h3 {
   margin-bottom: 0;
   font-size: clamp(1.8rem, 6vw, 2.6rem);
   line-height: 1;
+}
+
+.hero-copy p {
+  margin-bottom: 0;
 }
 
 .hero-actions.compact {
@@ -832,6 +858,42 @@ h3 {
   letter-spacing: 0.08em;
 }
 
+.vendor-thumb,
+.food-thumb {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-family: Manrope, Inter, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 10px 22px rgba(20, 49, 39, 0.12);
+}
+
+.food-thumb {
+  width: 2.9rem;
+  height: 2.9rem;
+}
+
+.tone-1 {
+  background: linear-gradient(160deg, #176b4d, #29a16a);
+}
+
+.tone-2 {
+  background: linear-gradient(160deg, #f08b3e, #ff6e40);
+}
+
+.tone-3 {
+  background: linear-gradient(160deg, #114f39, #176b4d);
+}
+
+.tone-4 {
+  background: linear-gradient(160deg, #e0a12d, #f08b3e);
+}
+
 .search-shell {
   position: relative;
 }
@@ -868,16 +930,30 @@ h3 {
 
 .vendor-preview-list .vendor-chip {
   display: grid;
-  gap: 0.15rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.8rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
 }
 
-.vendor-preview-list .vendor-chip span {
+.vendor-card-copy {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.vendor-card-copy span {
   color: #66786e;
   font-size: 0.88rem;
 }
 
-.vendor-preview-list .vendor-chip.active span {
+.vendor-preview-list .vendor-chip.active .vendor-card-copy span {
   color: rgba(255, 255, 255, 0.84);
+}
+
+.vendor-preview-list .vendor-chip.active {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
 }
 
 .checkout-card {
@@ -950,6 +1026,22 @@ h3 {
   box-shadow: 0 18px 40px rgba(18, 41, 32, 0.16);
 }
 
+button:hover:not(:disabled),
+.mobile-card:hover,
+.auth-card:hover,
+.card:hover,
+.vendor-preview-list .vendor-chip:hover {
+  transform: translateY(-1px);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: rgba(23, 107, 77, 0.26);
+  box-shadow: 0 0 0 4px rgba(23, 107, 77, 0.08);
+}
+
 @media (max-width: 720px) {
   .app-header,
   .list-row,
@@ -967,6 +1059,25 @@ h3 {
 
   .header-balance {
     display: none;
+  }
+
+  .notification-trigger,
+  .profile-trigger,
+  .icon-button {
+    background: transparent;
+    box-shadow: none;
+    color: #143127;
+    width: auto;
+    height: auto;
+    padding: 0.15rem;
+  }
+
+  .profile-trigger {
+    padding: 0.15rem 0.2rem;
+  }
+
+  .profile-menu {
+    top: calc(100% + 0.65rem);
   }
 
   .auth-shell,
@@ -1023,6 +1134,11 @@ h3 {
   .notification-topline,
   .row-action-group {
     align-items: flex-start;
+  }
+
+  .menu-item-identity,
+  .vendor-preview-list .vendor-chip {
+    align-items: start;
   }
 
   .row-action-group {

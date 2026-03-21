@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CreditCard, ReceiptText, Search, ShoppingBag, WalletMinimal } from "lucide-react";
+import { CreditCard, ReceiptText, Search, ShoppingBag, Store, WalletMinimal } from "lucide-react";
 
 const MENU_FILTERS = ["all", "meals", "rice", "drinks", "snacks"];
 const HISTORY_STORAGE_KEY = "chopbox-cleared-history";
@@ -111,6 +111,21 @@ function greetingForTime() {
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
   return "Good evening";
+}
+
+function visualSeed(value) {
+  return String(value ?? "")
+    .split("")
+    .reduce((sum, char) => sum + char.charCodeAt(0), 0);
+}
+
+function initials(value) {
+  return String(value ?? "")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("") || "CB";
 }
 
 function formatDateLabel(value) {
@@ -350,7 +365,8 @@ export default function StudentDashboard({
           <article className="mobile-hero">
             <p className="eyebrow">{greetingForTime()}, {firstName(profileName)}</p>
             <div className="hero-copy">
-              <h2>Ready to order?</h2>
+              <h2>What are you craving today?</h2>
+              <p className="muted">Fresh campus meals, one tap away.</p>
             </div>
             <div className="hero-actions compact">
               <button type="button" onClick={() => setActiveView("menu")}>
@@ -450,8 +466,13 @@ export default function StudentDashboard({
                       setActiveView("menu");
                     }}
                   >
-                    <strong>{vendor.full_name || `Vendor ${shortOrderId(vendor.id)}`}</strong>
-                    <span>Open menu</span>
+                    <span className={`vendor-thumb tone-${(visualSeed(vendor.id) % 4) + 1}`}>
+                      {initials(vendor.full_name || vendor.id)}
+                    </span>
+                    <span className="vendor-card-copy">
+                      <strong>{vendor.full_name || `Vendor ${shortOrderId(vendor.id)}`}</strong>
+                      <span>Campus kitchen</span>
+                    </span>
                   </button>
                 ))}
               </div>
@@ -522,8 +543,15 @@ export default function StudentDashboard({
                 {filteredMenuItems.map((item) => (
                   <div className="menu-item-row" key={item.id}>
                     <div className="menu-item-info">
-                      <strong>{item.name}</strong>
-                      {item.description ? <p className="muted">{item.description}</p> : null}
+                      <div className="menu-item-identity">
+                        <span className={`food-thumb tone-${(visualSeed(item.id) % 4) + 1}`}>
+                          {initials(item.name)}
+                        </span>
+                        <div>
+                          <strong>{item.name}</strong>
+                          {item.description ? <p className="muted">{item.description}</p> : null}
+                        </div>
+                      </div>
                     </div>
                     <div className="menu-item-actions">
                       <div className="menu-item-price">

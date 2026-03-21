@@ -13,7 +13,7 @@ export default function NotificationsPanel({ notifications, unreadCount, onMarkR
     <article className="notification-panel">
       <div className="notification-panel-header">
         <div>
-          <h2>Notifications</h2>
+          <h2>Updates</h2>
           <p className="muted">{unreadCount} unread</p>
         </div>
         <button
@@ -27,7 +27,9 @@ export default function NotificationsPanel({ notifications, unreadCount, onMarkR
       </div>
 
       {notifications.length === 0 ? (
-        <p className="muted">No notifications yet.</p>
+        <div className="notification-empty">
+          <p className="muted">No updates yet.</p>
+        </div>
       ) : (
         <div className="list">
           {notifications.map((notification) => (
