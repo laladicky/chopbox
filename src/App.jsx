@@ -65,6 +65,16 @@ function toIsoStringFromDatetimeLocal(value) {
   return parsed.toISOString();
 }
 
+function transitionSuccessMessage(nextStatus) {
+  if (nextStatus === "accepted") return "Order accepted. Start preparing the meal when you are ready.";
+  if (nextStatus === "preparing") return "Meal marked as preparing. Mark it ready when cooking is complete.";
+  if (nextStatus === "ready_for_pickup") return "Order marked ready. Riders can now see and claim this job.";
+  if (nextStatus === "picked_up") return "Job accepted at pickup. Start delivery when you leave the vendor.";
+  if (nextStatus === "in_transit") return "Delivery started. Ask the student for the PIN to finish the handoff.";
+  if (nextStatus === "cancelled") return "Order cancelled successfully.";
+  return `Order moved to ${nextStatus}.`;
+}
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -307,6 +317,10 @@ export default function App() {
     setNotifications(nextNotifications);
     setManualTopupRequests(nextTopupRequests);
     setAdminOps(null);
+
+    return {
+      wallet: nextWallet,
+    };
   }
 
   async function refreshVendorData() {
@@ -466,12 +480,15 @@ export default function App() {
     async function verifyReturnedTopup() {
       try {
         setActionPending(true);
-        await verifyPaystackTopup({ reference });
+        const previousBalance = Number(wallet?.available_balance_mc ?? 0);
+        const result = await verifyPaystackTopup({ reference });
         if (cancelled) return;
-        await refreshStudentData();
+        const refreshed = await refreshStudentData();
+        const nextBalance = Number(refreshed?.wallet?.available_balance_mc ?? previousBalance);
+        const creditedAmount = Number(result?.credits_issued_mc ?? 0);
         setStatus({
           type: "success",
-          message: "Paystack top-up verified and Meal Credits added to your wallet.",
+          message: `Payment successful. Balance before: GHS ${previousBalance.toFixed(2)}. Added: GHS ${creditedAmount.toFixed(2)}. Balance now: GHS ${nextBalance.toFixed(2)}.`,
         });
       } catch (error) {
         if (cancelled) return;
@@ -730,7 +747,7 @@ export default function App() {
         order_id: orderId,
         next_status: nextStatus,
       }),
-      `Order moved to ${nextStatus}.`,
+      transitionSuccessMessage(nextStatus),
     );
 
     if (result?.delivery_pin) {
@@ -747,7 +764,7 @@ export default function App() {
       }));
       setStatus({
         type: "success",
-        message: `Order moved to in_transit. Demo PIN: ${result.delivery_pin}`,
+        message: `Delivery started. Ask the student for this PIN at handoff: ${result.delivery_pin}`,
       });
     }
   }
@@ -767,7 +784,7 @@ export default function App() {
       async () => claimRiderJob({
         order_id: orderId,
       }),
-      "Job claimed successfully.",
+      "Job accepted. Head to the vendor, pick up the order, and continue the delivery steps here.",
     );
   }
 
@@ -794,7 +811,7 @@ export default function App() {
         order_id: orderId,
         delivery_pin: pin,
       }),
-      "Delivery confirmed. Wallet capture and earnings creation completed.",
+      "Delivery confirmed. Nice work. The student's payment was captured and your earnings were created.",
     );
 
     if (result) {

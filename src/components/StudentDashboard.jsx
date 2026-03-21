@@ -107,6 +107,7 @@ export default function StudentDashboard({
     <section className="grid-role">
       <article className="card">
         <h2>Meal Credits</h2>
+        <p className="muted">Top up first, then place your order. Your available balance is what you can spend right now.</p>
         <div className="metric">
           <strong>GHS {formatAmount(wallet?.available_balance_mc)}</strong>
           <span>({formatAmount(wallet?.available_balance_mc)} Meal Credits available)</span>
@@ -137,9 +138,9 @@ export default function StudentDashboard({
             onClick={onRequestTopup}
             disabled={actionPending || !Number.isInteger(Number(topupAmountGhs)) || Number(topupAmountGhs) <= 0}
           >
-            {actionPending ? "Redirecting..." : "Top up with Paystack"}
+            {actionPending ? "Redirecting..." : "Top up to order"}
           </button>
-          <p className="muted">You will be redirected to Paystack to complete this payment securely.</p>
+          <p className="muted">You will go to Paystack, pay securely, then return here to see your updated balance.</p>
           {topupRequests.length ? (
             <div className="list">
               {topupRequests.slice(0, 5).map((request) => (
@@ -155,13 +156,14 @@ export default function StudentDashboard({
               ))}
             </div>
           ) : (
-            <p className="muted">No top-up transactions yet.</p>
+            <p className="muted">No top-ups yet. Add Meal Credits here before placing your first order.</p>
           )}
         </div>
       </article>
 
       <article className="card">
         <h2>Browse menu</h2>
+        <p className="muted">Pick a vendor, add items, then review the total in the order box before submitting.</p>
         <div className="stack">
           <label>
             <span>Vendor</span>
@@ -180,9 +182,9 @@ export default function StudentDashboard({
           </label>
 
           {!vendorProfileId ? (
-            <p className="muted">Choose a vendor to view menu items.</p>
+            <p className="muted">Choose a vendor to start building your order.</p>
           ) : menuItems.length === 0 ? (
-            <p className="muted">This vendor has no active menu items yet.</p>
+            <p className="muted">This vendor has no active menu items right now. Try another vendor.</p>
           ) : (
             <div className="list">
               {menuItems.map((item) => (
@@ -223,6 +225,7 @@ export default function StudentDashboard({
       <article className="card">
         <h2>Place order</h2>
         <div className="stack">
+          <p className="muted">Your total is reserved when you place the order, then captured only after successful delivery.</p>
           <p className="muted">Items selected: {selectedItemCount(cart)}</p>
           <p className="muted">
             Subtotal: <AmountDisplay value={subtotalMc} />
@@ -279,7 +282,7 @@ export default function StudentDashboard({
 
           {insufficientBalance ? (
             <p className="muted">
-              Insufficient Meal Credits. Available: GHS {formatAmount(availableBalanceMc)}. Order total: GHS {formatAmount(totalAmountMc)}.
+              Insufficient Meal Credits. Available: GHS {formatAmount(availableBalanceMc)}. Order total: GHS {formatAmount(totalAmountMc)}. Top up to order.
             </p>
           ) : null}
 
@@ -288,7 +291,7 @@ export default function StudentDashboard({
             onClick={onPlaceOrder}
             disabled={actionPending || !vendorProfileId || subtotalMc <= 0 || insufficientBalance}
           >
-            {actionPending ? "Placing..." : "Place order"}
+            {actionPending ? "Placing..." : insufficientBalance ? "Top up to order" : "Place order"}
           </button>
         </div>
       </article>
@@ -297,6 +300,7 @@ export default function StudentDashboard({
         <h2>Current order</h2>
         {currentOrder ? (
           <div className="stack">
+            <p className="muted">Watch this card for your next step and the latest delivery updates.</p>
             <p><strong>Status:</strong> {currentOrder.status}</p>
             {currentOrder.scheduled_for ? <p><strong>Scheduled for:</strong> {formatDateTime(currentOrder.scheduled_for)}</p> : null}
             <p><strong>Subtotal:</strong> <AmountDisplay value={currentOrder.subtotal_mc} /></p>
@@ -337,14 +341,14 @@ export default function StudentDashboard({
             </p>
           </div>
         ) : (
-          <p className="muted">No student order yet.</p>
+          <p className="muted">No current order yet. Choose a vendor, add items, and place an order to see live updates here.</p>
         )}
       </article>
 
       <article className="card full-width">
         <h2>Order history</h2>
         {orders.length === 0 ? (
-          <p className="muted">You have not placed an order yet.</p>
+          <p className="muted">You have not placed an order yet. Your completed and active orders will appear here.</p>
         ) : (
           <div className="list">
             {orders.map((order) => (

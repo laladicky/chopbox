@@ -179,16 +179,16 @@ export default function VendorDashboard({
       <article className="card full-width">
         <h2>Vendor orders</h2>
         <p className="muted">
-          Incoming work appears first. Once an order reaches ready_for_pickup, riders can claim it themselves from the rider marketplace.
+          Incoming work appears first. Accept the order, prepare the meal, then mark it ready to get riders.
         </p>
         {visibleOrders.length === 0 ? (
-          <p className="muted">No vendor orders yet.</p>
+          <p className="muted">No vendor orders yet. New student orders will appear here automatically.</p>
         ) : (
           <div className="stack">
             <div>
               <strong>Ready to process ({readyToProcessOrders.length})</strong>
               {readyToProcessOrders.length === 0 ? (
-                <p className="muted">No vendor orders are ready right now.</p>
+                <p className="muted">No orders need vendor action right now. Check scheduled orders below or wait for a new order.</p>
               ) : (
                 <div className="list cards">
                   {readyToProcessOrders.map((order) => (
@@ -219,7 +219,7 @@ export default function VendorDashboard({
 
                         {order.status === "preparing" ? (
                           <button onClick={() => onTransition(order.id, "ready_for_pickup")} disabled={actionPending}>
-                            Mark ready_for_pickup
+                            Mark ready to get riders
                           </button>
                         ) : null}
                       </div>
@@ -232,7 +232,7 @@ export default function VendorDashboard({
             <div>
               <strong>Scheduled for later ({scheduledOrders.length})</strong>
               {scheduledOrders.length === 0 ? (
-                <p className="muted">No future scheduled orders.</p>
+                <p className="muted">No scheduled orders yet. Future orders will stay here until their scheduled time arrives.</p>
               ) : (
                 <div className="list cards">
                   {scheduledOrders.map((order) => (
@@ -257,7 +257,7 @@ export default function VendorDashboard({
 
       <article className="card">
         <h2>Menu items</h2>
-        <p className="muted">Create a simple menu so students can order by item instead of typing amounts manually.</p>
+        <p className="muted">Create a simple menu so first-time students know exactly what they can order and what it costs.</p>
         {actionPending ? <p className="muted">Saving menu changes...</p> : null}
         {status?.message ? (
           <p className={`message ${status.type ?? "info"}`}>{status.message}</p>
@@ -310,15 +310,16 @@ export default function VendorDashboard({
 
       <article className="card full-width">
         <h2>Current vendor menu</h2>
+        <p className="muted">Keep active items visible to students. Mark items inactive instead of deleting them when they are unavailable.</p>
         {actionPending ? <p className="muted">Updating vendor menu...</p> : null}
         {menuItems.length === 0 ? (
-          <p className="muted">No menu items yet.</p>
+          <p className="muted">No menu items yet. Add your first item above so students can start ordering.</p>
         ) : (
           <div className="stack">
             <div>
               <strong>Active items ({activeMenuItems.length})</strong>
               {activeMenuItems.length === 0 ? (
-                <p className="muted">No active items right now.</p>
+                <p className="muted">No active items right now. Mark an item active to make it visible to students.</p>
               ) : (
                 <div className="list cards">
                   {activeMenuItems.map((item) => (
@@ -347,7 +348,7 @@ export default function VendorDashboard({
             <div>
               <strong>Inactive items ({inactiveMenuItems.length})</strong>
               {inactiveMenuItems.length === 0 ? (
-                <p className="muted">No inactive items right now.</p>
+                <p className="muted">No inactive items right now. Items you pause later will appear here.</p>
               ) : (
                 <div className="list cards">
                   {inactiveMenuItems.map((item) => (

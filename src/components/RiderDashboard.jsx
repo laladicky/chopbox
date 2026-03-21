@@ -111,14 +111,21 @@ export default function RiderDashboard({
     <section className="grid-role">
       <article className="card full-width">
         <h2>Rider earnings</h2>
+        <p className="muted">Accept jobs, complete deliveries, and your earnings will move from pending to available here.</p>
         <div className="list cards">
           <div className="card nested">
             <strong>Available Earnings</strong>
             <AmountDisplay value={earningsSummary.available} />
+            {earningsSummary.available <= 0 ? (
+              <p className="muted">No available earnings yet. Completed jobs will appear here after settlement.</p>
+            ) : null}
           </div>
           <div className="card nested">
             <strong>Pending Earnings</strong>
             <AmountDisplay value={earningsSummary.pending} />
+            {earningsSummary.pending <= 0 ? (
+              <p className="muted">No pending earnings right now. Accept a job to start earning.</p>
+            ) : null}
           </div>
           <div className="card nested">
             <strong>Payout eligibility</strong>
@@ -147,7 +154,7 @@ export default function RiderDashboard({
           This shows the payout requests already submitted from your rider earnings. Admin will move them through approval and payment.
         </p>
         {payoutRequests.length === 0 ? (
-          <p className="muted">No payout requests yet.</p>
+          <p className="muted">No payout requests yet. Once you meet the minimum, request a payout here.</p>
         ) : (
           <div className="list cards">
             {payoutRequests.map((request) => (
@@ -172,10 +179,10 @@ export default function RiderDashboard({
       <article className="card full-width">
         <h2>Available Jobs</h2>
         <p className="muted">
-          These are ready_for_pickup orders that any rider can claim. Only one rider will win if multiple people try at once.
+          These are ready_for_pickup orders that any rider can claim. Accept a job to earn and move it into your active jobs list.
         </p>
         {sortedAvailableJobs.length === 0 ? (
-          <p className="muted">No available jobs right now.</p>
+          <p className="muted">No available jobs right now. Check back soon for new ready orders from vendors.</p>
         ) : (
           <div className="list cards">
             {sortedAvailableJobs.map((order) => (
@@ -213,10 +220,10 @@ export default function RiderDashboard({
       <article className="card full-width">
         <h2>My Active Jobs</h2>
         <p className="muted">
-          After you claim a job, it moves here. Complete each step in order.
+          After you claim a job, it moves here. Pick up, start delivery, then confirm with the student's PIN.
         </p>
         {visibleActiveJobs.length === 0 ? (
-          <p className="muted">No active rider jobs yet.</p>
+          <p className="muted">No active rider jobs yet. Accept a job above to start earning.</p>
         ) : (
           <div className="list cards">
             {visibleActiveJobs.map((order) => {
