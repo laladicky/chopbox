@@ -292,7 +292,7 @@ export default function RiderDashboard({
           </div>
         </div>
         {visibleActiveJobs.length === 0 ? (
-          <p className="muted">No active rider jobs yet. Accept a job above to start earning.</p>
+          <p className="muted">Check available jobs to start earning.</p>
         ) : (
           <div className="list cards">
             {visibleActiveJobs.map((order) => {

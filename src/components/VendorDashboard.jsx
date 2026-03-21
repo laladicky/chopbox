@@ -368,7 +368,7 @@ export default function VendorDashboard({
         <p className="muted">Keep active items visible to students. Mark items inactive instead of deleting them when they are unavailable.</p>
         {actionPending ? <p className="muted">Updating vendor menu...</p> : null}
         {menuItems.length === 0 ? (
-          <p className="muted">No menu items yet. Add your first item above so students can start ordering.</p>
+          <p className="muted">Add your first menu item.</p>
         ) : (
           <div className="stack">
             <div>

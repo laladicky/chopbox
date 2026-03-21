@@ -194,7 +194,7 @@ function StudentOrderCard({
         <div className="section-title-row">
           <h3>Active order</h3>
         </div>
-        <p className="muted">No active order</p>
+        <p className="muted">Top up to place your first order.</p>
       </article>
     );
   }

@@ -78,6 +78,24 @@ export async function signInWithPassword(email, password) {
   return data;
 }
 
+export async function signUpWithPassword({ email, password, role }) {
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        role,
+      },
+    },
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
 export async function signOut() {
   const { error } = await supabase.auth.signOut();
 
@@ -106,8 +124,30 @@ export async function getMyProfile() {
   const userId = await requireCurrentUserId();
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, role, full_name")
+    .select("id, role, full_name, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at")
     .eq("id", userId)
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
+export async function updateMyProfile(values) {
+  const userId = await requireCurrentUserId();
+  const payload = {
+    ...values,
+    updated_at: new Date().toISOString(),
+    onboarding_completed_at: values.onboarding_completed_at ?? new Date().toISOString(),
+  };
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .update(payload)
+    .eq("id", userId)
+    .select("id, role, full_name, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at")
     .single();
 
   if (error) {

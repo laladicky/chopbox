@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bell, ChevronDown, CircleUserRound, LogOut, RefreshCw, WalletMinimal, Store } from "lucide-react";
 import AuthScreen from "./components/AuthScreen.jsx";
+import OnboardingScreen from "./components/OnboardingScreen.jsx";
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
 import StudentDashboard from "./components/StudentDashboard.jsx";
@@ -36,9 +37,11 @@ import {
   requestRiderPayout,
   rejectManualTopup,
   initializePaystackTopup,
+  signUpWithPassword,
   signInWithPassword,
   signOut,
   transitionOrder,
+  updateMyProfile,
   updateVendorMenuItem,
   verifyPaystackTopup,
 } from "./lib/api.js";
@@ -95,6 +98,16 @@ function blockedActionMessage(message, fallback) {
   return message || fallback;
 }
 
+function isProfileComplete(profile) {
+  if (!profile?.role) return false;
+
+  if (profile.role === "vendor") {
+    return Boolean(profile.business_name?.trim() && profile.phone?.trim() && profile.campus?.trim());
+  }
+
+  return Boolean(profile.full_name?.trim() && profile.phone?.trim() && profile.campus?.trim());
+}
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -111,8 +124,10 @@ export default function App() {
   const [adminOps, setAdminOps] = useState(null);
   const [loadingApp, setLoadingApp] = useState(true);
   const [authPending, setAuthPending] = useState(false);
+  const [onboardingPending, setOnboardingPending] = useState(false);
   const [actionPending, setActionPending] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [authMessage, setAuthMessage] = useState("");
   const [status, setStatus] = useState(null);
   const [studentForm, setStudentForm] = useState({
     vendor_profile_id: "",
@@ -201,6 +216,7 @@ export default function App() {
         generated: {},
         entered: {},
       });
+      setAuthMessage("");
       return;
     }
 
@@ -617,9 +633,27 @@ export default function App() {
     try {
       setAuthPending(true);
       setAuthError("");
+      setAuthMessage("");
       await signInWithPassword(email, password);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Sign-in failed");
+    } finally {
+      setAuthPending(false);
+    }
+  }
+
+  async function handleSignUp({ email, password, role }) {
+    try {
+      setAuthPending(true);
+      setAuthError("");
+      setAuthMessage("");
+      const result = await signUpWithPassword({ email, password, role });
+
+      if (!result.session) {
+        setAuthMessage("Check your email to confirm your account, then sign in.");
+      }
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Failed to create account");
     } finally {
       setAuthPending(false);
     }
@@ -1056,6 +1090,44 @@ export default function App() {
     }
   }
 
+  async function handleCompleteOnboarding(values) {
+    try {
+      setOnboardingPending(true);
+      setAuthError("");
+
+      const payload = profile?.role === "vendor"
+        ? {
+          full_name: values.business_name.trim(),
+          business_name: values.business_name.trim(),
+          business_description: values.business_description.trim() || null,
+          phone: values.phone.trim(),
+          campus: values.campus.trim(),
+          hall_residence: null,
+        }
+        : {
+          full_name: values.full_name.trim(),
+          business_name: null,
+          business_description: null,
+          phone: values.phone.trim(),
+          campus: values.campus.trim(),
+          hall_residence: profile?.role === "student" ? values.hall_residence.trim() || null : null,
+        };
+
+      await updateMyProfile(payload);
+      await refreshRoleData();
+      const nextProfile = await getMyProfile();
+      setProfile(nextProfile);
+      setStatus({
+        type: "success",
+        message: "Profile ready. Welcome to ChopBox.",
+      });
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Failed to save profile");
+    } finally {
+      setOnboardingPending(false);
+    }
+  }
+
   if (loadingApp && !session) {
     return <main className="auth-shell"><p>Loading...</p></main>;
   }
@@ -1064,14 +1136,27 @@ export default function App() {
     return (
       <AuthScreen
         onSignIn={handleSignIn}
+        onSignUp={handleSignUp}
         pending={authPending}
         error={authError}
+        message={authMessage}
       />
     );
   }
 
   if (loadingApp || !profile) {
     return <main className="auth-shell"><p>Loading your ChopBox dashboard...</p></main>;
+  }
+
+  if (!isProfileComplete(profile)) {
+    return (
+      <OnboardingScreen
+        profile={profile}
+        pending={onboardingPending}
+        error={authError}
+        onComplete={handleCompleteOnboarding}
+      />
+    );
   }
 
   const riderActiveJobs = orders.filter((order) => ACTIVE_RIDER_STATUSES.has(order.status));
