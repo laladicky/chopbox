@@ -30,6 +30,7 @@ import {
   markOrderEarningsAvailable,
   onAuthStateChange,
   placeOrder,
+  markAllNotificationsRead,
   markNotificationRead,
   requestRiderPayout,
   rejectManualTopup,
@@ -131,6 +132,7 @@ export default function App() {
     entered: {},
   });
   const [handledPaystackReference, setHandledPaystackReference] = useState("");
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -1039,6 +1041,19 @@ export default function App() {
     }
   }
 
+  async function handleMarkAllNotificationsRead() {
+    try {
+      await markAllNotificationsRead();
+      const nextNotifications = await getMyNotifications();
+      setNotifications(nextNotifications);
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Failed to mark notifications as read",
+      });
+    }
+  }
+
   if (loadingApp && !session) {
     return <main className="auth-shell"><p>Loading...</p></main>;
   }
@@ -1077,9 +1092,17 @@ export default function App() {
 
         <div className="header-actions">
           {profile?.role !== "admin" ? (
-            <span className="notification-count" title="Unread notifications">
-              {unreadNotificationCount}
-            </span>
+            <button
+              type="button"
+              className="notification-trigger secondary"
+              title="Notifications"
+              onClick={() => setNotificationsOpen((current) => !current)}
+            >
+              <span aria-hidden="true">🔔</span>
+              {unreadNotificationCount > 0 ? (
+                <span className="notification-count">{unreadNotificationCount}</span>
+              ) : null}
+            </button>
           ) : null}
           <button className="secondary" onClick={refreshRoleData} disabled={loadingApp || actionPending}>
             Refresh
@@ -1092,13 +1115,18 @@ export default function App() {
 
       <StatusBanner status={status} />
 
-      {profile?.role !== "admin" ? (
-        <NotificationsPanel
-          notifications={notifications}
-          unreadCount={unreadNotificationCount}
-          onMarkRead={handleMarkNotificationRead}
-          actionPending={actionPending}
-        />
+      {profile?.role !== "admin" && notificationsOpen ? (
+        <div className="notification-overlay" onClick={() => setNotificationsOpen(false)}>
+          <div className="notification-sheet" onClick={(event) => event.stopPropagation()}>
+            <NotificationsPanel
+              notifications={notifications}
+              unreadCount={unreadNotificationCount}
+              onMarkRead={handleMarkNotificationRead}
+              onMarkAllRead={handleMarkAllNotificationsRead}
+              actionPending={actionPending}
+            />
+          </div>
+        </div>
       ) : null}
 
       {loadingApp ? <p>Refreshing data...</p> : null}

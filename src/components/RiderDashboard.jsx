@@ -104,7 +104,7 @@ function shortOrderId(orderId) {
 
 function earningsTimelineHint(earningsSummary, earnings) {
   if (earningsSummary.pending > 0) {
-    return "Completed deliveries first appear as pending. They move to available after admin release.";
+    return "Pending - released after review.";
   }
 
   const latestAvailable = earnings
@@ -116,10 +116,10 @@ function earningsTimelineHint(earningsSummary, earnings) {
   }
 
   if (earningsSummary.available > 0) {
-    return "Available earnings can be used for a payout request once you meet the minimum.";
+    return "Available - ready for payout.";
   }
 
-  return "Accept a job, complete delivery, then watch earnings move from pending to available.";
+  return "Accept jobs to start earning.";
 }
 
 export default function RiderDashboard({
@@ -170,25 +170,23 @@ export default function RiderDashboard({
             <h2>Rider earnings</h2>
           </div>
         </div>
-        <p className="muted">Earnings are reviewed and released within ~24 hours.</p>
+        <p className="muted">Released after review, usually within ~24 hours.</p>
         <p className="muted">{earningsTimelineHint(earningsSummary, earnings)}</p>
         <div className="list cards">
           <div className="card nested">
             <strong>Available Earnings</strong>
-            <p className="muted">These earnings are cleared for payout requests.</p>
             <AmountDisplay value={earningsSummary.available} />
             {earningsSummary.available <= 0 ? (
-              <p className="muted">No available earnings yet. Completed jobs will appear here after settlement.</p>
+              <p className="muted">No available earnings yet.</p>
             ) : null}
           </div>
           <div className="card nested">
             <strong>Pending Earnings</strong>
-            <p className="muted">These earnings are waiting for review and release before payout.</p>
             <AmountDisplay value={earningsSummary.pending} />
             {earningsSummary.pending <= 0 ? (
-              <p className="muted">No pending earnings right now. Accept a job to start earning.</p>
+              <p className="muted">No pending earnings right now.</p>
             ) : (
-              <p className="muted">Awaiting admin release. Pending earnings move to available after operational review.</p>
+              <p className="muted">Pending - released after review.</p>
             )}
           </div>
           <div className="card nested">
@@ -214,9 +212,6 @@ export default function RiderDashboard({
 
       <article className="card full-width">
         <h2>Payout requests</h2>
-        <p className="muted">
-          This shows the payout requests already submitted from your rider earnings. Admin will move them through approval and payment.
-        </p>
         {payoutRequests.length === 0 ? (
           <p className="muted">No payout requests yet. Once you meet the minimum, request a payout here.</p>
         ) : (

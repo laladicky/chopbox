@@ -42,30 +42,30 @@ function sortVendorOrders(orders) {
 }
 
 function nextVendorStep(order) {
-  if (order.status === "placed") return "Accept this incoming order.";
-  if (order.status === "accepted") return "Move the order into food preparation.";
-  if (order.status === "preparing") return "Mark it ready when the food is finished.";
-  if (order.status === "ready_for_pickup") return "This order is now visible in the rider marketplace for claiming.";
-  if (order.status === "rider_assigned") return "A rider has claimed the job. Wait for pickup.";
-  if (order.status === "picked_up" || order.status === "in_transit") return "Delivery is now on the rider side.";
-  if (order.status === "delivered") return "This order is complete.";
-  if (order.status === "cancelled" || order.status === "rejected") return "This order is closed.";
-  if (order.status === "delivery_failed") return "This order needs backend handling before it can close.";
-  return "No vendor action is available.";
+  if (order.status === "placed") return "Accept next.";
+  if (order.status === "accepted") return "Prepare next.";
+  if (order.status === "preparing") return "Mark ready next.";
+  if (order.status === "ready_for_pickup") return "Waiting for rider.";
+  if (order.status === "rider_assigned") return "Rider assigned.";
+  if (order.status === "picked_up" || order.status === "in_transit") return "Delivery in progress.";
+  if (order.status === "delivered") return "Completed.";
+  if (order.status === "cancelled" || order.status === "rejected") return "Closed.";
+  if (order.status === "delivery_failed") return "Needs support.";
+  return "No action.";
 }
 
 function vendorStatusHint(order) {
-  if (order.status === "placed") return "Waiting for your decision. Accept to start work on this order.";
-  if (order.status === "accepted") return "You accepted this order. Move it into preparation when work begins.";
-  if (order.status === "preparing") return "Food is being prepared. Mark it ready when the meal can be collected.";
-  if (order.status === "ready_for_pickup") return "The meal is ready and riders can now claim the job.";
-  if (order.status === "rider_assigned") return "A rider is assigned. Keep the order ready for pickup handoff.";
-  if (order.status === "picked_up") return "The rider has collected the order. Delivery is now in progress.";
-  if (order.status === "in_transit") return "The rider is delivering this order now.";
-  if (order.status === "delivery_failed") return "Delivery failed. This order may need admin help.";
-  if (order.status === "delivered") return "This order has been delivered successfully.";
-  if (order.status === "cancelled" || order.status === "rejected") return "This order is closed.";
-  return "Check the current status before taking action.";
+  if (order.status === "placed") return "New order.";
+  if (order.status === "accepted") return "Kitchen started.";
+  if (order.status === "preparing") return "Almost ready.";
+  if (order.status === "ready_for_pickup") return "Live in rider market.";
+  if (order.status === "rider_assigned") return "Prep for handoff.";
+  if (order.status === "picked_up") return "Picked up.";
+  if (order.status === "in_transit") return "On the way.";
+  if (order.status === "delivery_failed") return "Delivery issue.";
+  if (order.status === "delivered") return "Delivered.";
+  if (order.status === "cancelled" || order.status === "rejected") return "Closed.";
+  return "Check status.";
 }
 
 function formatDateTime(value) {

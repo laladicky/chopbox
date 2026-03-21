@@ -181,6 +181,22 @@ export async function markNotificationRead(notificationId) {
   return data;
 }
 
+export async function markAllNotificationsRead() {
+  const userId = await requireCurrentUserId();
+  const { error } = await supabase
+    .from("notifications")
+    .update({
+      is_read: true,
+      read_at: new Date().toISOString(),
+    })
+    .eq("profile_id", userId)
+    .eq("is_read", false);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
 export async function getOrdersForRole() {
   const { data, error } = await supabase
     .from("orders")

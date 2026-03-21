@@ -8,14 +8,22 @@ function shortOrderId(orderId) {
   return String(orderId).replace(/-/g, "").slice(0, 8).toUpperCase();
 }
 
-export default function NotificationsPanel({ notifications, unreadCount, onMarkRead, actionPending }) {
+export default function NotificationsPanel({ notifications, unreadCount, onMarkRead, onMarkAllRead, actionPending }) {
   return (
-    <article className="card full-width">
+    <article className="notification-panel">
       <div className="card-header">
         <div>
           <h2>Notifications</h2>
-          <p className="muted">Unread: {unreadCount}</p>
+          <p className="muted">{unreadCount} unread</p>
         </div>
+        <button
+          type="button"
+          className="secondary"
+          onClick={onMarkAllRead}
+          disabled={actionPending || unreadCount === 0}
+        >
+          Mark all as read
+        </button>
       </div>
 
       {notifications.length === 0 ? (
@@ -23,14 +31,14 @@ export default function NotificationsPanel({ notifications, unreadCount, onMarkR
       ) : (
         <div className="list">
           {notifications.map((notification) => (
-            <div className="list-row" key={notification.id}>
-              <div>
+            <div className="notification-item" key={notification.id}>
+              <div className="notification-copy">
                 <strong>{notification.title}</strong>
                 {notification.order_id ? (
                   <p className="muted">Order #{shortOrderId(notification.order_id)}</p>
                 ) : null}
                 <p className="muted">{notification.body}</p>
-                <p className="muted">{formatDateTime(notification.created_at)}</p>
+                <span className="muted">{formatDateTime(notification.created_at)}</span>
               </div>
               <div className="stack compact-actions">
                 <span className={`notification-badge ${notification.is_read ? "read" : "unread"}`}>

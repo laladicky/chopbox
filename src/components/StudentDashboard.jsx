@@ -322,14 +322,16 @@ export default function StudentDashboard({
           ) : (
             <div className="list">
               {menuItems.map((item) => (
-                <div className="list-row menu-row" key={item.id}>
-                  <div>
+                <div className="menu-item-row" key={item.id}>
+                  <div className="menu-item-info">
                     <strong>{item.name}</strong>
                     {item.description ? <p className="muted">{item.description}</p> : null}
                   </div>
 
-                  <div className="stack compact-actions">
-                    <AmountDisplay value={item.price_mc} />
+                  <div className="menu-item-actions">
+                    <div className="menu-item-price">
+                      <AmountDisplay value={item.price_mc} />
+                    </div>
                     <div className="quantity-row">
                       <button
                         type="button"
@@ -364,7 +366,6 @@ export default function StudentDashboard({
           </div>
         </div>
         <div className="stack">
-          <p className="muted">Your total is reserved when you order and captured only after successful delivery.</p>
           <div className="pill-row">
             <span className="pill">Items {selectedItemCount(cart)}</span>
             <span className="pill">Delivery GHS {formatAmount(subtotalMc > 0 ? deliveryFeeMc : 0)}</span>
@@ -446,7 +447,6 @@ export default function StudentDashboard({
         {currentOrder ? (
           <div className="stack">
             <div className="surface-strip">
-              <p className="eyebrow-label">Status</p>
               <h3 className="accent-text">{currentOrder.status}</h3>
               <p className="muted">{studentOrderStatusHint(currentOrder)}</p>
             </div>
@@ -501,9 +501,6 @@ export default function StudentDashboard({
                 Cancel scheduled order
               </button>
             ) : null}
-            <p className="muted">
-              Status comes from backend truth. Your wallet reflects reserve, release, and capture through the backend ledger flow.
-            </p>
           </div>
         ) : (
           <p className="muted">No current order yet. Choose a vendor, add items, and place an order to see live updates here.</p>
