@@ -373,6 +373,7 @@ export async function getMyRiderEarnings() {
       rider_profile_id,
       net_amount_mc,
       settlement_status,
+      available_at,
       created_at,
       payout_request_items (
         id,

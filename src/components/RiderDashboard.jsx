@@ -97,6 +97,31 @@ function payoutStatusLabel(status) {
   return status ?? "unknown";
 }
 
+function shortOrderId(orderId) {
+  if (!orderId) return "";
+  return String(orderId).replace(/-/g, "").slice(0, 8).toUpperCase();
+}
+
+function earningsTimelineHint(earningsSummary, earnings) {
+  if (earningsSummary.pending > 0) {
+    return "Completed deliveries first appear as pending. They move to available after admin release.";
+  }
+
+  const latestAvailable = earnings
+    .filter((row) => row.settlement_status === "available" && row.available_at)
+    .sort((left, right) => new Date(right.available_at).getTime() - new Date(left.available_at).getTime())[0];
+
+  if (latestAvailable?.available_at) {
+    return `Latest earnings became available on ${formatDateTime(latestAvailable.available_at)}.`;
+  }
+
+  if (earningsSummary.available > 0) {
+    return "Available earnings can be used for a payout request once you meet the minimum.";
+  }
+
+  return "Accept a job, complete delivery, then watch earnings move from pending to available.";
+}
+
 export default function RiderDashboard({
   availableJobs,
   activeJobs,
@@ -122,6 +147,7 @@ export default function RiderDashboard({
       <article className="card full-width">
         <h2>Rider earnings</h2>
         <p className="muted">Accept jobs, complete deliveries, and your earnings will move from pending to available here.</p>
+        <p className="muted">{earningsTimelineHint(earningsSummary, earnings)}</p>
         <div className="list cards">
           <div className="card nested">
             <strong>Available Earnings</strong>
@@ -202,7 +228,7 @@ export default function RiderDashboard({
                 <div className="card-header">
                   <div>
                     <strong>ready_for_pickup</strong>
-                    <p className="muted">Order {order.id}</p>
+                    <p className="muted">Order #{shortOrderId(order.id)}</p>
                   </div>
                   <AmountDisplay value={order.total_amount_mc} />
                 </div>
@@ -250,7 +276,7 @@ export default function RiderDashboard({
                   <div className="card-header">
                     <div>
                       <strong>{order.status}</strong>
-                      <p className="muted">Order {order.id}</p>
+                      <p className="muted">Order #{shortOrderId(order.id)}</p>
                     </div>
                     <span>PIN expires: {formatTime(order.delivery_pin_expires_at)}</span>
                   </div>

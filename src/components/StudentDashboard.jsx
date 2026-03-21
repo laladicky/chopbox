@@ -101,6 +101,11 @@ function topupStatusHint(request) {
   return "Top-up request recorded.";
 }
 
+function shortOrderId(orderId) {
+  if (!orderId) return "";
+  return String(orderId).replace(/-/g, "").slice(0, 8).toUpperCase();
+}
+
 function studentOrderStatusHint(order) {
   if (!order) return "Your latest order and live updates appear here.";
   if (order.status === "placed") return order.scheduled_for ? "Your order is scheduled and waiting for its time window." : "Your order is waiting for the vendor to accept it.";
@@ -176,7 +181,7 @@ export default function StudentDashboard({
               {reservationOrders.map((order) => (
                 <div className="list-row" key={order.id}>
                   <div>
-                    <strong>Order {order.id}</strong>
+                    <strong>Order #{shortOrderId(order.id)}</strong>
                     <p className="muted">Status: {order.status}</p>
                   </div>
                   <AmountDisplay value={order.total_amount_mc} label="reserved" />
@@ -386,7 +391,7 @@ export default function StudentDashboard({
             {currentOrder.scheduled_for ? <p><strong>Scheduled for:</strong> {formatDateTime(currentOrder.scheduled_for)}</p> : null}
             <p><strong>Subtotal:</strong> <AmountDisplay value={currentOrder.subtotal_mc} /></p>
             <p><strong>Total:</strong> <AmountDisplay value={currentOrder.total_amount_mc} label="will be used" /></p>
-            <p className="muted">Order ID: {currentOrder.id}</p>
+            <p className="muted">Order #{shortOrderId(currentOrder.id)}</p>
             {currentOrderCanCancel ? (
               <p className="muted">You can still cancel this scheduled order now. Reserved credits will be released.</p>
             ) : null}
@@ -445,7 +450,7 @@ export default function StudentDashboard({
               <div className="list-row" key={order.id}>
                 <div>
                   <strong>{order.status}</strong>
-                  <p className="muted">Order {order.id}</p>
+                  <p className="muted">Order #{shortOrderId(order.id)}</p>
                   {order.scheduled_for ? <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}</p> : null}
                 </div>
                 <AmountDisplay value={order.total_amount_mc} />

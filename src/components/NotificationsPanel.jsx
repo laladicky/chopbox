@@ -3,6 +3,11 @@ function formatDateTime(value) {
   return new Date(value).toLocaleString();
 }
 
+function shortOrderId(orderId) {
+  if (!orderId) return "";
+  return String(orderId).replace(/-/g, "").slice(0, 8).toUpperCase();
+}
+
 export default function NotificationsPanel({ notifications, unreadCount, onMarkRead, actionPending }) {
   return (
     <article className="card full-width">
@@ -21,6 +26,9 @@ export default function NotificationsPanel({ notifications, unreadCount, onMarkR
             <div className="list-row" key={notification.id}>
               <div>
                 <strong>{notification.title}</strong>
+                {notification.order_id ? (
+                  <p className="muted">Order #{shortOrderId(notification.order_id)}</p>
+                ) : null}
                 <p className="muted">{notification.body}</p>
                 <p className="muted">{formatDateTime(notification.created_at)}</p>
               </div>
