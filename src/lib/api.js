@@ -118,20 +118,19 @@ export async function getMyWallet() {
   return data;
 }
 
-export async function getMyManualTopupRequests() {
+export async function getMyTopupTransactions() {
   const userId = await requireCurrentUserId();
   const { data, error } = await supabase
     .from("payment_transactions")
     .select("id, wallet_account_id, gross_amount_ghs, credits_issued_mc, status, metadata, created_at, completed_at, reversed_at")
     .eq("profile_id", userId)
-    .contains("metadata", { manual_topup_request: true })
     .order("created_at", { ascending: false });
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return data ?? [];
+  return (data ?? []).filter((row) => row?.metadata?.manual_topup_request || row?.metadata?.paystack_topup);
 }
 
 export async function getMyNotifications() {
@@ -426,6 +425,14 @@ export async function approveManualTopup(payload) {
 
 export async function rejectManualTopup(payload) {
   return invokeFunction("admin-reject-manual-topup", payload);
+}
+
+export async function initializePaystackTopup(payload) {
+  return invokeFunction("paystack-initialize-topup", payload);
+}
+
+export async function verifyPaystackTopup(payload) {
+  return invokeFunction("paystack-verify-topup", payload);
 }
 
 export async function adminFlagOrderAttention(payload) {

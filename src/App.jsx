@@ -18,7 +18,7 @@ import {
   getAdminOpsSnapshot,
   getDirectoryOptions,
   getMyNotifications,
-  getMyManualTopupRequests,
+  getMyTopupTransactions,
   getMyPayoutRequests,
   getMyProfile,
   getMyRiderEarnings,
@@ -32,12 +32,13 @@ import {
   placeOrder,
   markNotificationRead,
   requestRiderPayout,
-  requestManualTopup,
   rejectManualTopup,
+  initializePaystackTopup,
   signInWithPassword,
   signOut,
   transitionOrder,
   updateVendorMenuItem,
+  verifyPaystackTopup,
 } from "./lib/api.js";
 
 const DEFAULT_DELIVERY_FEE_MC = 5;
@@ -101,6 +102,7 @@ export default function App() {
     generated: {},
     entered: {},
   });
+  const [handledPaystackReference, setHandledPaystackReference] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -188,7 +190,7 @@ export default function App() {
             getDirectoryOptions("vendors"),
             getMyNotifications(),
           ]);
-          const nextTopupRequests = await getMyManualTopupRequests();
+          const nextTopupRequests = await getMyTopupTransactions();
 
           if (ignore) return;
           const nextVendorId = studentForm.vendor_profile_id || nextVendors[0]?.id || "";
@@ -294,7 +296,7 @@ export default function App() {
       ? await getVendorMenuItems(studentForm.vendor_profile_id)
       : [];
     const nextNotifications = await getMyNotifications();
-    const nextTopupRequests = await getMyManualTopupRequests();
+    const nextTopupRequests = await getMyTopupTransactions();
 
     setOrders(nextOrders);
     setWallet(nextWallet);
@@ -446,6 +448,53 @@ export default function App() {
       supabase.removeChannel(channel);
     };
   }, [session, profile?.id, profile?.role, studentForm.vendor_profile_id]);
+
+  useEffect(() => {
+    if (!session || !profile || profile.role !== "student") return undefined;
+
+    const url = new URL(window.location.href);
+    const paystackTopup = url.searchParams.get("paystack_topup");
+    const reference = url.searchParams.get("reference");
+
+    if (paystackTopup !== "1" || !reference || reference === handledPaystackReference) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    setHandledPaystackReference(reference);
+
+    async function verifyReturnedTopup() {
+      try {
+        setActionPending(true);
+        await verifyPaystackTopup({ reference });
+        if (cancelled) return;
+        await refreshStudentData();
+        setStatus({
+          type: "success",
+          message: "Paystack top-up verified and Meal Credits added to your wallet.",
+        });
+      } catch (error) {
+        if (cancelled) return;
+        setStatus({
+          type: "error",
+          message: error instanceof Error ? error.message : "Failed to verify Paystack top-up",
+        });
+      } finally {
+        url.searchParams.delete("paystack_topup");
+        url.searchParams.delete("reference");
+        window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+        if (!cancelled) {
+          setActionPending(false);
+        }
+      }
+    }
+
+    verifyReturnedTopup();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, profile?.id, profile?.role, handledPaystackReference]);
 
   useEffect(() => {
     if (!session || !profile || profile.role !== "vendor") return undefined;
@@ -782,15 +831,28 @@ export default function App() {
       return;
     }
 
-    const result = await runAction(
-      async () => requestManualTopup({
-        amount_ghs: amountGhs,
-      }),
-      "Top-up request submitted for admin review.",
-    );
+    try {
+      setActionPending(true);
+      const callbackUrl = new URL(window.location.href);
+      callbackUrl.searchParams.set("paystack_topup", "1");
+      callbackUrl.searchParams.delete("reference");
 
-    if (result) {
-      setManualTopupForm({ amount_ghs: "20" });
+      const result = await initializePaystackTopup({
+        amount_ghs: amountGhs,
+        callback_url: callbackUrl.toString(),
+      });
+
+      if (!result?.authorization_url) {
+        throw new Error("Paystack checkout URL was not returned");
+      }
+
+      window.location.assign(result.authorization_url);
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Failed to start Paystack top-up",
+      });
+      setActionPending(false);
     }
   }
 

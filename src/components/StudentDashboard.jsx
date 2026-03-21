@@ -137,23 +137,25 @@ export default function StudentDashboard({
             onClick={onRequestTopup}
             disabled={actionPending || !Number.isInteger(Number(topupAmountGhs)) || Number(topupAmountGhs) <= 0}
           >
-            {actionPending ? "Submitting..." : "Top up wallet"}
+            {actionPending ? "Redirecting..." : "Top up with Paystack"}
           </button>
-          <p className="muted">Top-up requests are reviewed manually by an admin.</p>
+          <p className="muted">You will be redirected to Paystack to complete this payment securely.</p>
           {topupRequests.length ? (
             <div className="list">
               {topupRequests.slice(0, 5).map((request) => (
                 <div className="list-row" key={request.id}>
                   <div>
                     <strong>{request.status}</strong>
-                    <p className="muted">Requested {formatDateTime(request.created_at)}</p>
+                    <p className="muted">
+                      {request.metadata?.paystack_topup ? "Paystack top-up" : "Manual top-up"} - {formatDateTime(request.created_at)}
+                    </p>
                   </div>
-                  <AmountDisplay value={request.credits_issued_mc} label="requested" />
+                  <AmountDisplay value={request.credits_issued_mc} label={request.status === "succeeded" ? "added" : "requested"} />
                 </div>
               ))}
             </div>
           ) : (
-            <p className="muted">No top-up requests yet.</p>
+            <p className="muted">No top-up transactions yet.</p>
           )}
         </div>
       </article>
