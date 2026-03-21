@@ -203,6 +203,9 @@ export async function getOrdersForRole() {
       rejected_at,
       delivery_pin_plaintext,
       delivery_pin_expires_at,
+      needs_admin_attention,
+      admin_attention_note,
+      admin_attention_flagged_at,
       order_items (
         id,
         item_name,
@@ -474,6 +477,10 @@ export async function initializePaystackTopup(payload) {
 
 export async function verifyPaystackTopup(payload) {
   return invokeFunction("paystack-verify-topup", payload);
+}
+
+export async function runOperationalRecovery() {
+  return invokeFunction("system-reconcile", {});
 }
 
 export async function adminFlagOrderAttention(payload) {

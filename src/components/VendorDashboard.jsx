@@ -218,6 +218,11 @@ export default function VendorDashboard({
 
                       <p className="muted">{nextVendorStep(order)}</p>
                       <p className="muted">{vendorStatusHint(order)}</p>
+                      {order.needs_admin_attention ? (
+                        <p className="message info">
+                          Order issue: {order.admin_attention_note || "This order has been flagged for admin attention."}
+                        </p>
+                      ) : null}
 
                       <div className="actions">
                         {order.status === "placed" ? (

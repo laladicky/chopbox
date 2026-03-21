@@ -135,7 +135,9 @@ export default function RiderDashboard({
             <AmountDisplay value={earningsSummary.pending} />
             {earningsSummary.pending <= 0 ? (
               <p className="muted">No pending earnings right now. Accept a job to start earning.</p>
-            ) : null}
+            ) : (
+              <p className="muted">Awaiting admin release. Pending earnings move to available after operational review.</p>
+            )}
           </div>
           <div className="card nested">
             <strong>Payout eligibility</strong>
@@ -255,6 +257,11 @@ export default function RiderDashboard({
 
                   <p className="muted">{nextRiderStep(order)}</p>
                   <p className="muted">{riderStatusHint(order)}</p>
+                  {order.needs_admin_attention ? (
+                    <p className="message info">
+                      Order issue: {order.admin_attention_note || "This order has been flagged for admin attention."}
+                    </p>
+                  ) : null}
                   <p className="muted">Total: GHS {formatAmount(order.total_amount_mc)} ({formatAmount(order.total_amount_mc)} Meal Credits)</p>
                   <p className="muted">Delivery fee: GHS {formatAmount(order.delivery_fee_mc)} ({formatAmount(order.delivery_fee_mc)} Meal Credits)</p>
                   <p className="muted">

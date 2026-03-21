@@ -71,6 +71,36 @@ function hasActiveDeliveryPin(order) {
   return new Date(order.delivery_pin_expires_at).getTime() > Date.now();
 }
 
+function isOrderHoldingReservation(order) {
+  return ["placed", "accepted", "preparing", "ready_for_pickup", "rider_assigned", "picked_up", "in_transit", "delivery_failed"].includes(order?.status);
+}
+
+function topupStatusLabel(request) {
+  if (request.status === "succeeded") return "completed";
+  if (request.status === "failed" && request.metadata?.expired) return "expired";
+  return request.status;
+}
+
+function topupStatusHint(request) {
+  if (request.status === "succeeded") {
+    return "Credits were added to your wallet.";
+  }
+
+  if (request.status === "failed" && request.metadata?.expired) {
+    return "Checkout was not completed in time, so this attempt was closed without charging your wallet.";
+  }
+
+  if (request.status === "pending" && request.metadata?.paystack_topup) {
+    return "Waiting for Paystack confirmation. Your balance will only change after verification succeeds.";
+  }
+
+  if (request.status === "failed") {
+    return "This top-up did not complete. No Meal Credits were added.";
+  }
+
+  return "Top-up request recorded.";
+}
+
 function studentOrderStatusHint(order) {
   if (!order) return "Your latest order and live updates appear here.";
   if (order.status === "placed") return order.scheduled_for ? "Your order is scheduled and waiting for its time window." : "Your order is waiting for the vendor to accept it.";
@@ -118,6 +148,8 @@ export default function StudentDashboard({
   const minimumScheduledValue = getMinimumScheduledValue(scheduledLeadTimeMinutes);
   const currentOrderCanCancel = isScheduledOrderLocked(currentOrder);
   const currentOrderHasActiveDeliveryPin = hasActiveDeliveryPin(currentOrder);
+  const reservationOrders = orders.filter((order) => isOrderHoldingReservation(order));
+  const hasInvisibleReservedBalance = Number(wallet?.reserved_balance_mc ?? 0) > 0 && reservationOrders.length === 0;
 
   return (
     <section className="grid-role">
@@ -137,6 +169,29 @@ export default function StudentDashboard({
           Meal Credits are non-withdrawable and can only be used for food purchases on ChopBox.
         </p>
         <p className="muted">{reservationHint(currentOrder)}</p>
+        <div className="stack">
+          <strong>Reserved balance breakdown</strong>
+          {reservationOrders.length ? (
+            <div className="list">
+              {reservationOrders.map((order) => (
+                <div className="list-row" key={order.id}>
+                  <div>
+                    <strong>Order {order.id}</strong>
+                    <p className="muted">Status: {order.status}</p>
+                  </div>
+                  <AmountDisplay value={order.total_amount_mc} label="reserved" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">No active reservations right now.</p>
+          )}
+          {hasInvisibleReservedBalance ? (
+            <p className="message info">
+              Some credits are still reserved, but no active order is visible here. Refresh the app or contact admin if this does not clear.
+            </p>
+          ) : null}
+        </div>
         <div className="stack">
           <label>
             <span>Top up amount (GHS)</span>
@@ -162,10 +217,11 @@ export default function StudentDashboard({
               {topupRequests.slice(0, 5).map((request) => (
                 <div className="list-row" key={request.id}>
                   <div>
-                    <strong>{request.status}</strong>
+                    <strong>{topupStatusLabel(request)}</strong>
                     <p className="muted">
                       {request.metadata?.paystack_topup ? "Paystack top-up" : "Manual top-up"} - {formatDateTime(request.created_at)}
                     </p>
+                    <p className="muted">{topupStatusHint(request)}</p>
                   </div>
                   <AmountDisplay value={request.credits_issued_mc} label={request.status === "succeeded" ? "added" : "requested"} />
                 </div>
@@ -319,6 +375,14 @@ export default function StudentDashboard({
             <p className="muted">Watch this card for your next step and the latest delivery updates.</p>
             <p><strong>Status:</strong> {currentOrder.status}</p>
             <p className="muted">{studentOrderStatusHint(currentOrder)}</p>
+            {currentOrder.needs_admin_attention ? (
+              <p className="message info">
+                Order issue: {currentOrder.admin_attention_note || "This order has been flagged for admin attention."}
+              </p>
+            ) : null}
+            {!currentOrder.needs_admin_attention && currentOrder.status === "ready_for_pickup" ? (
+              <p className="muted">No rider has accepted your order yet. It will stay visible in the rider marketplace until claimed.</p>
+            ) : null}
             {currentOrder.scheduled_for ? <p><strong>Scheduled for:</strong> {formatDateTime(currentOrder.scheduled_for)}</p> : null}
             <p><strong>Subtotal:</strong> <AmountDisplay value={currentOrder.subtotal_mc} /></p>
             <p><strong>Total:</strong> <AmountDisplay value={currentOrder.total_amount_mc} label="will be used" /></p>
