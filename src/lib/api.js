@@ -13,6 +13,14 @@ function getAppUrl() {
   throw new Error("Missing VITE_APP_URL");
 }
 
+function normalizePhone(value) {
+  return String(value ?? "").replace(/\D/g, "");
+}
+
+function normalizeUsername(value) {
+  return String(value ?? "").trim().toLowerCase();
+}
+
 async function toErrorMessage(name, error, payload) {
   if (payload?.error) {
     return payload.error;
@@ -144,7 +152,7 @@ export async function getMyProfile() {
   const userId = await requireCurrentUserId();
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, role, full_name, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at")
+    .select("id, role, full_name, username, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at")
     .eq("id", userId)
     .single();
 
@@ -159,6 +167,8 @@ export async function completeOnboarding(values) {
   const userId = await requireCurrentUserId();
   const payload = {
     ...values,
+    phone: normalizePhone(values.phone),
+    username: normalizeUsername(values.username),
     updated_at: new Date().toISOString(),
     onboarding_completed_at: values.onboarding_completed_at ?? new Date().toISOString(),
   };
@@ -167,7 +177,7 @@ export async function completeOnboarding(values) {
     .from("profiles")
     .update(payload)
     .eq("id", userId)
-    .select("id, role, full_name, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at")
+    .select("id, role, full_name, username, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at")
     .single();
 
   if (error) {

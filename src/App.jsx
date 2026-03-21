@@ -99,6 +99,29 @@ function blockedActionMessage(message, fallback) {
   return message || fallback;
 }
 
+function identityErrorMessage(error) {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  const text = message.toLowerCase();
+
+  if (text.includes("user already registered") || text.includes("already been registered")) {
+    return "An account with this email already exists. Sign in instead.";
+  }
+
+  if (text.includes("profiles_phone_unique") || (text.includes("phone") && text.includes("duplicate"))) {
+    return "This phone number is already in use.";
+  }
+
+  if (text.includes("profiles_username_unique") || (text.includes("username") && text.includes("duplicate"))) {
+    return "That username is already taken.";
+  }
+
+  if (text.includes("profiles_username_format_check")) {
+    return "Username can only use letters, numbers, and underscores, with 3 to 20 characters.";
+  }
+
+  return message;
+}
+
 export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const [session, setSession] = useState(null);
@@ -654,7 +677,7 @@ export default function App() {
         setAuthMessage("Check your email to confirm your account, then sign in.");
       }
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "Failed to create account");
+      setAuthError(identityErrorMessage(error) || "Failed to create account");
     } finally {
       setAuthPending(false);
     }
@@ -1123,7 +1146,7 @@ export default function App() {
         message: "Profile ready. Welcome to ChopBox.",
       });
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "Failed to save profile");
+      setAuthError(identityErrorMessage(error) || "Failed to save profile");
     } finally {
       setOnboardingPending(false);
     }

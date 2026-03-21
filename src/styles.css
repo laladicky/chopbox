@@ -216,6 +216,28 @@ label span {
   box-shadow: none;
 }
 
+.input-with-action {
+  position: relative;
+}
+
+.input-with-action input {
+  padding-right: 3.2rem;
+}
+
+.field-action {
+  position: absolute;
+  top: 50%;
+  right: 0.45rem;
+  transform: translateY(-50%);
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .auth-switch,
 .role-picker {
   display: grid;

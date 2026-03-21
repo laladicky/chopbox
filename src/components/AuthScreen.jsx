@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bike, GraduationCap, Store } from "lucide-react";
+import { Bike, Eye, EyeOff, GraduationCap, Store } from "lucide-react";
 
 const ROLE_OPTIONS = [
   { id: "student", label: "Student", icon: GraduationCap },
@@ -13,11 +13,27 @@ export default function AuthScreen({ onSignIn, onSignUp, pending, error, message
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("student");
   const [name, setName] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  function passwordValidationMessage(value) {
+    if (value.length < 8) return "Password must be at least 8 characters.";
+    if (!/\d/.test(value)) return "Password must include at least one number.";
+    if (!/[^A-Za-z0-9]/.test(value)) return "Password must include at least one symbol.";
+    return "";
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
+    setFormError("");
 
     if (mode === "signup") {
+      const passwordError = passwordValidationMessage(password);
+      if (passwordError) {
+        setFormError(passwordError);
+        return;
+      }
+
       await onSignUp({
         email,
         password,
@@ -106,15 +122,27 @@ export default function AuthScreen({ onSignIn, onSignUp, pending, error, message
 
           <label>
             <span>Password</span>
-            <input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Password"
-              required
-              minLength={6}
-            />
+            <div className="input-with-action">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Password"
+                required
+                minLength={8}
+              />
+              <button
+                type="button"
+                className="secondary field-action"
+                onClick={() => setShowPassword((current) => !current)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff size={16} strokeWidth={1.9} /> : <Eye size={16} strokeWidth={1.9} />}
+              </button>
+            </div>
           </label>
+
+          {mode === "signup" ? <p className="muted">Use 8+ characters, one number, and one symbol.</p> : null}
 
           <button type="submit" disabled={pending}>
             {pending
@@ -123,6 +151,7 @@ export default function AuthScreen({ onSignIn, onSignUp, pending, error, message
           </button>
         </form>
 
+        {formError ? <p className="message error">{formError}</p> : null}
         {message ? <p className="message info">{message}</p> : null}
         {error ? <p className="message error">{error}</p> : null}
       </section>
