@@ -196,7 +196,7 @@ export default function AdminDashboard({
           <div className="list-row" key={row.id}>
             <div>
               <strong>{row.full_name || "Rider"}</strong>
-              <p className="muted">{row.status} - {row.campus || "Campus not set"}</p>
+              <p className="muted">{row.status} - {row.is_online ? "online" : "offline"} - {row.campus || "Campus not set"}</p>
               {row.phone ? <p className="muted">{row.phone}</p> : null}
               {row.review_note ? <p className="muted">{row.review_note}</p> : null}
             </div>

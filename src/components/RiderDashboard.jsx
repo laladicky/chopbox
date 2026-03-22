@@ -128,6 +128,7 @@ export default function RiderDashboard({
   verificationStatus,
   verificationNote,
   isVerified,
+  isOnline,
   availableJobs,
   activeJobs,
   earnings,
@@ -136,6 +137,7 @@ export default function RiderDashboard({
   pins,
   onPinChange,
   onClaimJob,
+  onToggleOnline,
   onRequestPayout,
   onTransition,
   onConfirmDelivery,
@@ -164,6 +166,7 @@ export default function RiderDashboard({
           </div>
           <div className="pill-row">
             <span className="pill">{statusLabel}</span>
+            <span className="pill">{isOnline ? "online" : "offline"}</span>
             <span className="pill">{visibleActiveJobs.length} active jobs</span>
             <span className="pill">{sortedAvailableJobs.length} open jobs</span>
           </div>
@@ -186,6 +189,23 @@ export default function RiderDashboard({
           <p className={verificationStatus === "rejected" ? "message error" : "message info"}>
             {verificationMessage}
           </p>
+        </article>
+      ) : null}
+
+      {isVerified ? (
+        <article className="card full-width">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow-label">Availability</p>
+              <h2>{isOnline ? "You are online" : "You are offline"}</h2>
+            </div>
+          </div>
+          <p className="muted">
+            {isOnline ? "You can receive and claim jobs now." : "Go online to receive and claim jobs."}
+          </p>
+          <button type="button" onClick={onToggleOnline} disabled={actionPending}>
+            {isOnline ? "Go offline" : "Go online"}
+          </button>
         </article>
       ) : null}
 
@@ -262,7 +282,7 @@ export default function RiderDashboard({
         )}
       </article>
 
-      {isVerified ? (
+      {isVerified && isOnline ? (
         <article className="card full-width">
         <div className="section-heading">
           <div>

@@ -179,7 +179,7 @@ export async function getMyProfile() {
   if (data.role === "rider") {
     const { data: riderStatus, error: riderError } = await supabase
       .from("riders")
-      .select("is_verified, verified_at, rejected_at, review_note")
+      .select("is_verified, is_online, verified_at, rejected_at, review_note")
       .eq("profile_id", userId)
       .maybeSingle();
 
@@ -190,6 +190,7 @@ export async function getMyProfile() {
     return {
       ...data,
       rider_is_verified: Boolean(riderStatus?.is_verified),
+      rider_is_online: Boolean(riderStatus?.is_online),
       rider_verified_at: riderStatus?.verified_at ?? null,
       rider_rejected_at: riderStatus?.rejected_at ?? null,
       rider_review_note: riderStatus?.review_note ?? null,
@@ -425,7 +426,7 @@ export async function getAdminOpsSnapshot() {
       .limit(25),
     supabase
       .from("riders")
-      .select("profile_id, is_verified, verified_at, rejected_at, review_note, updated_at")
+      .select("profile_id, is_verified, is_online, verified_at, rejected_at, review_note, updated_at")
       .order("updated_at", { ascending: false })
       .limit(25),
   ]);
@@ -479,6 +480,7 @@ export async function getAdminOpsSnapshot() {
       return {
         ...row,
         is_verified: Boolean(status?.is_verified),
+        is_online: Boolean(status?.is_online),
         verified_at: status?.verified_at ?? null,
         rejected_at: status?.rejected_at ?? null,
         review_note: status?.review_note ?? null,
@@ -601,6 +603,10 @@ export async function assignRider(payload) {
 
 export async function claimRiderJob(payload) {
   return invokeFunction("rider-claim-job", payload);
+}
+
+export async function setRiderOnlineState(payload) {
+  return invokeFunction("rider-set-online-state", payload);
 }
 
 export async function confirmDelivery(payload) {

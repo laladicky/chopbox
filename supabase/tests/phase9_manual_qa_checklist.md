@@ -7,6 +7,7 @@ Before starting, make sure:
 - all migrations are already applied
 - the Phase 8 frontend files are present
 - you are using a local or test Supabase project, not production
+- authenticated Edge Functions have been deployed with `--no-verify-jwt` if they use `requireAuthenticatedUser(request)`
 
 ## 1. Create the demo auth users
 
@@ -49,6 +50,10 @@ Then run:
 
 - `npm install`
 - `npm run dev`
+
+If you are testing function changes, redeploy the affected authenticated functions first. The current production-safe rule is documented in:
+
+- [README.md](/C:/Users/khaeb/OneDrive/Desktop/ChopBox/README.md)
 
 Open the local Vite URL in the browser.
 

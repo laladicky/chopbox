@@ -41,6 +41,7 @@ import {
   rejectManualTopup,
   initializePaystackTopup,
   completeOnboarding,
+  setRiderOnlineState,
   signUp,
   signInWithPassword,
   signOut,
@@ -112,6 +113,14 @@ function blockedActionMessage(message, fallback) {
 
   if (text.includes("verification") && text.includes("rejected")) {
     return "Your rider verification was rejected.";
+  }
+
+  if (text.includes("go online")) {
+    return "Go online before claiming jobs.";
+  }
+
+  if (text.includes("offline")) {
+    return "Only online riders can receive or claim jobs.";
   }
 
   return message || fallback;
@@ -332,7 +341,7 @@ export default function App() {
             getMyPayoutRequests(),
             getMyNotifications(),
           ]);
-          const nextAvailableJobs = nextProfile.rider_is_verified
+          const nextAvailableJobs = nextProfile.rider_is_verified && nextProfile.rider_is_online
             ? await getRiderAvailableJobs()
             : [];
           if (ignore) return;
@@ -433,7 +442,7 @@ export default function App() {
   }
 
   async function refreshRiderAvailableJobs(profileOverride = profile) {
-    if (!profileOverride?.rider_is_verified) {
+    if (!profileOverride?.rider_is_verified || !profileOverride?.rider_is_online) {
       setAvailableJobs([]);
       setAdminOps(null);
       return;
@@ -451,7 +460,7 @@ export default function App() {
       getMyPayoutRequests(),
       getMyNotifications(),
     ]);
-    const nextAvailableJobs = profileOverride?.rider_is_verified
+    const nextAvailableJobs = profileOverride?.rider_is_verified && profileOverride?.rider_is_online
       ? await getRiderAvailableJobs()
       : [];
 
@@ -527,7 +536,7 @@ export default function App() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [session, profile?.id, profile?.role]);
+  }, [session, profile?.id, profile?.role, profile?.rider_is_verified, profile?.rider_is_online]);
 
   useEffect(() => {
     if (!session || !profile || profile.role !== "student") return undefined;
@@ -908,6 +917,17 @@ export default function App() {
     await runAction(
       async () => requestRiderPayout({}),
       "Payout request submitted.",
+    );
+  }
+
+  async function handleToggleRiderOnline() {
+    const nextOnlineState = !profile?.rider_is_online;
+
+    await runAction(
+      async () => setRiderOnlineState({
+        is_online: nextOnlineState,
+      }),
+      nextOnlineState ? "You are now online for jobs." : "You are now offline.",
     );
   }
 
@@ -1437,6 +1457,7 @@ export default function App() {
           verificationStatus={profile.rider_status}
           verificationNote={profile.rider_review_note}
           isVerified={Boolean(profile.rider_is_verified)}
+          isOnline={Boolean(profile.rider_is_online)}
           availableJobs={availableJobs}
           activeJobs={riderActiveJobs}
           earnings={riderEarnings}
@@ -1453,6 +1474,7 @@ export default function App() {
             }));
           }}
           onClaimJob={handleClaimJob}
+          onToggleOnline={handleToggleRiderOnline}
           onRequestPayout={handleRequestRiderPayout}
           onTransition={handleTransition}
           onConfirmDelivery={handleConfirmDelivery}

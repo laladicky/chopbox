@@ -51,7 +51,7 @@ Deno.serve(async (request) => {
     const statusColumn = directory === "vendors" ? "is_approved" : "is_verified";
     const selectFields = directory === "vendors"
       ? `id, full_name, role, ${statusTable}!inner(profile_id, is_approved)`
-      : `id, full_name, role, ${statusTable}!inner(profile_id, is_verified)`;
+      : `id, full_name, role, ${statusTable}!inner(profile_id, is_verified, is_online)`;
 
     let query = supabase
       .from("profiles")
@@ -61,6 +61,10 @@ Deno.serve(async (request) => {
 
     if (actorProfile.role !== "admin") {
       query = query.eq(`${statusTable}.${statusColumn}`, true);
+
+      if (directory === "riders") {
+        query = query.eq("riders.is_online", true);
+      }
     }
 
     const { data, error } = await query;
