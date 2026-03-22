@@ -351,6 +351,30 @@ export async function getOrdersForRole() {
   return data ?? [];
 }
 
+async function getAdminAuditLogs() {
+  const primaryResult = await supabase
+    .from("admin_audit_logs")
+    .select("id, actor_profile_id, action:action_type, target_table, target_id, created_at")
+    .order("created_at", { ascending: false })
+    .limit(15);
+
+  if (!primaryResult.error) {
+    return primaryResult;
+  }
+
+  if (!primaryResult.error.message.toLowerCase().includes("action_type")) {
+    return primaryResult;
+  }
+
+  const fallbackResult = await supabase
+    .from("admin_audit_logs")
+    .select("id, actor_profile_id, action, target_table, target_id, created_at")
+    .order("created_at", { ascending: false })
+    .limit(15);
+
+  return fallbackResult;
+}
+
 export async function getAdminOpsSnapshot() {
   const [
     latestOrdersResult,
@@ -402,11 +426,7 @@ export async function getAdminOpsSnapshot() {
       .select("id, beneficiary_profile_id, request_type, status, total_amount_mc, requested_at")
       .order("requested_at", { ascending: false })
       .limit(10),
-    supabase
-      .from("admin_audit_logs")
-      .select("id, actor_profile_id, action:action_type, target_table, target_id, created_at")
-      .order("created_at", { ascending: false })
-      .limit(15),
+    getAdminAuditLogs(),
     supabase
       .from("profiles")
       .select("id, full_name, business_name, campus, phone, created_at")
