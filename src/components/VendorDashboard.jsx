@@ -84,7 +84,7 @@ function isOrderScheduledLater(order) {
 }
 
 function customerLabel(order) {
-  return order.student_profile?.full_name || order.student_profile?.username || `Student ${shortOrderId(order.student_profile_id)}`;
+  return order.student_profile?.username || order.student_profile?.full_name || `Student ${shortOrderId(order.student_profile_id)}`;
 }
 
 function getInitialDrafts(menuItems) {

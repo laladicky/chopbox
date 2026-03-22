@@ -45,6 +45,11 @@ Deno.serve(async (request) => {
           business_name,
           campus
         ),
+        student_profile:profiles!orders_student_profile_id_fkey (
+          id,
+          full_name,
+          username
+        ),
         order_items (
           id,
           item_name,

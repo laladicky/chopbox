@@ -112,6 +112,10 @@ function pickupLocation(order) {
   return order.vendor_profile?.campus || "Vendor pickup point";
 }
 
+function customerLabel(order) {
+  return order.student_profile?.username || order.student_profile?.full_name || `Student ${shortOrderId(order.student_profile_id)}`;
+}
+
 function earningsTimelineHint(earningsSummary, earnings) {
   if (earningsSummary.pending > 0) {
     return "Pending - released after review.";
@@ -314,6 +318,10 @@ export default function RiderDashboard({
 
                 <div className="detail-list compact">
                   <div className="detail-row">
+                    <span>Customer</span>
+                    <strong>{customerLabel(order)}</strong>
+                  </div>
+                  <div className="detail-row">
                     <span>Vendor</span>
                     <strong>{vendorName(order)}</strong>
                   </div>
@@ -385,6 +393,10 @@ export default function RiderDashboard({
                   <p className="muted">{nextRiderStep(order)}</p>
                   <p className="muted">{riderStatusHint(order)}</p>
                   <div className="detail-list compact">
+                    <div className="detail-row">
+                      <span>Customer</span>
+                      <strong>{customerLabel(order)}</strong>
+                    </div>
                     <div className="detail-row">
                       <span>Vendor</span>
                       <strong>{vendorName(order)}</strong>
