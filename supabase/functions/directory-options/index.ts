@@ -47,17 +47,35 @@ Deno.serve(async (request) => {
     }
 
     const targetRole = directory === "vendors" ? "vendor" : "rider";
-    const { data, error } = await supabase
+    const statusTable = directory === "vendors" ? "vendors" : "riders";
+    const statusColumn = directory === "vendors" ? "is_approved" : "is_verified";
+    const selectFields = directory === "vendors"
+      ? `id, full_name, role, ${statusTable}!inner(profile_id, is_approved)`
+      : `id, full_name, role, ${statusTable}!inner(profile_id, is_verified)`;
+
+    let query = supabase
       .from("profiles")
-      .select("id, full_name, role")
+      .select(selectFields)
       .eq("role", targetRole)
       .order("full_name", { ascending: true, nullsFirst: false });
+
+    if (actorProfile.role !== "admin") {
+      query = query.eq(`${statusTable}.${statusColumn}`, true);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       throw new Error(error.message);
     }
 
-    return jsonResponse({ data: data ?? [] });
+    return jsonResponse({
+      data: (data ?? []).map((row) => ({
+        id: row.id,
+        full_name: row.full_name,
+        role: row.role,
+      })),
+    });
   } catch (error) {
     return jsonResponse({ error: error instanceof Error ? error.message : "Unexpected error" }, 400);
   }

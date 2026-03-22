@@ -22,6 +22,12 @@ function normalizeUsername(value) {
   return normalized || null;
 }
 
+function approvalStatusLabel(isApproved, rejectedAt) {
+  if (isApproved) return "approved";
+  if (rejectedAt) return "rejected";
+  return "pending";
+}
+
 async function toErrorMessage(name, error, payload) {
   if (payload?.error) {
     return payload.error;
@@ -159,6 +165,48 @@ export async function getMyProfile() {
 
   if (error) {
     throw new Error(error.message);
+  }
+
+  if (data.role === "vendor") {
+    const { data: vendorStatus, error: vendorError } = await supabase
+      .from("vendors")
+      .select("is_approved, approved_at, rejected_at, review_note")
+      .eq("profile_id", userId)
+      .maybeSingle();
+
+    if (vendorError) {
+      throw new Error(vendorError.message);
+    }
+
+    return {
+      ...data,
+      vendor_is_approved: Boolean(vendorStatus?.is_approved),
+      vendor_approved_at: vendorStatus?.approved_at ?? null,
+      vendor_rejected_at: vendorStatus?.rejected_at ?? null,
+      vendor_review_note: vendorStatus?.review_note ?? null,
+      vendor_status: approvalStatusLabel(vendorStatus?.is_approved, vendorStatus?.rejected_at),
+    };
+  }
+
+  if (data.role === "rider") {
+    const { data: riderStatus, error: riderError } = await supabase
+      .from("riders")
+      .select("is_verified, verified_at, rejected_at, review_note")
+      .eq("profile_id", userId)
+      .maybeSingle();
+
+    if (riderError) {
+      throw new Error(riderError.message);
+    }
+
+    return {
+      ...data,
+      rider_is_verified: Boolean(riderStatus?.is_verified),
+      rider_verified_at: riderStatus?.verified_at ?? null,
+      rider_rejected_at: riderStatus?.rejected_at ?? null,
+      rider_review_note: riderStatus?.review_note ?? null,
+      rider_status: approvalStatusLabel(riderStatus?.is_verified, riderStatus?.rejected_at),
+    };
   }
 
   return data;
@@ -324,6 +372,10 @@ export async function getAdminOpsSnapshot() {
     riderEarningsResult,
     payoutRequestsResult,
     adminAuditLogsResult,
+    vendorProfilesResult,
+    vendorStatusesResult,
+    riderProfilesResult,
+    riderStatusesResult,
   ] = await Promise.all([
     supabase
       .from("orders")
@@ -366,6 +418,28 @@ export async function getAdminOpsSnapshot() {
       .select("id, actor_profile_id, action:action_type, target_table, target_id, created_at")
       .order("created_at", { ascending: false })
       .limit(15),
+    supabase
+      .from("profiles")
+      .select("id, full_name, business_name, campus, phone, created_at")
+      .eq("role", "vendor")
+      .order("created_at", { ascending: false })
+      .limit(25),
+    supabase
+      .from("vendors")
+      .select("profile_id, is_approved, approved_at, rejected_at, review_note, updated_at")
+      .order("updated_at", { ascending: false })
+      .limit(25),
+    supabase
+      .from("profiles")
+      .select("id, full_name, campus, phone, created_at")
+      .eq("role", "rider")
+      .order("created_at", { ascending: false })
+      .limit(25),
+    supabase
+      .from("riders")
+      .select("profile_id, is_verified, verified_at, rejected_at, review_note, updated_at")
+      .order("updated_at", { ascending: false })
+      .limit(25),
   ]);
 
   const results = [
@@ -377,6 +451,10 @@ export async function getAdminOpsSnapshot() {
     riderEarningsResult,
     payoutRequestsResult,
     adminAuditLogsResult,
+    vendorProfilesResult,
+    vendorStatusesResult,
+    riderProfilesResult,
+    riderStatusesResult,
   ];
 
   for (const result of results) {
@@ -384,6 +462,9 @@ export async function getAdminOpsSnapshot() {
       throw new Error(result.error.message);
     }
   }
+
+  const vendorStatusById = new Map((vendorStatusesResult.data ?? []).map((row) => [row.profile_id, row]));
+  const riderStatusById = new Map((riderStatusesResult.data ?? []).map((row) => [row.profile_id, row]));
 
   return {
     latestOrders: latestOrdersResult.data ?? [],
@@ -394,6 +475,28 @@ export async function getAdminOpsSnapshot() {
     riderEarnings: riderEarningsResult.data ?? [],
     payoutRequests: payoutRequestsResult.data ?? [],
     adminAuditLogs: adminAuditLogsResult.data ?? [],
+    vendorApprovals: (vendorProfilesResult.data ?? []).map((row) => {
+      const status = vendorStatusById.get(row.id);
+      return {
+        ...row,
+        is_approved: Boolean(status?.is_approved),
+        approved_at: status?.approved_at ?? null,
+        rejected_at: status?.rejected_at ?? null,
+        review_note: status?.review_note ?? null,
+        status: approvalStatusLabel(status?.is_approved, status?.rejected_at),
+      };
+    }),
+    riderVerifications: (riderProfilesResult.data ?? []).map((row) => {
+      const status = riderStatusById.get(row.id);
+      return {
+        ...row,
+        is_verified: Boolean(status?.is_verified),
+        verified_at: status?.verified_at ?? null,
+        rejected_at: status?.rejected_at ?? null,
+        review_note: status?.review_note ?? null,
+        status: approvalStatusLabel(status?.is_verified, status?.rejected_at),
+      };
+    }),
   };
 }
 
@@ -577,4 +680,12 @@ export async function adminReleaseRiderClaim(payload) {
 
 export async function adminCancelStuckOrder(payload) {
   return invokeFunction("admin-cancel-stuck-order", payload);
+}
+
+export async function adminSetVendorApproval(payload) {
+  return invokeFunction("admin-set-vendor-approval", payload);
+}
+
+export async function adminSetRiderVerification(payload) {
+  return invokeFunction("admin-set-rider-verification", payload);
 }

@@ -125,6 +125,9 @@ function earningsTimelineHint(earningsSummary, earnings) {
 }
 
 export default function RiderDashboard({
+  verificationStatus,
+  verificationNote,
+  isVerified,
   availableJobs,
   activeJobs,
   earnings,
@@ -143,6 +146,12 @@ export default function RiderDashboard({
   const earningsSummary = getEarningsSummary(earnings);
   const payoutShortfall = Math.max(0, payoutMinimumMc - earningsSummary.available);
   const isPayoutEligible = earningsSummary.available >= payoutMinimumMc;
+  const statusLabel = verificationStatus === "rejected" ? "rejected" : verificationStatus === "approved" ? "approved" : "pending";
+  const verificationMessage = verificationStatus === "rejected"
+    ? (verificationNote || "Your rider verification was rejected. Contact admin for the next steps.")
+    : verificationStatus === "approved"
+      ? "Your rider account is verified."
+      : "Your rider verification is pending. Job claiming unlocks after review.";
 
   return (
     <section className="grid-role">
@@ -154,6 +163,7 @@ export default function RiderDashboard({
             <span>{formatAmount(earningsSummary.available)} Meal Credits available</span>
           </div>
           <div className="pill-row">
+            <span className="pill">{statusLabel}</span>
             <span className="pill">{visibleActiveJobs.length} active jobs</span>
             <span className="pill">{sortedAvailableJobs.length} open jobs</span>
           </div>
@@ -164,6 +174,20 @@ export default function RiderDashboard({
           <span><HandCoins size={14} strokeWidth={1.9} />Request Payout</span>
         </div>
       </article>
+
+      {!isVerified ? (
+        <article className="card full-width">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow-label">Verification</p>
+              <h2>Verification {statusLabel}</h2>
+            </div>
+          </div>
+          <p className={verificationStatus === "rejected" ? "message error" : "message info"}>
+            {verificationMessage}
+          </p>
+        </article>
+      ) : null}
 
       <article className="card full-width">
         <div className="section-heading">
@@ -238,7 +262,8 @@ export default function RiderDashboard({
         )}
       </article>
 
-      <article className="card full-width">
+      {isVerified ? (
+        <article className="card full-width">
         <div className="section-heading">
           <div>
             <p className="eyebrow-label">Open work</p>
@@ -282,7 +307,8 @@ export default function RiderDashboard({
             ))}
           </div>
         )}
-      </article>
+        </article>
+      ) : null}
 
       <article className="card full-width">
         <div className="section-heading">

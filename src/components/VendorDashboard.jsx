@@ -165,6 +165,9 @@ function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPe
 }
 
 export default function VendorDashboard({
+  approvalStatus,
+  approvalNote,
+  isApproved,
   orders,
   onTransition,
   actionPending,
@@ -189,6 +192,12 @@ export default function VendorDashboard({
   const inactiveMenuItems = menuItems.filter((item) => !item.is_active);
   const createPriceValid = Number(menuForm.price_mc) > 0;
   const actionOrders = readyToProcessOrders.filter((order) => ["placed", "accepted", "preparing"].includes(order.status));
+  const statusLabel = approvalStatus === "rejected" ? "rejected" : approvalStatus === "approved" ? "approved" : "pending";
+  const statusMessage = approvalStatus === "rejected"
+    ? (approvalNote || "Your vendor profile was rejected. Contact support or admin for review.")
+    : approvalStatus === "approved"
+      ? "Your vendor account is approved."
+      : "Your vendor profile is pending approval. Orders will start once approved.";
 
   return (
     <section className="grid-role">
@@ -200,6 +209,7 @@ export default function VendorDashboard({
             <p className="muted">orders need action now</p>
           </div>
           <div className="pill-row">
+            <span className="pill">{statusLabel}</span>
             <span className="pill">{scheduledOrders.length} scheduled</span>
             <span className="pill">{activeMenuItems.length} active items</span>
           </div>
@@ -211,7 +221,22 @@ export default function VendorDashboard({
         </div>
       </article>
 
-      <article className="card full-width">
+      {!isApproved ? (
+        <article className="card full-width">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow-label">Approval</p>
+              <h2>Vendor approval {statusLabel}</h2>
+            </div>
+          </div>
+          <p className={approvalStatus === "rejected" ? "message error" : "message info"}>
+            {statusMessage}
+          </p>
+        </article>
+      ) : null}
+
+      {isApproved ? (
+        <article className="card full-width">
         <div className="section-heading">
           <div>
             <p className="eyebrow-label">Orders</p>
@@ -297,7 +322,8 @@ export default function VendorDashboard({
             </div>
           </div>
         )}
-      </article>
+        </article>
+      ) : null}
 
       <article className="card">
         <div className="section-heading">

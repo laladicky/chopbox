@@ -1,6 +1,7 @@
 import { requirePost, jsonResponse } from "../_shared/http.ts";
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createServiceRoleClient } from "../_shared/service-role.ts";
+import { requireVerifiedRider } from "../_shared/approval.ts";
 
 Deno.serve(async (request) => {
   const earlyResponse = requirePost(request);
@@ -24,6 +25,8 @@ Deno.serve(async (request) => {
     if (profile.role !== "rider") {
       throw new Error("Only riders can view available jobs");
     }
+
+    await requireVerifiedRider(user.id);
 
     const { data, error } = await supabase
       .from("orders")

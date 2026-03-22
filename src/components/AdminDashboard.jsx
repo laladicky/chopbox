@@ -124,6 +124,8 @@ export default function AdminDashboard({
   onFlagOrderAttention,
   onReleaseRiderClaim,
   onCancelOrder,
+  onSetVendorApproval,
+  onSetRiderVerification,
   actionPending,
 }) {
   const problematicOrders = snapshot.latestOrders
@@ -132,6 +134,8 @@ export default function AdminDashboard({
       problemReasons: getProblemReasons(order),
     }))
     .filter((order) => order.problemReasons.length > 0);
+  const vendorReviews = snapshot.vendorApprovals ?? [];
+  const riderReviews = snapshot.riderVerifications ?? [];
 
   return (
     <section className="grid-role">
@@ -141,6 +145,90 @@ export default function AdminDashboard({
           This screen highlights orders that may be stuck and gives admins a few backend-controlled intervention tools.
         </p>
       </article>
+
+      <Section
+        title="Vendor approvals"
+        description="Review vendors before they start receiving student orders."
+        rows={vendorReviews}
+        renderRow={(row) => (
+          <div className="list-row" key={row.id}>
+            <div>
+              <strong>{row.business_name || row.full_name || "Vendor"}</strong>
+              <p className="muted">{row.status} - {row.campus || "Campus not set"}</p>
+              {row.phone ? <p className="muted">{row.phone}</p> : null}
+              {row.review_note ? <p className="muted">{row.review_note}</p> : null}
+            </div>
+            <div className="stack compact-actions">
+              <span>{formatWhen(row.created_at)}</span>
+              <button
+                onClick={() => onSetVendorApproval(row.id, true)}
+                disabled={actionPending || row.is_approved}
+              >
+                {row.is_approved ? "Approved" : "Approve vendor"}
+              </button>
+              {!row.rejected_at ? (
+                <button
+                  className="secondary"
+                  onClick={() => onSetVendorApproval(row.id, false)}
+                  disabled={actionPending || !row.id}
+                >
+                  Reject vendor
+                </button>
+              ) : (
+                <button
+                  className="secondary"
+                  onClick={() => onSetVendorApproval(row.id, true)}
+                  disabled={actionPending}
+                >
+                  Approve instead
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      />
+
+      <Section
+        title="Rider verification"
+        description="Review riders before they can go online or accept jobs."
+        rows={riderReviews}
+        renderRow={(row) => (
+          <div className="list-row" key={row.id}>
+            <div>
+              <strong>{row.full_name || "Rider"}</strong>
+              <p className="muted">{row.status} - {row.campus || "Campus not set"}</p>
+              {row.phone ? <p className="muted">{row.phone}</p> : null}
+              {row.review_note ? <p className="muted">{row.review_note}</p> : null}
+            </div>
+            <div className="stack compact-actions">
+              <span>{formatWhen(row.created_at)}</span>
+              <button
+                onClick={() => onSetRiderVerification(row.id, true)}
+                disabled={actionPending || row.is_verified}
+              >
+                {row.is_verified ? "Verified" : "Verify rider"}
+              </button>
+              {!row.rejected_at ? (
+                <button
+                  className="secondary"
+                  onClick={() => onSetRiderVerification(row.id, false)}
+                  disabled={actionPending || !row.id}
+                >
+                  Reject rider
+                </button>
+              ) : (
+                <button
+                  className="secondary"
+                  onClick={() => onSetRiderVerification(row.id, true)}
+                  disabled={actionPending}
+                >
+                  Verify instead
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      />
 
       <Section
         title="Needs attention"

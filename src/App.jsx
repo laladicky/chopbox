@@ -15,6 +15,8 @@ import {
   adminCancelStuckOrder,
   adminFlagOrderAttention,
   adminReleaseRiderClaim,
+  adminSetRiderVerification,
+  adminSetVendorApproval,
   claimRiderJob,
   confirmDelivery,
   createVendorMenuItem,
@@ -94,6 +96,22 @@ function blockedActionMessage(message, fallback) {
 
   if (text.includes("not allowed") || text.includes("forbidden")) {
     return "This action is blocked for your account or the order's current state.";
+  }
+
+  if (text.includes("pending approval")) {
+    return "This vendor is still pending approval.";
+  }
+
+  if (text.includes("not approved")) {
+    return "This vendor is not approved to receive orders.";
+  }
+
+  if (text.includes("verification") && text.includes("pending")) {
+    return "Your rider verification is still pending.";
+  }
+
+  if (text.includes("verification") && text.includes("rejected")) {
+    return "Your rider verification was rejected.";
   }
 
   return message || fallback;
@@ -287,12 +305,14 @@ export default function App() {
           setManualTopupRequests(nextTopupRequests);
           setAdminOps(null);
         } else if (nextProfile.role === "vendor") {
-          const nextOrders = await getOrdersForRole();
-          if (ignore) return;
           const [nextMenuItems, nextNotifications] = await Promise.all([
             getVendorMenuItems(nextProfile.id),
             getMyNotifications(),
           ]);
+          if (ignore) return;
+          const nextOrders = nextProfile.vendor_is_approved
+            ? await getOrdersForRole()
+            : [];
           if (ignore) return;
           setOrders(nextOrders);
           setWallet(null);
@@ -306,13 +326,15 @@ export default function App() {
           setManualTopupRequests([]);
           setAdminOps(null);
         } else if (nextProfile.role === "rider") {
-          const [nextOrders, nextAvailableJobs, nextRiderEarnings, nextPayoutRequests, nextNotifications] = await Promise.all([
+          const [nextOrders, nextRiderEarnings, nextPayoutRequests, nextNotifications] = await Promise.all([
             getOrdersForRole(),
-            getRiderAvailableJobs(),
             getMyRiderEarnings(),
             getMyPayoutRequests(),
             getMyNotifications(),
           ]);
+          const nextAvailableJobs = nextProfile.rider_is_verified
+            ? await getRiderAvailableJobs()
+            : [];
           if (ignore) return;
           setOrders(nextOrders);
           setWallet(null);
@@ -385,12 +407,12 @@ export default function App() {
     };
   }
 
-  async function refreshVendorData() {
-    if (!profile) return;
+  async function refreshVendorData(profileOverride = profile) {
+    if (!profileOverride) return;
 
-    const nextOrders = await getOrdersForRole();
+    const nextOrders = profileOverride.vendor_is_approved ? await getOrdersForRole() : [];
     const [nextMenuItems, nextNotifications] = await Promise.all([
-      getVendorMenuItems(profile.id),
+      getVendorMenuItems(profileOverride.id),
       getMyNotifications(),
     ]);
 
@@ -410,20 +432,28 @@ export default function App() {
     setAdminOps(null);
   }
 
-  async function refreshRiderAvailableJobs() {
+  async function refreshRiderAvailableJobs(profileOverride = profile) {
+    if (!profileOverride?.rider_is_verified) {
+      setAvailableJobs([]);
+      setAdminOps(null);
+      return;
+    }
+
     const nextAvailableJobs = await getRiderAvailableJobs();
     setAvailableJobs(nextAvailableJobs);
     setAdminOps(null);
   }
 
-  async function refreshRiderData() {
-    const [nextOrders, nextAvailableJobs, nextRiderEarnings, nextPayoutRequests, nextNotifications] = await Promise.all([
+  async function refreshRiderData(profileOverride = profile) {
+    const [nextOrders, nextRiderEarnings, nextPayoutRequests, nextNotifications] = await Promise.all([
       getOrdersForRole(),
-      getRiderAvailableJobs(),
       getMyRiderEarnings(),
       getMyPayoutRequests(),
       getMyNotifications(),
     ]);
+    const nextAvailableJobs = profileOverride?.rider_is_verified
+      ? await getRiderAvailableJobs()
+      : [];
 
     setOrders(nextOrders);
     setAvailableJobs(nextAvailableJobs);
@@ -437,22 +467,25 @@ export default function App() {
   async function refreshRoleData() {
     if (!profile) return;
 
-    if (profile.role === "student") {
+    const nextProfile = await getMyProfile();
+    setProfile(nextProfile);
+
+    if (nextProfile.role === "student") {
       await refreshStudentData();
       return;
     }
 
-    if (profile.role === "vendor") {
-      await refreshVendorData();
+    if (nextProfile.role === "vendor") {
+      await refreshVendorData(nextProfile);
       return;
     }
 
-    if (profile.role === "rider") {
-      await refreshRiderData();
+    if (nextProfile.role === "rider") {
+      await refreshRiderData(nextProfile);
       return;
     }
 
-    if (profile.role === "admin") {
+    if (nextProfile.role === "admin") {
       const snapshot = await getAdminOpsSnapshot();
       setOrders([]);
       setWallet(null);
@@ -1010,6 +1043,26 @@ export default function App() {
     );
   }
 
+  async function handleAdminSetVendorApproval(vendorProfileId, isApproved) {
+    await runAction(
+      async () => adminSetVendorApproval({
+        vendor_profile_id: vendorProfileId,
+        is_approved: isApproved,
+      }),
+      isApproved ? "Vendor approved." : "Vendor rejected.",
+    );
+  }
+
+  async function handleAdminSetRiderVerification(riderProfileId, isVerified) {
+    await runAction(
+      async () => adminSetRiderVerification({
+        rider_profile_id: riderProfileId,
+        is_verified: isVerified,
+      }),
+      isVerified ? "Rider verified." : "Rider rejected.",
+    );
+  }
+
   async function handleCreateMenuItem() {
     if (!profile || profile.role !== "vendor") return;
 
@@ -1361,6 +1414,9 @@ export default function App() {
 
       {profile?.role === "vendor" ? (
         <VendorDashboard
+          approvalStatus={profile.vendor_status}
+          approvalNote={profile.vendor_review_note}
+          isApproved={Boolean(profile.vendor_is_approved)}
           orders={orders}
           onTransition={handleTransition}
           actionPending={actionPending}
@@ -1378,6 +1434,9 @@ export default function App() {
 
       {profile?.role === "rider" ? (
         <RiderDashboard
+          verificationStatus={profile.rider_status}
+          verificationNote={profile.rider_review_note}
+          isVerified={Boolean(profile.rider_is_verified)}
           availableJobs={availableJobs}
           activeJobs={riderActiveJobs}
           earnings={riderEarnings}
@@ -1411,6 +1470,8 @@ export default function App() {
           riderEarnings: [],
           payoutRequests: [],
           adminAuditLogs: [],
+          vendorApprovals: [],
+          riderVerifications: [],
         }}
           onMarkEarningsAvailable={handleMarkEarningsAvailable}
           onApproveTopup={handleApproveManualTopup}
@@ -1418,6 +1479,8 @@ export default function App() {
           onFlagOrderAttention={handleAdminFlagOrder}
           onReleaseRiderClaim={handleAdminReleaseRiderClaim}
           onCancelOrder={handleAdminCancelStuckOrder}
+          onSetVendorApproval={handleAdminSetVendorApproval}
+          onSetRiderVerification={handleAdminSetRiderVerification}
           actionPending={actionPending}
         />
       ) : null}
