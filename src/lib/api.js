@@ -361,6 +361,34 @@ export async function getOrdersForRole() {
   return data ?? [];
 }
 
+export async function getMyVendorEarnings() {
+  const userId = await requireCurrentUserId();
+  const { data, error } = await supabase
+    .from("vendor_earnings")
+    .select(`
+      id,
+      order_id,
+      vendor_profile_id,
+      net_amount_mc,
+      settlement_status,
+      available_at,
+      settled_at,
+      created_at,
+      payout_request_items (
+        id,
+        payout_request_id
+      )
+    `)
+    .eq("vendor_profile_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data ?? [];
+}
+
 async function getAdminAuditLogs() {
   const primaryResult = await supabase
     .from("admin_audit_logs")
@@ -402,7 +430,7 @@ export async function getAdminOpsSnapshot() {
   ] = await Promise.all([
     supabase
       .from("orders")
-      .select("id, student_profile_id, vendor_profile_id, rider_profile_id, status, total_amount_mc, scheduled_for, placed_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at, rejected_at, needs_admin_attention, admin_attention_note, admin_attention_flagged_at")
+      .select("id, order_code, student_profile_id, vendor_profile_id, rider_profile_id, student_username, rider_username, status, total_amount_mc, delivery_location, gross_order_amount, platform_fee_amount, vendor_net_amount, rider_earning_amount, rider_earning_status, settlement_locked, scheduled_for, placed_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at, rejected_at, needs_admin_attention, admin_attention_note, admin_attention_flagged_at")
       .order("placed_at", { ascending: false })
       .limit(25),
     supabase
@@ -423,19 +451,39 @@ export async function getAdminOpsSnapshot() {
       .limit(20),
     supabase
       .from("vendor_earnings")
-      .select("id, order_id, vendor_profile_id, net_amount_mc, settlement_status, created_at")
+      .select("id, order_id, vendor_profile_id, net_amount_mc, settlement_status, available_at, settled_at, created_at")
       .order("created_at", { ascending: false })
-      .limit(10),
+      .limit(20),
     supabase
       .from("rider_earnings")
-      .select("id, order_id, rider_profile_id, net_amount_mc, settlement_status, created_at")
+      .select("id, order_id, rider_profile_id, net_amount_mc, settlement_status, available_at, settled_at, created_at")
       .order("created_at", { ascending: false })
-      .limit(10),
+      .limit(20),
     supabase
       .from("payout_requests")
-      .select("id, beneficiary_profile_id, request_type, status, total_amount_mc, requested_at")
+      .select(`
+        id,
+        beneficiary_profile_id,
+        beneficiary_role,
+        request_type,
+        status,
+        total_amount_mc,
+        requested_at,
+        approved_at,
+        rejected_at,
+        paid_at,
+        requested_note,
+        admin_note,
+        payout_reference,
+        payout_request_items (
+          id,
+          amount_mc,
+          vendor_earning_id,
+          rider_earning_id
+        )
+      `)
       .order("requested_at", { ascending: false })
-      .limit(10),
+      .limit(20),
     getAdminAuditLogs(),
     supabase
       .from("profiles")
@@ -653,6 +701,18 @@ export async function markOrderEarningsAvailable(payload) {
 
 export async function requestRiderPayout(payload = {}) {
   return invokeFunction("rider-request-payout", payload);
+}
+
+export async function adminApprovePayout(payload) {
+  return invokeFunction("admin-approve-payout", payload);
+}
+
+export async function adminRejectPayout(payload) {
+  return invokeFunction("admin-reject-payout", payload);
+}
+
+export async function adminMarkPayoutPaid(payload) {
+  return invokeFunction("admin-mark-payout-paid", payload);
 }
 
 export async function approveManualTopup(payload) {

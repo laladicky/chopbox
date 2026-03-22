@@ -1,47 +1,4 @@
-function formatAmount(value) {
-  return Number(value ?? 0).toFixed(2);
-}
-
-function AmountDisplay({ value, detail }) {
-  return (
-    <span>
-      GHS {formatAmount(value)}
-      <br />
-      <span className="muted">
-        ({formatAmount(value)} Meal Credits{detail ? ` ${detail}` : ""})
-      </span>
-    </span>
-  );
-}
-
-function formatWhen(value) {
-  if (!value) return "n/a";
-  return new Date(value).toLocaleString();
-}
-
-function ShortId({ value }) {
-  if (!value) {
-    return <span className="muted">n/a</span>;
-  }
-
-  return <span>{String(value).slice(0, 8)}</span>;
-}
-
-function Section({ title, description, rows, renderRow }) {
-  return (
-    <article className="card">
-      <h2>{title}</h2>
-      <p className="muted">{description}</p>
-      {rows.length === 0 ? (
-        <p className="muted">No records yet.</p>
-      ) : (
-        <div className="list">
-          {rows.map(renderRow)}
-        </div>
-      )}
-    </article>
-  );
-}
+import { useMemo, useState } from "react";
 
 const STUCK_THRESHOLDS_MINUTES = {
   placed: 15,
@@ -53,14 +10,54 @@ const STUCK_THRESHOLDS_MINUTES = {
   in_transit: 45,
 };
 
-function minutesSince(value) {
-  if (!value) return null;
-  const timestamp = new Date(value).getTime();
-  if (Number.isNaN(timestamp)) return null;
-  return Math.floor((Date.now() - timestamp) / 60000);
+const NAV_ITEMS = [
+  { id: "overview", label: "Overview" },
+  { id: "orders", label: "Orders" },
+  { id: "vendors", label: "Vendors" },
+  { id: "riders", label: "Riders" },
+  { id: "payouts", label: "Payouts" },
+  { id: "issues", label: "Issues & disputes" },
+  { id: "approvals", label: "Approvals" },
+  { id: "activity", label: "Activity log" },
+];
+
+function formatAmount(value) {
+  return Number(value ?? 0).toFixed(2);
 }
 
-function getStatusTimestamp(order) {
+function formatWhen(value) {
+  if (!value) return "n/a";
+  return new Date(value).toLocaleString();
+}
+
+function shortId(value) {
+  if (!value) return "n/a";
+  return String(value).replace(/-/g, "").slice(0, 8).toUpperCase();
+}
+
+function orderDisplayCode(order) {
+  return order.order_code || `CBX-${shortId(order.id)}`;
+}
+
+function profileLabel(profile) {
+  return profile?.business_name || profile?.username || profile?.full_name || shortId(profile?.id);
+}
+
+function statusTone(status) {
+  if (["approved", "available", "delivered", "paid", "verified"].includes(status)) return "success";
+  if (["rejected", "cancelled", "delivery_failed"].includes(status)) return "danger";
+  if (["requested", "ready_for_pickup", "rider_assigned", "picked_up", "in_transit", "on_hold", "pending"].includes(status)) return "accent";
+  return "neutral";
+}
+
+function minutesSince(value) {
+  if (!value) return null;
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) return null;
+  return Math.floor((Date.now() - time) / 60000);
+}
+
+function orderStatusTimestamp(order) {
   if (order.status === "placed") return order.placed_at;
   if (order.status === "accepted" || order.status === "preparing") return order.accepted_at ?? order.placed_at;
   if (order.status === "ready_for_pickup" || order.status === "rider_assigned") return order.ready_at ?? order.accepted_at ?? order.placed_at;
@@ -68,28 +65,20 @@ function getStatusTimestamp(order) {
   return order.placed_at;
 }
 
-function getProblemReasons(order) {
+function problemReasons(order) {
   const reasons = [];
   const threshold = STUCK_THRESHOLDS_MINUTES[order.status];
-  const statusTimestamp = getStatusTimestamp(order);
-  const ageMinutes = minutesSince(statusTimestamp);
+  const age = minutesSince(orderStatusTimestamp(order));
 
-  if (threshold != null && ageMinutes != null && ageMinutes > threshold) {
-    reasons.push(`Stuck in ${order.status} for ${ageMinutes} minutes.`);
+  if (threshold != null && age != null && age > threshold) {
+    reasons.push(`Delayed ${age} min`);
   }
-
-  if (order.scheduled_for && order.status === "placed" && new Date(order.scheduled_for).getTime() <= Date.now()) {
-    reasons.push("Scheduled order is now past due.");
-  }
-
   if (order.status === "delivery_failed") {
-    reasons.push("Delivery failed and needs manual intervention.");
+    reasons.push("Delivery failed");
   }
-
   if (order.needs_admin_attention) {
-    reasons.push(order.admin_attention_note || "Marked as needing attention.");
+    reasons.push(order.admin_attention_note || "Flagged for review");
   }
-
   return reasons;
 }
 
@@ -101,19 +90,29 @@ function canCancelOrder(order) {
   return ["placed", "accepted", "preparing", "ready_for_pickup", "rider_assigned", "delivery_failed"].includes(order.status);
 }
 
-function getOrderEarningsState(snapshot, orderId) {
-  const vendorStatus = snapshot.vendorEarnings.find((row) => row.order_id === orderId)?.settlement_status ?? "none";
-  const riderStatus = snapshot.riderEarnings.find((row) => row.order_id === orderId)?.settlement_status ?? "none";
-  return `vendor: ${vendorStatus}, rider: ${riderStatus}`;
-}
-
 function canMarkEarningsAvailable(snapshot, order) {
-  if (order.status !== "delivered") {
-    return false;
-  }
-
+  if (order.status !== "delivered") return false;
   return snapshot.vendorEarnings.some((row) => row.order_id === order.id && row.settlement_status === "pending")
     || snapshot.riderEarnings.some((row) => row.order_id === order.id && row.settlement_status === "pending");
+}
+
+function SummaryCard({ label, value, hint }) {
+  return (
+    <div className="nested summary-tile">
+      <span className="eyebrow-label">{label}</span>
+      <strong>{value}</strong>
+      <span className="muted">{hint}</span>
+    </div>
+  );
+}
+
+function DrawerRow({ label, value }) {
+  return (
+    <div className="detail-row">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
 }
 
 export default function AdminDashboard({
@@ -126,327 +125,596 @@ export default function AdminDashboard({
   onCancelOrder,
   onSetVendorApproval,
   onSetRiderVerification,
+  onApprovePayout,
+  onRejectPayout,
+  onMarkPayoutPaid,
   actionPending,
 }) {
-  const problematicOrders = snapshot.latestOrders
-    .map((order) => ({
-      ...order,
-      problemReasons: getProblemReasons(order),
-    }))
-    .filter((order) => order.problemReasons.length > 0);
+  const [activeView, setActiveView] = useState("overview");
+  const [selectedDetail, setSelectedDetail] = useState(null);
+  const [orderSearch, setOrderSearch] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState("all");
+  const [approvalTab, setApprovalTab] = useState("vendors");
+  const [payoutTab, setPayoutTab] = useState("requested");
+  const [activityTab, setActivityTab] = useState("audit");
+  const [adminNote, setAdminNote] = useState("");
+  const [payoutReference, setPayoutReference] = useState("");
+
+  const vendorMap = useMemo(() => new Map((snapshot.vendorApprovals ?? []).map((row) => [row.id, row])), [snapshot.vendorApprovals]);
+  const riderMap = useMemo(() => new Map((snapshot.riderVerifications ?? []).map((row) => [row.id, row])), [snapshot.riderVerifications]);
+
   const vendorReviews = (snapshot.vendorApprovals ?? []).filter((row) => !row.is_approved);
   const riderReviews = (snapshot.riderVerifications ?? []).filter((row) => !row.is_verified);
+  const problematicOrders = (snapshot.latestOrders ?? [])
+    .map((order) => ({ ...order, reasons: problemReasons(order) }))
+    .filter((order) => order.reasons.length > 0);
+  const activeOrders = (snapshot.latestOrders ?? []).filter((order) => !["delivered", "cancelled", "rejected"].includes(order.status));
+
+  const vendorAvailable = (snapshot.vendorEarnings ?? [])
+    .filter((row) => row.settlement_status === "available")
+    .reduce((sum, row) => sum + Number(row.net_amount_mc ?? 0), 0);
+  const vendorOnHold = (snapshot.vendorEarnings ?? [])
+    .filter((row) => ["on_hold", "pending"].includes(row.settlement_status))
+    .reduce((sum, row) => sum + Number(row.net_amount_mc ?? 0), 0);
+  const riderAvailable = (snapshot.riderEarnings ?? [])
+    .filter((row) => row.settlement_status === "available")
+    .reduce((sum, row) => sum + Number(row.net_amount_mc ?? 0), 0);
+  const todayRevenue = (snapshot.latestOrders ?? []).reduce((sum, order) => {
+    if (!order.delivered_at) return sum;
+    const delivered = new Date(order.delivered_at);
+    const now = new Date();
+    const isToday = delivered.getFullYear() === now.getFullYear()
+      && delivered.getMonth() === now.getMonth()
+      && delivered.getDate() === now.getDate();
+    return isToday ? sum + Number(order.platform_fee_amount ?? 0) : sum;
+  }, 0);
+
+  const filteredOrders = (snapshot.latestOrders ?? []).filter((order) => {
+    const matchesStatus = orderStatusFilter === "all" || order.status === orderStatusFilter;
+    const haystack = [
+      order.order_code,
+      order.student_username,
+      order.rider_username,
+      vendorMap.get(order.vendor_profile_id)?.business_name,
+      vendorMap.get(order.vendor_profile_id)?.full_name,
+      order.delivery_location,
+    ].join(" ").toLowerCase();
+    const matchesSearch = orderSearch.trim() === "" || haystack.includes(orderSearch.trim().toLowerCase());
+    return matchesStatus && matchesSearch;
+  });
+
+  const filteredPayouts = (snapshot.payoutRequests ?? []).filter((row) => row.status === payoutTab);
+
+  function openDetail(type, data) {
+    setSelectedDetail({ type, data });
+    setAdminNote(data?.admin_note || "");
+    setPayoutReference(data?.payout_reference || "");
+  }
+
+  function renderRows(rows, columns, renderValue, renderAction) {
+    const gridTemplateColumns = `repeat(${columns.length}, minmax(0, 1fr)) 92px`;
+
+    return (
+      <div className="admin-list-table">
+        <div className="admin-table-head" style={{ gridTemplateColumns }}>
+          {columns.map((column) => <span key={column}>{column}</span>)}
+          <span />
+        </div>
+        {rows.map((row) => (
+          <div className="admin-table-row" key={row.id} style={{ gridTemplateColumns }}>
+            {renderValue(row)}
+            <button type="button" className="secondary compact-button" onClick={() => renderAction(row)}>
+              View
+            </button>
+          </div>
+        ))}
+        {rows.length === 0 ? <p className="muted">No records in this view.</p> : null}
+      </div>
+    );
+  }
+
+  let content = null;
+
+  if (activeView === "overview") {
+    content = (
+      <div className="admin-content-stack">
+        <div className="admin-summary-grid">
+          <SummaryCard label="Active orders" value={String(activeOrders.length)} hint="Open operational flow" />
+          <SummaryCard label="Delayed orders" value={String(problematicOrders.length)} hint="Needs review" />
+          <SummaryCard label="Pending payouts" value={String((snapshot.payoutRequests ?? []).filter((row) => ["requested", "approved"].includes(row.status)).length)} hint="Finance queue" />
+          <SummaryCard label="Open issues" value={String(problematicOrders.length)} hint="Flagged or delayed" />
+          <SummaryCard label="Vendor approvals" value={String(vendorReviews.length)} hint="Awaiting decision" />
+          <SummaryCard label="Rider verifications" value={String(riderReviews.length)} hint="Awaiting decision" />
+          <SummaryCard label="Today's platform revenue" value={`GHS ${formatAmount(todayRevenue)}`} hint="From delivered orders in view" />
+          <SummaryCard label="Vendor earnings on hold" value={`GHS ${formatAmount(vendorOnHold)}`} hint="Not withdrawable yet" />
+        </div>
+        <div className="admin-board-grid">
+          <div className="card">
+            <div className="section-title-row">
+              <div>
+                <p className="eyebrow-label">Needs attention now</p>
+                <h2>Operations queue</h2>
+              </div>
+            </div>
+            <div className="list">
+              {problematicOrders.slice(0, 6).map((order) => (
+                <button type="button" className="admin-row" key={order.id} onClick={() => openDetail("order", order)}>
+                  <div>
+                    <strong>{orderDisplayCode(order)}</strong>
+                    <p className="muted">{order.reasons.join(" • ")}</p>
+                  </div>
+                  <span className={`status-pill ${statusTone(order.status)}`}>{order.status}</span>
+                </button>
+              ))}
+              {problematicOrders.length === 0 ? <p className="muted">No issues right now.</p> : null}
+            </div>
+          </div>
+          <div className="card">
+            <div className="section-title-row">
+              <div>
+                <p className="eyebrow-label">Payout desk</p>
+                <h2>Recent payout requests</h2>
+              </div>
+            </div>
+            <div className="list">
+              {filteredPayouts.slice(0, 6).map((row) => (
+                <button type="button" className="admin-row" key={row.id} onClick={() => openDetail("payout", row)}>
+                  <div>
+                    <strong>{shortId(row.id)}</strong>
+                    <p className="muted">{row.beneficiary_role} • GHS {formatAmount(row.total_amount_mc)}</p>
+                  </div>
+                  <span className={`status-pill ${statusTone(row.status)}`}>{row.status}</span>
+                </button>
+              ))}
+              {filteredPayouts.length === 0 ? <p className="muted">No payouts in this queue.</p> : null}
+            </div>
+          </div>
+          <div className="card">
+            <div className="section-title-row">
+              <div>
+                <p className="eyebrow-label">Approvals</p>
+                <h2>Pending reviews</h2>
+              </div>
+            </div>
+            <div className="list">
+              {vendorReviews.slice(0, 4).map((row) => (
+                <button type="button" className="admin-row" key={row.id} onClick={() => openDetail("vendor", row)}>
+                  <div>
+                    <strong>{row.business_name || row.full_name || "Vendor"}</strong>
+                    <p className="muted">Vendor • {row.campus || "Campus not set"}</p>
+                  </div>
+                  <span className="status-pill accent">Pending</span>
+                </button>
+              ))}
+              {riderReviews.slice(0, 4).map((row) => (
+                <button type="button" className="admin-row" key={row.id} onClick={() => openDetail("rider", row)}>
+                  <div>
+                    <strong>{row.username || row.full_name || "Rider"}</strong>
+                    <p className="muted">Rider • {row.campus || "Campus not set"}</p>
+                  </div>
+                  <span className="status-pill accent">Pending</span>
+                </button>
+              ))}
+              {vendorReviews.length === 0 && riderReviews.length === 0 ? <p className="muted">No pending approvals.</p> : null}
+            </div>
+          </div>
+          <div className="card">
+            <div className="section-title-row">
+              <div>
+                <p className="eyebrow-label">Wallet funding</p>
+                <h2>Top-up requests</h2>
+              </div>
+            </div>
+            <div className="list">
+              {(snapshot.manualTopupRequests ?? []).slice(0, 6).map((row) => (
+                <div className="admin-row" key={row.id}>
+                  <div>
+                    <strong>{shortId(row.id)}</strong>
+                    <p className="muted">{row.status} • GHS {formatAmount(row.credits_issued_mc)}</p>
+                  </div>
+                  <div className="actions">
+                    {row.status === "pending" ? (
+                      <button type="button" onClick={() => onApproveTopup(row.id)} disabled={actionPending}>Approve</button>
+                    ) : null}
+                    {row.status === "pending" ? (
+                      <button type="button" className="secondary" onClick={() => onRejectTopup(row.id)} disabled={actionPending}>Reject</button>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+              {(snapshot.manualTopupRequests ?? []).length === 0 ? <p className="muted">No top-up requests.</p> : null}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  } else if (activeView === "orders") {
+    content = (
+      <div className="admin-content-stack">
+        <div className="admin-toolbar">
+          <input value={orderSearch} onChange={(event) => setOrderSearch(event.target.value)} placeholder="Search order code, username, vendor" />
+          <select value={orderStatusFilter} onChange={(event) => setOrderStatusFilter(event.target.value)}>
+            <option value="all">All statuses</option>
+            {[...new Set((snapshot.latestOrders ?? []).map((row) => row.status))].map((status) => (
+              <option key={status} value={status}>{status}</option>
+            ))}
+          </select>
+        </div>
+        {renderRows(
+          filteredOrders,
+          ["Order", "Student", "Vendor", "Rider", "Status", "Amount", "Issue"],
+          (order) => (
+            <>
+              <span>{orderDisplayCode(order)}</span>
+              <span>{order.student_username || shortId(order.student_profile_id)}</span>
+              <span>{profileLabel(vendorMap.get(order.vendor_profile_id))}</span>
+              <span>{order.rider_username || profileLabel(riderMap.get(order.rider_profile_id))}</span>
+              <span><span className={`status-pill ${statusTone(order.status)}`}>{order.status}</span></span>
+              <span>GHS {formatAmount(order.total_amount_mc)}</span>
+              <span>{problemReasons(order).length > 0 ? "Yes" : "No"}</span>
+            </>
+          ),
+          (order) => openDetail("order", order),
+        )}
+      </div>
+    );
+  } else if (activeView === "vendors") {
+    content = (
+      <div className="admin-content-stack">
+        <div className="admin-summary-grid">
+          <SummaryCard label="Active vendors" value={String((snapshot.vendorApprovals ?? []).filter((row) => row.is_approved).length)} hint="Approved partners" />
+          <SummaryCard label="Pending approvals" value={String(vendorReviews.length)} hint="Awaiting review" />
+          <SummaryCard label="Rejected vendors" value={String((snapshot.vendorApprovals ?? []).filter((row) => row.rejected_at).length)} hint="Need correction" />
+          <SummaryCard label="Available earnings" value={`GHS ${formatAmount(vendorAvailable)}`} hint="Visible in snapshot" />
+        </div>
+        {renderRows(
+          snapshot.vendorApprovals ?? [],
+          ["Vendor", "Status", "Campus", "Available", "On hold", "Last active"],
+          (row) => {
+            const earningsRows = (snapshot.vendorEarnings ?? []).filter((earning) => earning.vendor_profile_id === row.id);
+            const available = earningsRows.filter((earning) => earning.settlement_status === "available").reduce((sum, earning) => sum + Number(earning.net_amount_mc ?? 0), 0);
+            const onHold = earningsRows.filter((earning) => ["on_hold", "pending"].includes(earning.settlement_status)).reduce((sum, earning) => sum + Number(earning.net_amount_mc ?? 0), 0);
+            return (
+              <>
+                <span>{row.business_name || row.full_name || "Vendor"}</span>
+                <span><span className={`status-pill ${statusTone(row.status)}`}>{row.status}</span></span>
+                <span>{row.campus || "Not set"}</span>
+                <span>GHS {formatAmount(available)}</span>
+                <span>GHS {formatAmount(onHold)}</span>
+                <span>{formatWhen(row.approved_at || row.created_at)}</span>
+              </>
+            );
+          },
+          (row) => openDetail("vendor", row),
+        )}
+      </div>
+    );
+  } else if (activeView === "riders") {
+    content = (
+      <div className="admin-content-stack">
+        <div className="admin-summary-grid">
+          <SummaryCard label="Online riders" value={String((snapshot.riderVerifications ?? []).filter((row) => row.is_online).length)} hint="Live right now" />
+          <SummaryCard label="Active deliveries" value={String((snapshot.latestOrders ?? []).filter((row) => ["rider_assigned", "picked_up", "in_transit"].includes(row.status)).length)} hint="Current rider load" />
+          <SummaryCard label="Pending verification" value={String(riderReviews.length)} hint="Awaiting review" />
+          <SummaryCard label="Available earnings" value={`GHS ${formatAmount(riderAvailable)}`} hint="Visible in snapshot" />
+        </div>
+        {renderRows(
+          snapshot.riderVerifications ?? [],
+          ["Rider", "Verification", "Online", "Active jobs", "Completed", "Available earnings"],
+          (row) => {
+            const activeJobs = (snapshot.latestOrders ?? []).filter((order) => order.rider_profile_id === row.id && ["rider_assigned", "picked_up", "in_transit"].includes(order.status)).length;
+            const completed = (snapshot.latestOrders ?? []).filter((order) => order.rider_profile_id === row.id && order.status === "delivered").length;
+            const available = (snapshot.riderEarnings ?? []).filter((earning) => earning.rider_profile_id === row.id && earning.settlement_status === "available").reduce((sum, earning) => sum + Number(earning.net_amount_mc ?? 0), 0);
+            return (
+              <>
+                <span>{row.username || row.full_name || "Rider"}</span>
+                <span><span className={`status-pill ${statusTone(row.status)}`}>{row.status}</span></span>
+                <span>{row.is_online ? "Online" : "Offline"}</span>
+                <span>{activeJobs}</span>
+                <span>{completed}</span>
+                <span>GHS {formatAmount(available)}</span>
+              </>
+            );
+          },
+          (row) => openDetail("rider", row),
+        )}
+      </div>
+    );
+  } else if (activeView === "payouts") {
+    content = (
+      <div className="admin-content-stack">
+        <div className="admin-summary-grid">
+          <SummaryCard label="Pending count" value={String((snapshot.payoutRequests ?? []).filter((row) => row.status === "requested").length)} hint="Awaiting decision" />
+          <SummaryCard label="Pending total" value={`GHS ${formatAmount((snapshot.payoutRequests ?? []).filter((row) => row.status === "requested").reduce((sum, row) => sum + Number(row.total_amount_mc ?? 0), 0))}`} hint="Requested" />
+          <SummaryCard label="Vendor hold total" value={`GHS ${formatAmount(vendorOnHold)}`} hint="Still on hold" />
+          <SummaryCard label="Rider available total" value={`GHS ${formatAmount(riderAvailable)}`} hint="Ready to withdraw" />
+        </div>
+        <div className="sub-tabs">
+          {["requested", "approved", "paid", "rejected"].map((tab) => (
+            <button key={tab} type="button" className={`tab-chip ${payoutTab === tab ? "active" : ""}`} onClick={() => setPayoutTab(tab)}>
+              {tab}
+            </button>
+          ))}
+        </div>
+        {renderRows(
+          filteredPayouts,
+          ["Request", "Actor", "Role", "Amount", "Date", "Status", "Reference"],
+          (row) => {
+            const beneficiary = row.beneficiary_role === "vendor" ? vendorMap.get(row.beneficiary_profile_id) : riderMap.get(row.beneficiary_profile_id);
+            return (
+              <>
+                <span>{shortId(row.id)}</span>
+                <span>{profileLabel(beneficiary)}</span>
+                <span>{row.beneficiary_role}</span>
+                <span>GHS {formatAmount(row.total_amount_mc)}</span>
+                <span>{formatWhen(row.requested_at)}</span>
+                <span><span className={`status-pill ${statusTone(row.status)}`}>{row.status}</span></span>
+                <span>{row.payout_reference || "Pending"}</span>
+              </>
+            );
+          },
+          (row) => openDetail("payout", row),
+        )}
+      </div>
+    );
+  } else if (activeView === "issues") {
+    content = renderRows(
+      problematicOrders,
+      ["Issue", "Order", "Vendor", "Rider", "Created", "Status"],
+      (order) => (
+        <>
+          <span>{order.reasons.join(", ")}</span>
+          <span>{orderDisplayCode(order)}</span>
+          <span>{profileLabel(vendorMap.get(order.vendor_profile_id))}</span>
+          <span>{order.rider_username || profileLabel(riderMap.get(order.rider_profile_id))}</span>
+          <span>{formatWhen(order.placed_at)}</span>
+          <span><span className={`status-pill ${statusTone(order.status)}`}>{order.status}</span></span>
+        </>
+      ),
+      (order) => openDetail("order", order),
+    );
+  } else if (activeView === "approvals") {
+    const rows = approvalTab === "vendors" ? vendorReviews : riderReviews;
+    content = (
+      <div className="admin-content-stack">
+        <div className="sub-tabs">
+          <button type="button" className={`tab-chip ${approvalTab === "vendors" ? "active" : ""}`} onClick={() => setApprovalTab("vendors")}>
+            Vendors awaiting approval
+          </button>
+          <button type="button" className={`tab-chip ${approvalTab === "riders" ? "active" : ""}`} onClick={() => setApprovalTab("riders")}>
+            Riders awaiting verification
+          </button>
+        </div>
+        {renderRows(
+          rows,
+          ["Name", "Status", "Campus", "Phone", "Created"],
+          (row) => (
+            <>
+              <span>{row.business_name || row.username || row.full_name || "Profile"}</span>
+              <span><span className={`status-pill ${statusTone(row.status)}`}>{row.status}</span></span>
+              <span>{row.campus || "Not set"}</span>
+              <span>{row.phone || "Not set"}</span>
+              <span>{formatWhen(row.created_at)}</span>
+            </>
+          ),
+          (row) => openDetail(approvalTab === "vendors" ? "vendor" : "rider", row),
+        )}
+      </div>
+    );
+  } else {
+    const rows = activityTab === "audit" ? snapshot.adminAuditLogs : snapshot.orderEvents;
+    content = (
+      <div className="admin-content-stack">
+        <div className="sub-tabs">
+          <button type="button" className={`tab-chip ${activityTab === "audit" ? "active" : ""}`} onClick={() => setActivityTab("audit")}>
+            Audit log
+          </button>
+          <button type="button" className={`tab-chip ${activityTab === "events" ? "active" : ""}`} onClick={() => setActivityTab("events")}>
+            Order events
+          </button>
+        </div>
+        {renderRows(
+          rows,
+          ["Timestamp", "Action", "Entity", "Target", "Summary"],
+          (row) => (
+            <>
+              <span>{formatWhen(row.created_at)}</span>
+              <span>{row.action || row.event_type}</span>
+              <span>{row.target_table || "order_events"}</span>
+              <span>{row.target_id ? shortId(row.target_id) : shortId(row.order_id)}</span>
+              <span>{row.actor_profile_id ? shortId(row.actor_profile_id) : `${row.from_status ?? "start"} → ${row.to_status ?? "n/a"}`}</span>
+            </>
+          ),
+          (row) => openDetail(activityTab === "audit" ? "activity" : "event", row),
+        )}
+      </div>
+    );
+  }
+
+  let drawerContent = <p className="muted">Select a row to inspect details and take action.</p>;
+
+  if (selectedDetail?.type === "order") {
+    const order = selectedDetail.data;
+    const vendor = vendorMap.get(order.vendor_profile_id);
+    const rider = riderMap.get(order.rider_profile_id);
+    drawerContent = (
+      <>
+        <div className="drawer-header">
+          <div>
+            <p className="eyebrow-label">Order</p>
+            <h3>{orderDisplayCode(order)}</h3>
+          </div>
+          <span className={`status-pill ${statusTone(order.status)}`}>{order.status}</span>
+        </div>
+        <div className="detail-list compact">
+          <DrawerRow label="Student" value={order.student_username || shortId(order.student_profile_id)} />
+          <DrawerRow label="Vendor" value={profileLabel(vendor)} />
+          <DrawerRow label="Rider" value={order.rider_username || profileLabel(rider)} />
+          <DrawerRow label="Amount" value={`GHS ${formatAmount(order.total_amount_mc)}`} />
+          <DrawerRow label="Platform fee" value={`GHS ${formatAmount(order.platform_fee_amount)}`} />
+          <DrawerRow label="Vendor net" value={`GHS ${formatAmount(order.vendor_net_amount)}`} />
+          <DrawerRow label="Rider earning" value={`GHS ${formatAmount(order.rider_earning_amount)}`} />
+          <DrawerRow label="Delivery" value={order.delivery_location || "Not set"} />
+        </div>
+        <div className="actions">
+          <button type="button" onClick={() => onFlagOrderAttention(order.id, !order.needs_admin_attention)} disabled={actionPending}>
+            {order.needs_admin_attention ? "Clear attention" : "Flag attention"}
+          </button>
+          {canReleaseRiderClaim(order) ? (
+            <button type="button" className="secondary" onClick={() => onReleaseRiderClaim(order.id)} disabled={actionPending}>
+              Release rider claim
+            </button>
+          ) : null}
+          {canCancelOrder(order) ? (
+            <button type="button" className="secondary" onClick={() => onCancelOrder(order.id)} disabled={actionPending}>
+              Cancel order
+            </button>
+          ) : null}
+          {canMarkEarningsAvailable(snapshot, order) ? (
+            <button type="button" className="secondary" onClick={() => onMarkEarningsAvailable(order.id)} disabled={actionPending}>
+              Mark earnings available
+            </button>
+          ) : null}
+        </div>
+      </>
+    );
+  }
+
+  if (selectedDetail?.type === "vendor" || selectedDetail?.type === "rider") {
+    const row = selectedDetail.data;
+    const isVendor = selectedDetail.type === "vendor";
+    drawerContent = (
+      <>
+        <div className="drawer-header">
+          <div>
+            <p className="eyebrow-label">{isVendor ? "Vendor" : "Rider"}</p>
+            <h3>{row.business_name || row.username || row.full_name || "Profile"}</h3>
+          </div>
+          <span className={`status-pill ${statusTone(row.status)}`}>{row.status}</span>
+        </div>
+        <div className="detail-list compact">
+          <DrawerRow label="Campus" value={row.campus || "Not set"} />
+          <DrawerRow label="Phone" value={row.phone || "Not set"} />
+          <DrawerRow label="Created" value={formatWhen(row.created_at)} />
+          {!isVendor ? <DrawerRow label="Online" value={row.is_online ? "Online" : "Offline"} /> : null}
+        </div>
+        <div className="actions">
+          {isVendor ? (
+            <>
+              <button type="button" onClick={() => onSetVendorApproval(row.id, true)} disabled={actionPending}>Approve</button>
+              <button type="button" className="secondary" onClick={() => onSetVendorApproval(row.id, false)} disabled={actionPending}>Reject</button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => onSetRiderVerification(row.id, true)} disabled={actionPending}>Verify</button>
+              <button type="button" className="secondary" onClick={() => onSetRiderVerification(row.id, false)} disabled={actionPending}>Reject</button>
+            </>
+          )}
+        </div>
+      </>
+    );
+  }
+
+  if (selectedDetail?.type === "payout") {
+    const payout = selectedDetail.data;
+    const beneficiary = payout.beneficiary_role === "vendor" ? vendorMap.get(payout.beneficiary_profile_id) : riderMap.get(payout.beneficiary_profile_id);
+    drawerContent = (
+      <>
+        <div className="drawer-header">
+          <div>
+            <p className="eyebrow-label">Payout</p>
+            <h3>{shortId(payout.id)}</h3>
+          </div>
+          <span className={`status-pill ${statusTone(payout.status)}`}>{payout.status}</span>
+        </div>
+        <div className="detail-list compact">
+          <DrawerRow label="Beneficiary" value={profileLabel(beneficiary)} />
+          <DrawerRow label="Role" value={payout.beneficiary_role || "n/a"} />
+          <DrawerRow label="Amount" value={`GHS ${formatAmount(payout.total_amount_mc)}`} />
+          <DrawerRow label="Requested" value={formatWhen(payout.requested_at)} />
+          <DrawerRow label="Approved" value={formatWhen(payout.approved_at)} />
+          <DrawerRow label="Rejected" value={formatWhen(payout.rejected_at)} />
+          <DrawerRow label="Paid" value={formatWhen(payout.paid_at)} />
+          <DrawerRow label="Reference" value={payout.payout_reference || "Pending"} />
+        </div>
+        <div className="stack">
+          <label className="stack">
+            <span>Admin note</span>
+            <textarea rows={3} value={adminNote} onChange={(event) => setAdminNote(event.target.value)} placeholder="Optional note" />
+          </label>
+          <label className="stack">
+            <span>Payout reference</span>
+            <input value={payoutReference} onChange={(event) => setPayoutReference(event.target.value)} placeholder="Bank or MoMo reference" />
+          </label>
+        </div>
+        <div className="actions">
+          {payout.status === "requested" ? (
+            <button type="button" onClick={() => onApprovePayout(payout.id, adminNote)} disabled={actionPending}>Approve</button>
+          ) : null}
+          {["requested", "approved"].includes(payout.status) ? (
+            <button type="button" className="secondary" onClick={() => onRejectPayout(payout.id, adminNote)} disabled={actionPending}>Reject</button>
+          ) : null}
+          {payout.status === "approved" ? (
+            <button type="button" onClick={() => onMarkPayoutPaid(payout.id, payoutReference, adminNote)} disabled={actionPending}>Mark paid</button>
+          ) : null}
+        </div>
+      </>
+    );
+  }
+
+  if (selectedDetail?.type === "activity" || selectedDetail?.type === "event") {
+    const row = selectedDetail.data;
+    drawerContent = (
+      <>
+        <div className="drawer-header">
+          <div>
+            <p className="eyebrow-label">{selectedDetail.type === "activity" ? "Audit" : "Order event"}</p>
+            <h3>{row.action || row.event_type}</h3>
+          </div>
+          <span className="status-pill neutral">{formatWhen(row.created_at)}</span>
+        </div>
+        <div className="detail-list compact">
+          <DrawerRow label="Actor" value={row.actor_profile_id ? shortId(row.actor_profile_id) : "n/a"} />
+          <DrawerRow label="Entity" value={row.target_table || "order_events"} />
+          <DrawerRow label="Target" value={row.target_id ? shortId(row.target_id) : shortId(row.order_id)} />
+          <DrawerRow label="Summary" value={row.actor_profile_id ? (row.action || row.event_type) : `${row.from_status ?? "start"} → ${row.to_status ?? "n/a"}`} />
+        </div>
+      </>
+    );
+  }
 
   return (
-    <section className="grid-role">
-      <article className="card full-width">
-        <h2>Admin ops visibility</h2>
-        <p className="muted">
-          This screen highlights orders that may be stuck and gives admins a few backend-controlled intervention tools.
-        </p>
-      </article>
+    <section className="admin-shell">
+      <aside className="card admin-sidebar">
+        <div>
+          <p className="eyebrow">ChopBox admin</p>
+          <h2>Control tower</h2>
+          <p className="muted">Operations, risk, finance, approvals.</p>
+        </div>
+        <nav className="admin-nav">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`secondary admin-nav-item ${activeView === item.id ? "active" : ""}`}
+              onClick={() => {
+                setActiveView(item.id);
+                setSelectedDetail(null);
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      </aside>
 
-      <Section
-        title="Vendor approvals"
-        description="Review vendors before they start receiving student orders."
-        rows={vendorReviews}
-        renderRow={(row) => (
-          <div className="list-row" key={row.id}>
-            <div>
-              <strong>{row.business_name || row.full_name || "Vendor"}</strong>
-              <p className="muted">{row.status} - {row.campus || "Campus not set"}</p>
-              {row.phone ? <p className="muted">{row.phone}</p> : null}
-              {row.review_note ? <p className="muted">{row.review_note}</p> : null}
-            </div>
-            <div className="stack compact-actions">
-              <span>{formatWhen(row.created_at)}</span>
-              <button
-                onClick={() => onSetVendorApproval(row.id, true)}
-                disabled={actionPending || row.is_approved}
-              >
-                {row.is_approved ? "Approved" : "Approve vendor"}
-              </button>
-              {!row.rejected_at ? (
-                <button
-                  className="secondary"
-                  onClick={() => onSetVendorApproval(row.id, false)}
-                  disabled={actionPending || !row.id}
-                >
-                  Reject vendor
-                </button>
-              ) : (
-                <button
-                  className="secondary"
-                  onClick={() => onSetVendorApproval(row.id, true)}
-                  disabled={actionPending}
-                >
-                  Approve instead
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-      />
+      <div className="admin-main">
+        {content}
+      </div>
 
-      <Section
-        title="Rider verification"
-        description="Review riders before they can go online or accept jobs."
-        rows={riderReviews}
-        renderRow={(row) => (
-          <div className="list-row" key={row.id}>
-            <div>
-              <strong>{row.full_name || "Rider"}</strong>
-              <p className="muted">{row.status} - {row.is_online ? "online" : "offline"} - {row.campus || "Campus not set"}</p>
-              {row.phone ? <p className="muted">{row.phone}</p> : null}
-              {row.review_note ? <p className="muted">{row.review_note}</p> : null}
-            </div>
-            <div className="stack compact-actions">
-              <span>{formatWhen(row.created_at)}</span>
-              <button
-                onClick={() => onSetRiderVerification(row.id, true)}
-                disabled={actionPending || row.is_verified}
-              >
-                {row.is_verified ? "Verified" : "Verify rider"}
-              </button>
-              {!row.rejected_at ? (
-                <button
-                  className="secondary"
-                  onClick={() => onSetRiderVerification(row.id, false)}
-                  disabled={actionPending || !row.id}
-                >
-                  Reject rider
-                </button>
-              ) : (
-                <button
-                  className="secondary"
-                  onClick={() => onSetRiderVerification(row.id, true)}
-                  disabled={actionPending}
-                >
-                  Verify instead
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-      />
-
-      <Section
-        title="Needs attention"
-        description="Potentially stuck, overdue, or manually flagged orders that may need an admin decision."
-        rows={problematicOrders}
-        renderRow={(row) => (
-          <div className="list-row" key={row.id}>
-            <div>
-              <strong>{row.status}</strong>
-              <p className="muted">Order <ShortId value={row.id} /> - placed {formatWhen(row.placed_at)}</p>
-              {row.scheduled_for ? <p className="muted">Scheduled for {formatWhen(row.scheduled_for)}</p> : null}
-              {row.problemReasons.map((reason) => (
-                <p className="muted" key={`${row.id}-${reason}`}>{reason}</p>
-              ))}
-            </div>
-            <div className="stack compact-actions">
-              <AmountDisplay value={row.total_amount_mc} />
-              <button
-                onClick={() => onFlagOrderAttention(row.id, !row.needs_admin_attention)}
-                disabled={actionPending}
-              >
-                {row.needs_admin_attention ? "Clear attention" : "Flag attention"}
-              </button>
-              {canReleaseRiderClaim(row) ? (
-                <button
-                  onClick={() => onReleaseRiderClaim(row.id)}
-                  disabled={actionPending}
-                >
-                  Release rider claim
-                </button>
-              ) : null}
-              {canCancelOrder(row) ? (
-                <button
-                  className="secondary"
-                  onClick={() => onCancelOrder(row.id)}
-                  disabled={actionPending}
-                >
-                  Cancel order
-                </button>
-              ) : null}
-            </div>
-          </div>
-        )}
-      />
-
-      <Section
-        title="Top-up requests"
-        description="Manual wallet top-up requests waiting for admin review."
-        rows={snapshot.manualTopupRequests}
-        renderRow={(row) => (
-          <div className="list-row" key={row.id}>
-            <div>
-              <strong>{row.status}</strong>
-              <p className="muted">Request {row.id.slice(0, 8)} - user <ShortId value={row.profile_id} /></p>
-              <p className="muted">Requested {formatWhen(row.created_at)}</p>
-            </div>
-            <div className="stack compact-actions">
-              <AmountDisplay value={row.credits_issued_mc} detail="requested" />
-              {row.status === "pending" ? (
-                <button
-                  onClick={() => onApproveTopup(row.id)}
-                  disabled={actionPending}
-                >
-                  Approve top-up
-                </button>
-              ) : null}
-              {row.status === "pending" ? (
-                <button
-                  className="secondary"
-                  onClick={() => onRejectTopup(row.id)}
-                  disabled={actionPending}
-                >
-                  Reject top-up
-                </button>
-              ) : null}
-            </div>
-          </div>
-        )}
-      />
-
-      <Section
-        title="Latest orders"
-        description="Newest orders and their current status."
-        rows={snapshot.latestOrders}
-        renderRow={(row) => (
-          <div className="list-row" key={row.id}>
-            <div>
-              <strong>{row.status}</strong>
-              <p className="muted">Order <ShortId value={row.id} /> - placed {formatWhen(row.placed_at)}</p>
-              {row.needs_admin_attention ? <p className="muted">Attention: {row.admin_attention_note || "Flagged for review"}</p> : null}
-              <p className="muted">Earnings: {getOrderEarningsState(snapshot, row.id)}</p>
-            </div>
-            <div className="stack compact-actions">
-              <AmountDisplay value={row.total_amount_mc} />
-              {canMarkEarningsAvailable(snapshot, row) ? (
-                <button
-                  onClick={() => onMarkEarningsAvailable(row.id)}
-                  disabled={actionPending}
-                >
-                  Mark earnings available
-                </button>
-              ) : null}
-            </div>
-          </div>
-        )}
-      />
-
-      <Section
-        title="Order events"
-        description="Recent backend-written order timeline entries."
-        rows={snapshot.orderEvents}
-        renderRow={(row) => (
-          <div className="list-row" key={row.id}>
-            <div>
-              <strong>{row.event_type}</strong>
-              <p className="muted">
-                Order <ShortId value={row.order_id} /> - {row.from_status ?? "start"} to {row.to_status ?? "n/a"} - actor <ShortId value={row.actor_profile_id} />
-              </p>
-            </div>
-            <span>{formatWhen(row.created_at)}</span>
-          </div>
-        )}
-      />
-
-      <Section
-        title="Wallet ledger"
-        description="Recent Meal Credit movement across wallets."
-        rows={snapshot.walletLedger}
-        renderRow={(row) => (
-          <div className="list-row" key={row.id}>
-            <div>
-              <strong>{row.entry_type}</strong>
-              <p className="muted">Wallet <ShortId value={row.wallet_account_id} /> - order <ShortId value={row.order_id} /></p>
-            </div>
-            <AmountDisplay value={row.amount_mc} detail={`moved, ${formatAmount(row.available_delta_mc)} available delta`} />
-          </div>
-        )}
-      />
-
-      <Section
-        title="Vendor earnings"
-        description="Latest vendor earnings and settlement state."
-        rows={snapshot.vendorEarnings}
-        renderRow={(row) => (
-          <div className="list-row" key={row.id}>
-            <div>
-              <strong>{row.settlement_status}</strong>
-              <p className="muted">Order <ShortId value={row.order_id} /> - Vendor <ShortId value={row.vendor_profile_id} /></p>
-            </div>
-            <div className="stack compact-actions">
-              <AmountDisplay value={row.net_amount_mc} />
-              {row.settlement_status === "pending" ? (
-                <button
-                  onClick={() => onMarkEarningsAvailable(row.order_id)}
-                  disabled={actionPending}
-                >
-                  Mark available
-                </button>
-              ) : null}
-            </div>
-          </div>
-        )}
-      />
-
-      <Section
-        title="Rider earnings"
-        description="Latest rider earnings and settlement state."
-        rows={snapshot.riderEarnings}
-        renderRow={(row) => (
-          <div className="list-row" key={row.id}>
-            <div>
-              <strong>{row.settlement_status}</strong>
-              <p className="muted">Order <ShortId value={row.order_id} /> - Rider <ShortId value={row.rider_profile_id} /></p>
-            </div>
-            <div className="stack compact-actions">
-              <AmountDisplay value={row.net_amount_mc} />
-              {row.settlement_status === "pending" ? (
-                <button
-                  onClick={() => onMarkEarningsAvailable(row.order_id)}
-                  disabled={actionPending}
-                >
-                  Mark available
-                </button>
-              ) : null}
-            </div>
-          </div>
-        )}
-      />
-
-      <Section
-        title="Payout requests"
-        description="Latest payout requests and their current admin state."
-        rows={snapshot.payoutRequests}
-        renderRow={(row) => (
-          <div className="list-row" key={row.id}>
-            <div>
-              <strong>{row.status}</strong>
-              <p className="muted">{row.request_type} - Beneficiary <ShortId value={row.beneficiary_profile_id} /></p>
-            </div>
-            <AmountDisplay value={row.total_amount_mc} />
-          </div>
-        )}
-      />
-
-      <Section
-        title="Admin audit log"
-        description="Sensitive admin actions and overrides recorded for traceability."
-        rows={snapshot.adminAuditLogs}
-        renderRow={(row) => (
-          <div className="list-row" key={row.id}>
-            <div>
-              <strong>{row.action}</strong>
-              <p className="muted">{row.target_table} - target <ShortId value={row.target_id} /> - admin <ShortId value={row.actor_profile_id} /></p>
-            </div>
-            <span>{formatWhen(row.created_at)}</span>
-          </div>
-        )}
-      />
+      <aside className="card admin-drawer">
+        {drawerContent}
+      </aside>
     </section>
   );
 }

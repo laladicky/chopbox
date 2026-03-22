@@ -14,6 +14,9 @@ import {
   approveManualTopup,
   adminCancelStuckOrder,
   adminFlagOrderAttention,
+  adminApprovePayout,
+  adminMarkPayoutPaid,
+  adminRejectPayout,
   adminReleaseRiderClaim,
   adminSetRiderVerification,
   adminSetVendorApproval,
@@ -28,6 +31,7 @@ import {
   getMyPayoutRequests,
   getMyProfile,
   getMyRiderEarnings,
+  getMyVendorEarnings,
   getMyWallet,
   getOrdersForRole,
   getRiderAvailableJobs,
@@ -127,6 +131,41 @@ function blockedActionMessage(message, fallback) {
   return message || fallback;
 }
 
+function pickupActionMessage(message, orderId, enteredCode, knownOrders) {
+  const text = (message ?? "").toLowerCase();
+  const normalizedCode = String(enteredCode ?? "").trim().toUpperCase();
+
+  if (normalizedCode) {
+    const matchedOrder = knownOrders.find((order) => order.order_code === normalizedCode);
+
+    if (matchedOrder && matchedOrder.id !== orderId) {
+      return "This code belongs to another order. Check the package label and try again.";
+    }
+  }
+
+  if (text.includes("order code is incorrect")) {
+    return "Incorrect package code. Check the package label and try again.";
+  }
+
+  if (text.includes("order_code is required")) {
+    return "Enter the package code before confirming pickup.";
+  }
+
+  if (text.includes("must be rider_assigned")) {
+    return "This order is no longer waiting for pickup confirmation.";
+  }
+
+  if (text.includes("only the assigned rider")) {
+    return "This pickup is assigned to another rider.";
+  }
+
+  if (text.includes("order not found")) {
+    return "This order could not be found. Refresh and try again.";
+  }
+
+  return blockedActionMessage(message, "Pickup could not be confirmed. Check the package label and try again.");
+}
+
 function identityErrorMessage(error) {
   const message = error instanceof Error ? error.message : String(error ?? "");
   const text = message.toLowerCase();
@@ -159,6 +198,7 @@ export default function App() {
   const [vendors, setVendors] = useState([]);
   const [studentMenuItems, setStudentMenuItems] = useState([]);
   const [vendorMenuItems, setVendorMenuItems] = useState([]);
+  const [vendorEarnings, setVendorEarnings] = useState([]);
   const [availableJobs, setAvailableJobs] = useState([]);
   const [riderEarnings, setRiderEarnings] = useState([]);
   const [payoutRequests, setPayoutRequests] = useState([]);
@@ -251,6 +291,7 @@ export default function App() {
       setVendors([]);
       setStudentMenuItems([]);
       setVendorMenuItems([]);
+      setVendorEarnings([]);
       setAvailableJobs([]);
       setRiderEarnings([]);
       setPayoutRequests([]);
@@ -316,6 +357,7 @@ export default function App() {
           }));
           setStudentMenuItems(nextMenuItems.filter((item) => item.is_active));
           setVendorMenuItems([]);
+          setVendorEarnings([]);
           setAvailableJobs([]);
           setRiderEarnings([]);
           setPayoutRequests([]);
@@ -323,9 +365,10 @@ export default function App() {
           setManualTopupRequests(nextTopupRequests);
           setAdminOps(null);
         } else if (nextProfile.role === "vendor") {
-          const [nextMenuItems, nextNotifications] = await Promise.all([
+          const [nextMenuItems, nextNotifications, nextVendorEarnings] = await Promise.all([
             getVendorMenuItems(nextProfile.id),
             getMyNotifications(),
+            getMyVendorEarnings(),
           ]);
           if (ignore) return;
           const nextOrders = nextProfile.vendor_is_approved
@@ -337,6 +380,7 @@ export default function App() {
           setVendors([]);
           setStudentMenuItems([]);
           setVendorMenuItems(nextMenuItems);
+          setVendorEarnings(nextVendorEarnings);
           setAvailableJobs([]);
           setRiderEarnings([]);
           setPayoutRequests([]);
@@ -359,6 +403,7 @@ export default function App() {
           setVendors([]);
           setStudentMenuItems([]);
           setVendorMenuItems([]);
+          setVendorEarnings([]);
           setAvailableJobs(nextAvailableJobs);
           setRiderEarnings(nextRiderEarnings);
           setPayoutRequests(nextPayoutRequests);
@@ -373,6 +418,7 @@ export default function App() {
           setVendors([]);
           setStudentMenuItems([]);
           setVendorMenuItems([]);
+          setVendorEarnings([]);
           setAvailableJobs([]);
           setRiderEarnings([]);
           setPayoutRequests([]);
@@ -413,6 +459,7 @@ export default function App() {
     setOrders(nextOrders);
     setWallet(nextWallet);
     setStudentMenuItems(nextMenuItems.filter((item) => item.is_active));
+    setVendorEarnings([]);
     setAvailableJobs([]);
     setRiderEarnings([]);
     setPayoutRequests([]);
@@ -429,13 +476,15 @@ export default function App() {
     if (!profileOverride) return;
 
     const nextOrders = profileOverride.vendor_is_approved ? await getOrdersForRole() : [];
-    const [nextMenuItems, nextNotifications] = await Promise.all([
+    const [nextMenuItems, nextNotifications, nextVendorEarnings] = await Promise.all([
       getVendorMenuItems(profileOverride.id),
       getMyNotifications(),
+      getMyVendorEarnings(),
     ]);
 
     setOrders(nextOrders);
     setVendorMenuItems(nextMenuItems);
+    setVendorEarnings(nextVendorEarnings);
     setAvailableJobs([]);
     setRiderEarnings([]);
     setPayoutRequests([]);
@@ -474,6 +523,7 @@ export default function App() {
       : [];
 
     setOrders(nextOrders);
+    setVendorEarnings([]);
     setAvailableJobs(nextAvailableJobs);
     setRiderEarnings(nextRiderEarnings);
     setPayoutRequests(nextPayoutRequests);
@@ -507,6 +557,7 @@ export default function App() {
       const snapshot = await getAdminOpsSnapshot();
       setOrders([]);
       setWallet(null);
+      setVendorEarnings([]);
       setAvailableJobs([]);
       setRiderEarnings([]);
       setPayoutRequests([]);
@@ -923,22 +974,50 @@ export default function App() {
 
   async function handleConfirmPickup(orderId, orderCode) {
     const normalizedOrderCode = String(orderCode ?? "").trim().toUpperCase();
+    const knownOrders = [...orders, ...availableJobs];
 
     if (!/^CBX-\d{6}$/.test(normalizedOrderCode)) {
       setStatus({
         type: "error",
-        message: "Enter the package order code in the format CBX-000001 before confirming pickup.",
+        message: "Incorrect package code. Check the package label and try again.",
       });
       return;
     }
 
-    await runAction(
-      async () => confirmOrderPickup({
+    const matchedOrder = knownOrders.find((order) => order.order_code === normalizedOrderCode);
+
+    if (matchedOrder && matchedOrder.id !== orderId) {
+      setStatus({
+        type: "error",
+        message: "This code belongs to another order. Check the package label and try again.",
+      });
+      return;
+    }
+
+    try {
+      setActionPending(true);
+      await confirmOrderPickup({
         order_id: orderId,
         order_code: normalizedOrderCode,
-      }),
-      "Pickup confirmed. Match this same code on the package before you leave the vendor.",
-    );
+      });
+      await refreshRoleData();
+      setStatus({
+        type: "success",
+        message: "Pickup confirmed. Match this same code on the package before you leave the vendor.",
+      });
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: pickupActionMessage(
+          error instanceof Error ? error.message : "",
+          orderId,
+          normalizedOrderCode,
+          knownOrders,
+        ),
+      });
+    } finally {
+      setActionPending(false);
+    }
   }
 
   async function handleCancelScheduledOrder(orderId) {
@@ -960,9 +1039,19 @@ export default function App() {
     );
   }
 
-  async function handleRequestRiderPayout() {
+  async function handleRequestRiderPayout(requestedAmountGhs) {
+    if (!Number.isFinite(requestedAmountGhs) || requestedAmountGhs <= 0) {
+      setStatus({
+        type: "error",
+        message: "No payout amount is available yet.",
+      });
+      return;
+    }
+
     await runAction(
-      async () => requestRiderPayout({}),
+      async () => requestRiderPayout({
+        requested_amount_ghs: Number(requestedAmountGhs.toFixed(2)),
+      }),
       "Payout request submitted.",
     );
   }
@@ -1127,6 +1216,37 @@ export default function App() {
         is_verified: isVerified,
       }),
       isVerified ? "Rider verified." : "Rider rejected.",
+    );
+  }
+
+  async function handleAdminApprovePayout(payoutRequestId, adminNote) {
+    await runAction(
+      async () => adminApprovePayout({
+        payout_request_id: payoutRequestId,
+        admin_note: adminNote || null,
+      }),
+      "Payout request approved.",
+    );
+  }
+
+  async function handleAdminRejectPayout(payoutRequestId, adminNote) {
+    await runAction(
+      async () => adminRejectPayout({
+        payout_request_id: payoutRequestId,
+        admin_note: adminNote || null,
+      }),
+      "Payout request rejected.",
+    );
+  }
+
+  async function handleAdminMarkPayoutPaid(payoutRequestId, payoutReference, adminNote) {
+    await runAction(
+      async () => adminMarkPayoutPaid({
+        payout_request_id: payoutRequestId,
+        payout_reference: payoutReference || null,
+        admin_note: adminNote || null,
+      }),
+      "Payout marked paid.",
     );
   }
 
@@ -1507,6 +1627,7 @@ export default function App() {
           approvalNote={profile.vendor_review_note}
           isApproved={Boolean(profile.vendor_is_approved)}
           orders={orders}
+          earnings={vendorEarnings}
           onTransition={handleTransition}
           actionPending={actionPending}
           status={status}
@@ -1527,6 +1648,7 @@ export default function App() {
           verificationNote={profile.rider_review_note}
           isVerified={Boolean(profile.rider_is_verified)}
           isOnline={Boolean(profile.rider_is_online)}
+          orders={orders}
           availableJobs={availableJobs}
           activeJobs={riderActiveJobs}
           earnings={riderEarnings}
@@ -1573,6 +1695,9 @@ export default function App() {
           onCancelOrder={handleAdminCancelStuckOrder}
           onSetVendorApproval={handleAdminSetVendorApproval}
           onSetRiderVerification={handleAdminSetRiderVerification}
+          onApprovePayout={handleAdminApprovePayout}
+          onRejectPayout={handleAdminRejectPayout}
+          onMarkPayoutPaid={handleAdminMarkPayoutPaid}
           actionPending={actionPending}
         />
       ) : null}

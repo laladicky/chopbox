@@ -1,18 +1,11 @@
 import { useState } from "react";
-import { Bike, HandCoins, WalletMinimal } from "lucide-react";
+import { Bike, CheckCircle2, Clock3, HandCoins, Truck, WalletMinimal } from "lucide-react";
+
+const ACTIVE_DELIVERY_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
+const COMPLETED_DELIVERY_STATUSES = new Set(["delivered", "delivery_failed", "cancelled", "rejected"]);
 
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
-}
-
-function AmountDisplay({ value, detail }) {
-  return (
-    <span>
-      GHS {formatAmount(value)}
-      <br />
-      <span className="muted">({formatAmount(value)} Meal Credits{detail ? ` ${detail}` : ""})</span>
-    </span>
-  );
 }
 
 function formatTime(value) {
@@ -25,79 +18,20 @@ function formatDateTime(value) {
   return new Date(value).toLocaleString();
 }
 
-function sortRiderOrders(orders) {
-  const rank = {
-    rider_assigned: 0,
-    picked_up: 1,
-    in_transit: 2,
-    delivery_failed: 3,
-    delivered: 4,
-    cancelled: 5,
-    rejected: 6,
-  };
-
-  return [...orders].sort((left, right) => {
-    const leftRank = rank[left.status] ?? 99;
-    const rightRank = rank[right.status] ?? 99;
-
-    if (leftRank !== rightRank) {
-      return leftRank - rightRank;
-    }
-
-    return new Date(right.placed_at ?? 0).getTime() - new Date(left.placed_at ?? 0).getTime();
+function sortByNewest(items, fieldNames) {
+  return [...items].sort((left, right) => {
+    const leftValue = fieldNames.map((field) => new Date(left[field] ?? 0).getTime()).find((value) => value > 0) ?? 0;
+    const rightValue = fieldNames.map((field) => new Date(right[field] ?? 0).getTime()).find((value) => value > 0) ?? 0;
+    return rightValue - leftValue;
   });
-}
-
-function sortAvailableJobs(orders) {
-  return [...orders].sort((left, right) => {
-    const leftTime = new Date(left.ready_at ?? left.placed_at ?? 0).getTime();
-    const rightTime = new Date(right.ready_at ?? right.placed_at ?? 0).getTime();
-    return rightTime - leftTime;
-  });
-}
-
-function nextRiderStep(order) {
-  if (order.status === "rider_assigned") return "Pick up the order from the vendor first.";
-  if (order.status === "picked_up") return "Start delivery and generate the delivery PIN step.";
-  if (order.status === "in_transit") return "Enter the correct delivery PIN to finish the order.";
-  if (order.status === "delivery_failed") return "Delivery stopped. Wait for backend follow-up.";
-  if (order.status === "delivered") return "This order is complete.";
-  if (order.status === "cancelled" || order.status === "rejected") return "This order is closed.";
-  return "No rider action is available.";
-}
-
-function riderStatusHint(order) {
-  if (order.status === "rider_assigned") return "You won this job. Go to the vendor and collect the order.";
-  if (order.status === "picked_up") return "Pickup is confirmed. Start delivery when you leave the vendor.";
-  if (order.status === "in_transit") return "The order is on the way. Ask the student for the delivery PIN at handoff.";
-  if (order.status === "delivery_failed") return "Delivery failed. Wait for admin guidance before retrying anything.";
-  if (order.status === "delivered") return "Delivery is complete. Earnings should move through settlement next.";
-  if (order.status === "cancelled" || order.status === "rejected") return "This order is closed and needs no further rider action.";
-  return "Follow the delivery steps in order.";
-}
-
-function getEarningsSummary(earnings) {
-  return earnings.reduce((summary, row) => {
-    const amount = Number(row.net_amount_mc ?? 0);
-    const isCommittedToPayout = Array.isArray(row.payout_request_items) && row.payout_request_items.length > 0;
-
-    if (row.settlement_status === "available" && !isCommittedToPayout) {
-      summary.available += amount;
-    } else if (row.settlement_status === "pending") {
-      summary.pending += amount;
-    }
-
-    return summary;
-  }, { available: 0, pending: 0 });
-}
-
-function findOrderEarning(earnings, orderId) {
-  return earnings.find((row) => row.order_id === orderId) ?? null;
 }
 
 function payoutStatusLabel(status) {
-  if (status === "requested") return "pending";
-  return status ?? "unknown";
+  if (status === "requested") return "Pending";
+  if (status === "approved") return "Approved";
+  if (status === "paid") return "Paid";
+  if (status === "rejected") return "Rejected";
+  return "Unknown";
 }
 
 function shortOrderId(orderId) {
@@ -121,24 +55,201 @@ function customerLabel(order) {
   return order.student_username || order.student_profile?.username || order.student_profile?.full_name || `Student ${shortOrderId(order.student_profile_id)}`;
 }
 
-function earningsTimelineHint(earningsSummary, earnings) {
-  if (earningsSummary.pending > 0) {
-    return "Pending - released after review.";
-  }
+function statusTone(status) {
+  if (status === "delivered") return "success";
+  if (status === "delivery_failed" || status === "cancelled" || status === "rejected") return "danger";
+  if (status === "picked_up" || status === "in_transit" || status === "rider_assigned" || status === "ready_for_pickup") return "accent";
+  return "neutral";
+}
 
-  const latestAvailable = earnings
-    .filter((row) => row.settlement_status === "available" && row.available_at)
-    .sort((left, right) => new Date(right.available_at).getTime() - new Date(left.available_at).getTime())[0];
+function orderStatusLabel(status) {
+  if (status === "rider_assigned") return "Assigned";
+  if (status === "picked_up") return "Picked up";
+  if (status === "in_transit") return "In transit";
+  if (status === "delivered") return "Delivered";
+  if (status === "delivery_failed") return "Delivery failed";
+  if (status === "cancelled") return "Cancelled";
+  if (status === "rejected") return "Rejected";
+  if (status === "ready_for_pickup") return "Incoming";
+  return status ?? "Unknown";
+}
 
-  if (latestAvailable?.available_at) {
-    return `Latest earnings became available on ${formatDateTime(latestAvailable.available_at)}.`;
-  }
+function nextRiderStep(order) {
+  if (order.status === "rider_assigned") return "Match the package code before you leave.";
+  if (order.status === "picked_up") return "Start delivery when you leave the vendor.";
+  if (order.status === "in_transit") return "Ask for the delivery PIN at handoff.";
+  if (order.status === "delivery_failed") return "Wait for admin follow-up.";
+  if (order.status === "delivered") return "Completed.";
+  return "No rider action.";
+}
 
-  if (earningsSummary.available > 0) {
-    return "Available - ready for payout.";
-  }
+function getEarningsSummary(earnings) {
+  return earnings.reduce((summary, row) => {
+    const amount = Number(row.net_amount_mc ?? 0);
+    const isReserved = Array.isArray(row.payout_request_items) && row.payout_request_items.length > 0;
 
-  return "Accept jobs to start earning.";
+    if (row.settlement_status === "available" && !isReserved) {
+      summary.available += amount;
+    } else if (row.settlement_status === "pending") {
+      summary.pending += amount;
+    }
+
+    return summary;
+  }, { available: 0, pending: 0 });
+}
+
+function findOrderEarning(earnings, orderId) {
+  return earnings.find((row) => row.order_id === orderId) ?? null;
+}
+
+function summaryCards({ earningsSummary, deliveriesCompleted, activeCount, incomingCount }) {
+  return [
+    {
+      id: "available",
+      label: "Available earnings",
+      value: `GHS ${formatAmount(earningsSummary.available)}`,
+      hint: "Ready for payout",
+      icon: WalletMinimal,
+    },
+    {
+      id: "pending",
+      label: "Pending earnings",
+      value: `GHS ${formatAmount(earningsSummary.pending)}`,
+      hint: "Released after review",
+      icon: Clock3,
+    },
+    {
+      id: "completed",
+      label: "Completed deliveries",
+      value: String(deliveriesCompleted),
+      hint: activeCount > 0 ? `${activeCount} active now` : "No active deliveries",
+      icon: CheckCircle2,
+    },
+    {
+      id: "incoming",
+      label: "Incoming orders",
+      value: String(incomingCount),
+      hint: incomingCount > 0 ? "Ready to claim" : "No open jobs",
+      icon: Bike,
+    },
+  ];
+}
+
+function DeliveryCard({
+  order,
+  earning,
+  pickupCode,
+  pinValue,
+  onPickupCodeChange,
+  onPinChange,
+  onConfirmPickup,
+  onTransition,
+  onConfirmDelivery,
+  actionPending,
+}) {
+  return (
+    <div className="card nested operational-card">
+      <div className="card-topline">
+        <div>
+          <div className="row-inline">
+            <span className={`status-pill ${statusTone(order.status)}`}>{orderStatusLabel(order.status)}</span>
+            <strong>{displayOrderCode(order)}</strong>
+          </div>
+          <p className="muted">{nextRiderStep(order)}</p>
+        </div>
+        <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+      </div>
+
+      <div className="detail-list compact">
+        <div className="detail-row">
+          <span>Customer</span>
+          <strong>{customerLabel(order)}</strong>
+        </div>
+        <div className="detail-row">
+          <span>Vendor</span>
+          <strong>{vendorName(order)}</strong>
+        </div>
+        <div className="detail-row">
+          <span>Pickup</span>
+          <strong>{pickupLocation(order)}</strong>
+        </div>
+        {order.delivery_location ? (
+          <div className="detail-row">
+            <span>Dropoff</span>
+            <strong>{order.delivery_location}</strong>
+          </div>
+        ) : null}
+        <div className="detail-row">
+          <span>Earned</span>
+          <strong>GHS {formatAmount(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}</strong>
+        </div>
+      </div>
+
+      {order.needs_admin_attention ? (
+        <p className="message info">
+          {order.admin_attention_note || "This delivery has been flagged for admin attention."}
+        </p>
+      ) : null}
+
+      {order.status === "rider_assigned" ? (
+        <div className="stack">
+          <label className="stack pickup-code-field">
+            <span>Package code</span>
+            <input
+              type="text"
+              autoCapitalize="characters"
+              value={pickupCode}
+              onChange={(event) => onPickupCodeChange(event.target.value)}
+              placeholder={displayOrderCode(order)}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => onConfirmPickup(order.id, pickupCode)}
+            disabled={actionPending || !pickupCode.trim()}
+          >
+            Confirm pickup
+          </button>
+        </div>
+      ) : null}
+
+      {order.status === "picked_up" ? (
+        <button
+          type="button"
+          onClick={() => onTransition(order.id, "in_transit")}
+          disabled={actionPending}
+        >
+          Start delivery
+        </button>
+      ) : null}
+
+      {order.status === "in_transit" ? (
+        <div className="stack">
+          <label className="stack">
+            <span>Delivery PIN</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={pinValue}
+              onChange={(event) => onPinChange(order.id, event.target.value)}
+              placeholder="Enter 6-digit PIN"
+            />
+          </label>
+          {order.delivery_pin_expires_at ? (
+            <p className="muted">PIN expires {formatTime(order.delivery_pin_expires_at)}</p>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => onConfirmDelivery(order.id)}
+            disabled={actionPending || !pinValue.trim()}
+          >
+            Confirm delivery
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 export default function RiderDashboard({
@@ -146,8 +257,8 @@ export default function RiderDashboard({
   verificationNote,
   isVerified,
   isOnline,
+  orders,
   availableJobs,
-  activeJobs,
   earnings,
   payoutRequests,
   payoutMinimumMc,
@@ -162,252 +273,145 @@ export default function RiderDashboard({
   actionPending,
 }) {
   const [pickupCodes, setPickupCodes] = useState({});
-  const sortedAvailableJobs = sortAvailableJobs(availableJobs);
-  const visibleActiveJobs = sortRiderOrders(activeJobs);
+  const [activeTab, setActiveTab] = useState("incoming");
+  const sortedIncomingOrders = sortByNewest(availableJobs, ["ready_at", "placed_at"]);
+  const activeDeliveries = sortByNewest((orders ?? []).filter((order) => ACTIVE_DELIVERY_STATUSES.has(order.status)), ["picked_up_at", "ready_at", "placed_at"]);
+  const completedDeliveries = sortByNewest((orders ?? []).filter((order) => COMPLETED_DELIVERY_STATUSES.has(order.status)), ["delivered_at", "cancelled_at", "rejected_at", "placed_at"]);
   const earningsSummary = getEarningsSummary(earnings);
+  const deliveriesCompleted = (orders ?? []).filter((order) => order.status === "delivered").length;
   const payoutShortfall = Math.max(0, payoutMinimumMc - earningsSummary.available);
   const isPayoutEligible = earningsSummary.available >= payoutMinimumMc;
-  const statusLabel = verificationStatus === "rejected" ? "rejected" : verificationStatus === "approved" ? "approved" : "pending";
+  const statusLabel = verificationStatus === "rejected" ? "Rejected" : verificationStatus === "approved" ? "Verified" : "Pending";
   const verificationMessage = verificationStatus === "rejected"
-    ? (verificationNote || "Your rider verification was rejected. Contact admin for the next steps.")
+    ? (verificationNote || "Verification rejected. Contact admin.")
     : verificationStatus === "approved"
-      ? "Your rider account is verified."
-      : "Your rider verification is pending. Job claiming unlocks after review.";
+      ? "Verified for live deliveries."
+      : "Verification pending.";
+  const cards = summaryCards({
+    earningsSummary,
+    deliveriesCompleted,
+    activeCount: activeDeliveries.length,
+    incomingCount: sortedIncomingOrders.length,
+  });
 
   return (
     <section className="grid-role">
       <article className="card hero-card full-width">
         <p className="eyebrow">Rider hub</p>
         <div className="section-heading">
-          <div className="metric">
+          <div className="number-block">
             <strong>GHS {formatAmount(earningsSummary.available)}</strong>
-            <span>{formatAmount(earningsSummary.available)} Meal Credits available</span>
+            <span className="muted">Available now</span>
           </div>
           <div className="pill-row">
             <span className="pill">{statusLabel}</span>
-            <span className="pill">{isOnline ? "online" : "offline"}</span>
-            <span className="pill">{visibleActiveJobs.length} active jobs</span>
-            <span className="pill">{sortedAvailableJobs.length} open jobs</span>
+            <span className="pill">{isOnline ? "Online" : "Offline"}</span>
+            <span className="pill">{activeDeliveries.length} active</span>
+            <span className="pill">{sortedIncomingOrders.length} incoming</span>
           </div>
         </div>
         <div className="order-flow">
-          <span><Bike size={14} strokeWidth={1.9} />Accept Job</span>
-          <span><Bike size={14} strokeWidth={1.9} />Complete Delivery</span>
-          <span><HandCoins size={14} strokeWidth={1.9} />Request Payout</span>
+          <span><Bike size={14} strokeWidth={1.9} />Claim</span>
+          <span><Truck size={14} strokeWidth={1.9} />Deliver</span>
+          <span><HandCoins size={14} strokeWidth={1.9} />Withdraw</span>
         </div>
+      </article>
+
+      <article className="card full-width operational-strip">
+        {cards.map(({ id, label, value, hint, icon: Icon }) => (
+          <div className="nested summary-tile" key={id}>
+            <div className="row-inline">
+              <span className="eyebrow-label">{label}</span>
+              <Icon size={16} strokeWidth={1.9} className="section-icon" />
+            </div>
+            <strong>{value}</strong>
+            <span className="muted">{hint}</span>
+          </div>
+        ))}
       </article>
 
       {!isVerified ? (
         <article className="card full-width">
-          <div className="section-heading">
+          <div className="section-title-row">
             <div>
               <p className="eyebrow-label">Verification</p>
-              <h2>Verification {statusLabel}</h2>
+              <h2>{statusLabel}</h2>
             </div>
           </div>
           <p className={verificationStatus === "rejected" ? "message error" : "message info"}>
             {verificationMessage}
           </p>
         </article>
-      ) : null}
-
-      {isVerified ? (
+      ) : (
         <article className="card full-width">
-          <div className="section-heading">
+          <div className="section-title-row">
             <div>
               <p className="eyebrow-label">Availability</p>
-              <h2>{isOnline ? "You are online" : "You are offline"}</h2>
+              <h2>{isOnline ? "Online for jobs" : "Offline"}</h2>
             </div>
-          </div>
-          <p className="muted">
-            {isOnline ? "You can receive and claim jobs now." : "Go online to receive and claim jobs."}
-          </p>
-          <button type="button" onClick={onToggleOnline} disabled={actionPending}>
-            {isOnline ? "Go offline" : "Go online"}
-          </button>
-        </article>
-      ) : null}
-
-      <article className="card full-width">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow-label">Earnings</p>
-            <h2>Rider earnings</h2>
-          </div>
-          <WalletMinimal size={18} strokeWidth={1.9} className="section-icon" />
-        </div>
-        <p className="muted">Released after review, usually within ~24 hours.</p>
-        <p className="muted">{earningsTimelineHint(earningsSummary, earnings)}</p>
-        <div className="list cards">
-          <div className="card nested">
-            <strong>Available Earnings</strong>
-            <AmountDisplay value={earningsSummary.available} />
-            {earningsSummary.available <= 0 ? (
-              <p className="muted">No available earnings yet.</p>
-            ) : null}
-          </div>
-          <div className="card nested">
-            <strong>Pending Earnings</strong>
-            <AmountDisplay value={earningsSummary.pending} />
-            {earningsSummary.pending <= 0 ? (
-              <p className="muted">No pending earnings right now.</p>
-            ) : (
-              <p className="muted">Pending - released after review.</p>
-            )}
-          </div>
-          <div className="card nested">
-            <strong>Payout eligibility</strong>
-            <p className="muted">Minimum payout: GHS {formatAmount(payoutMinimumMc)} ({formatAmount(payoutMinimumMc)} Meal Credits)</p>
-            {isPayoutEligible ? (
-              <p className="message success">Eligible now. You can request a payout for your available earnings.</p>
-            ) : (
-              <p className="muted">
-                Not eligible yet. You need GHS {formatAmount(payoutShortfall)} more in available earnings before you can request payout.
-              </p>
-            )}
-            <button onClick={onRequestPayout} disabled={actionPending || !isPayoutEligible}>
-              Request Payout
+            <button type="button" onClick={onToggleOnline} disabled={actionPending}>
+              {isOnline ? "Go offline" : "Go online"}
             </button>
           </div>
-          <div className="card nested">
-            <strong>Active Jobs: {visibleActiveJobs.length} / 5</strong>
-            <p className="muted">You can claim up to five active jobs at a time.</p>
-          </div>
-        </div>
-      </article>
-
-      <article className="card full-width">
-        <h2>Payout requests</h2>
-        {payoutRequests.length === 0 ? (
-          <p className="muted">No payout requests yet. Once you meet the minimum, request a payout here.</p>
-        ) : (
-          <div className="list cards">
-            {payoutRequests.map((request) => (
-              <div className="card nested" key={request.id}>
-                <div className="card-header">
-                  <div>
-                    <strong>{payoutStatusLabel(request.status)}</strong>
-                    <p className="muted">Request {request.id}</p>
-                  </div>
-                  <AmountDisplay value={request.total_amount_mc} />
-                </div>
-                <p className="muted">Submitted: {formatDateTime(request.requested_at)}</p>
-                {request.approved_at ? <p className="muted">Approved: {formatDateTime(request.approved_at)}</p> : null}
-                {request.paid_at ? <p className="muted">Paid: {formatDateTime(request.paid_at)}</p> : null}
-                {request.rejected_at ? <p className="muted">Rejected: {formatDateTime(request.rejected_at)}</p> : null}
-              </div>
-            ))}
-          </div>
-        )}
-      </article>
-
-      {isVerified && isOnline ? (
-        <article className="card full-width">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow-label">Open work</p>
-            <h2>Available jobs</h2>
-          </div>
-        </div>
-        {sortedAvailableJobs.length === 0 ? (
-          <p className="muted">No available jobs right now. Check back soon for new ready orders from vendors.</p>
-        ) : (
-          <div className="list cards">
-            {sortedAvailableJobs.map((order) => (
-              <div className="card nested" key={order.id}>
-                <div className="card-header">
-                  <div>
-                    <strong>ready_for_pickup</strong>
-                    <p className="muted">{displayOrderCode(order)}</p>
-                  </div>
-                  <AmountDisplay value={order.total_amount_mc} />
-                </div>
-
-                <div className="detail-list compact">
-                  <div className="detail-row">
-                    <span>Order code</span>
-                    <strong>{displayOrderCode(order)}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Customer</span>
-                    <strong>{customerLabel(order)}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Vendor</span>
-                    <strong>{vendorName(order)}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Pickup</span>
-                    <strong>{pickupLocation(order)}</strong>
-                  </div>
-                  {order.delivery_location ? (
-                    <div className="detail-row">
-                      <span>Dropoff</span>
-                      <strong>{order.delivery_location}</strong>
-                    </div>
-                  ) : null}
-                  <div className="detail-row">
-                    <span>Ready</span>
-                    <strong>{formatTime(order.ready_at)}</strong>
-                  </div>
-                </div>
-
-                {order.order_items?.length ? (
-                  <div className="list">
-                    {order.order_items.map((item) => (
-                      <div className="list-row" key={item.id}>
-                        <span>{item.item_name} x {item.quantity}</span>
-                        <AmountDisplay value={item.line_total_mc} />
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
-                <button onClick={() => onClaimJob(order.id)} disabled={actionPending || visibleActiveJobs.length >= 5}>
-                  Claim job to earn
-                </button>
-                {visibleActiveJobs.length >= 5 ? (
-                  <p className="muted">Job limit reached. Finish one active job before claiming another.</p>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        )}
+          <p className="muted">{isOnline ? "You can receive and claim incoming orders." : "Go online to receive orders."}</p>
         </article>
-      ) : null}
+      )}
 
       <article className="card full-width">
-        <div className="section-heading">
+        <div className="section-title-row">
           <div>
-            <p className="eyebrow-label">In progress</p>
-            <h2>My active jobs</h2>
+            <p className="eyebrow-label">Deliveries</p>
+            <h2>Work queue</h2>
           </div>
         </div>
-        {visibleActiveJobs.length === 0 ? (
-          <p className="muted">Check available jobs to start earning.</p>
-        ) : (
-          <div className="list cards">
-            {visibleActiveJobs.map((order) => {
-              const earning = findOrderEarning(earnings, order.id);
-              const deliveryPinValue = (pins.entered[order.id] ?? pins.generated[order.id] ?? "").trim();
 
-              return (
-                <div className="card nested" key={order.id}>
-                  <div className="card-header">
+        <div className="mobile-tabs admin-tabs compact-tabs">
+          <button
+            type="button"
+            className={`tab-chip ${activeTab === "incoming" ? "active" : ""}`}
+            onClick={() => setActiveTab("incoming")}
+          >
+            Incoming
+          </button>
+          <button
+            type="button"
+            className={`tab-chip ${activeTab === "active" ? "active" : ""}`}
+            onClick={() => setActiveTab("active")}
+          >
+            Active
+          </button>
+          <button
+            type="button"
+            className={`tab-chip ${activeTab === "completed" ? "active" : ""}`}
+            onClick={() => setActiveTab("completed")}
+          >
+            Completed
+          </button>
+        </div>
+
+        {activeTab === "incoming" ? (
+          !isVerified ? (
+            <p className="muted">Verification is still pending.</p>
+          ) : !isOnline ? (
+            <p className="muted">Go online to receive incoming orders.</p>
+          ) : sortedIncomingOrders.length === 0 ? (
+            <p className="muted">No incoming orders right now.</p>
+          ) : (
+            <div className="list cards rider-grid">
+              {sortedIncomingOrders.map((order) => (
+                <div className="card nested operational-card" key={order.id}>
+                  <div className="card-topline">
                     <div>
-                      <strong>{order.status}</strong>
-                      <p className="muted">{displayOrderCode(order)}</p>
+                      <div className="row-inline">
+                        <span className="status-pill accent">Incoming</span>
+                        <strong>{displayOrderCode(order)}</strong>
+                      </div>
+                      <p className="muted">Ready {formatTime(order.ready_at)}</p>
                     </div>
-                    <span>PIN expires: {formatTime(order.delivery_pin_expires_at)}</span>
+                    <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
                   </div>
 
-                  <p className="muted">{nextRiderStep(order)}</p>
-                  <p className="muted">{riderStatusHint(order)}</p>
                   <div className="detail-list compact">
-                    <div className="detail-row">
-                      <span>Order code</span>
-                      <strong>{displayOrderCode(order)}</strong>
-                    </div>
                     <div className="detail-row">
                       <span>Customer</span>
                       <strong>{customerLabel(order)}</strong>
@@ -427,90 +431,156 @@ export default function RiderDashboard({
                       </div>
                     ) : null}
                   </div>
-                  {order.needs_admin_attention ? (
-                    <p className="message info">
-                      Order issue: {order.admin_attention_note || "This order has been flagged for admin attention."}
-                    </p>
-                  ) : null}
-                  <p className="muted">Total: GHS {formatAmount(order.total_amount_mc)} ({formatAmount(order.total_amount_mc)} Meal Credits)</p>
-                  <p className="muted">Delivery fee: GHS {formatAmount(order.delivery_fee_mc)} ({formatAmount(order.delivery_fee_mc)} Meal Credits)</p>
-                  <p className="muted">
-                    Earned: GHS {formatAmount(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}
-                    <br />
-                    ({formatAmount(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)} Meal Credits)
-                  </p>
 
-                  <div className="actions">
-                    {order.status === "rider_assigned" ? (
-                      <>
-                        <label className="stack pickup-code-field">
-                          <span>Package code</span>
-                          <input
-                            type="text"
-                            autoCapitalize="characters"
-                            value={pickupCodes[order.id] ?? ""}
-                            onChange={(event) => {
-                              const nextValue = event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
-                              setPickupCodes((current) => ({
-                                ...current,
-                                [order.id]: nextValue,
-                              }));
-                            }}
-                            placeholder={displayOrderCode(order)}
-                          />
-                        </label>
-                        <button
-                          onClick={() => onConfirmPickup(order.id, pickupCodes[order.id] ?? "")}
-                          disabled={actionPending || !String(pickupCodes[order.id] ?? "").trim()}
-                        >
-                          Confirm pickup
-                        </button>
-                      </>
-                    ) : null}
-
-                    {order.status === "picked_up" ? (
-                      <button
-                        onClick={() => onTransition(order.id, "in_transit")}
-                        disabled={actionPending}
-                      >
-                        Start delivery
-                      </button>
-                    ) : null}
-                  </div>
-
-                  {pins.generated[order.id] ? (
-                    <p className="message success">
-                      Demo PIN: {pins.generated[order.id]}
-                    </p>
-                  ) : null}
-
-                  {order.status === "in_transit" ? (
-                    <div className="stack">
-                      <label>
-                        <span>Delivery PIN</span>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={6}
-                          value={pins.entered[order.id] ?? ""}
-                          onChange={(event) => onPinChange(order.id, event.target.value)}
-                          placeholder="Enter 6-digit PIN"
-                        />
-                      </label>
-
-                      <button
-                        onClick={() => onConfirmDelivery(order.id)}
-                        disabled={actionPending || !deliveryPinValue}
-                      >
-                        Confirm delivery with PIN
-                      </button>
-                    </div>
+                  <button
+                    type="button"
+                    onClick={() => onClaimJob(order.id)}
+                    disabled={actionPending || activeDeliveries.length >= 5}
+                  >
+                    Claim order
+                  </button>
+                  {activeDeliveries.length >= 5 ? (
+                    <p className="muted">Finish one active delivery before claiming another.</p>
                   ) : null}
                 </div>
-              );
-            })}
+              ))}
+            </div>
+          )
+        ) : null}
+
+        {activeTab === "active" ? (
+          activeDeliveries.length === 0 ? (
+            <p className="muted">No active deliveries right now.</p>
+          ) : (
+            <div className="list cards rider-grid">
+              {activeDeliveries.map((order) => {
+                const earning = findOrderEarning(earnings, order.id);
+                const pickupCode = pickupCodes[order.id] ?? "";
+                const pinValue = (pins.entered[order.id] ?? pins.generated[order.id] ?? "").trim();
+
+                return (
+                  <DeliveryCard
+                    key={order.id}
+                    order={order}
+                    earning={earning}
+                    pickupCode={pickupCode}
+                    pinValue={pinValue}
+                    onPickupCodeChange={(value) => {
+                      const nextValue = value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+                      setPickupCodes((current) => ({
+                        ...current,
+                        [order.id]: nextValue,
+                      }));
+                    }}
+                    onPinChange={onPinChange}
+                    onConfirmPickup={onConfirmPickup}
+                    onTransition={onTransition}
+                    onConfirmDelivery={onConfirmDelivery}
+                    actionPending={actionPending}
+                  />
+                );
+              })}
+            </div>
+          )
+        ) : null}
+
+        {activeTab === "completed" ? (
+          completedDeliveries.length === 0 ? (
+            <p className="muted">No completed deliveries yet.</p>
+          ) : (
+            <div className="list cards rider-grid">
+              {completedDeliveries.map((order) => {
+                const earning = findOrderEarning(earnings, order.id);
+
+                return (
+                  <div className="card nested operational-card" key={order.id}>
+                    <div className="card-topline">
+                      <div>
+                        <div className="row-inline">
+                          <span className={`status-pill ${statusTone(order.status)}`}>{orderStatusLabel(order.status)}</span>
+                          <strong>{displayOrderCode(order)}</strong>
+                        </div>
+                        <p className="muted">
+                          {order.delivered_at ? `Completed ${formatDateTime(order.delivered_at)}` : `Updated ${formatDateTime(order.cancelled_at || order.rejected_at || order.placed_at)}`}
+                        </p>
+                      </div>
+                      <strong>GHS {formatAmount(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}</strong>
+                    </div>
+
+                    <div className="detail-list compact">
+                      <div className="detail-row">
+                        <span>Customer</span>
+                        <strong>{customerLabel(order)}</strong>
+                      </div>
+                      <div className="detail-row">
+                        <span>Vendor</span>
+                        <strong>{vendorName(order)}</strong>
+                      </div>
+                      {order.delivery_location ? (
+                        <div className="detail-row">
+                          <span>Dropoff</span>
+                          <strong>{order.delivery_location}</strong>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        ) : null}
+      </article>
+
+      <article className="card full-width">
+        <div className="section-title-row">
+          <div>
+            <p className="eyebrow-label">Payouts</p>
+            <h2>Earnings</h2>
           </div>
-        )}
+          <button
+            type="button"
+            onClick={() => onRequestPayout(earningsSummary.available)}
+            disabled={actionPending || !isPayoutEligible}
+          >
+            Request payout
+          </button>
+        </div>
+
+        <div className="split-grid">
+          <div className="surface-strip">
+            <span className="eyebrow-label">Available</span>
+            <strong>GHS {formatAmount(earningsSummary.available)}</strong>
+            <span className="muted">Ready for payout</span>
+          </div>
+          <div className="surface-strip">
+            <span className="eyebrow-label">Pending</span>
+            <strong>GHS {formatAmount(earningsSummary.pending)}</strong>
+            <span className="muted">Released after review</span>
+          </div>
+          <div className="surface-strip">
+            <span className="eyebrow-label">Minimum payout</span>
+            <strong>GHS {formatAmount(payoutMinimumMc)}</strong>
+            <span className="muted">
+              {isPayoutEligible ? "Eligible now" : `Need GHS ${formatAmount(payoutShortfall)} more`}
+            </span>
+          </div>
+        </div>
+
+        <div className="compact-list">
+          {payoutRequests.length === 0 ? (
+            <p className="muted">No payout requests yet.</p>
+          ) : (
+            payoutRequests.slice(0, 6).map((request) => (
+              <div className="compact-row" key={request.id}>
+                <div>
+                  <strong>{payoutStatusLabel(request.status)}</strong>
+                  <p className="muted">{formatDateTime(request.requested_at)}</p>
+                </div>
+                <strong>GHS {formatAmount(request.total_amount_mc)}</strong>
+              </div>
+            ))
+          )}
+        </div>
       </article>
     </section>
   );

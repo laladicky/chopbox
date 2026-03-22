@@ -1,18 +1,8 @@
 import { useEffect, useState } from "react";
-import { ReceiptText, Store, UtensilsCrossed } from "lucide-react";
+import { ReceiptText, Store, UtensilsCrossed, WalletMinimal } from "lucide-react";
 
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
-}
-
-function AmountDisplay({ value }) {
-  return (
-    <span>
-      GHS {formatAmount(value)}
-      <br />
-      <span className="muted">({formatAmount(value)} Meal Credits)</span>
-    </span>
-  );
 }
 
 function sortVendorOrders(orders) {
@@ -46,8 +36,8 @@ function nextVendorStep(order) {
   if (order.status === "placed") return "Accept next.";
   if (order.status === "accepted") return "Prepare next.";
   if (order.status === "preparing") return "Mark ready next.";
-  if (order.status === "ready_for_pickup") return "Waiting for rider.";
-  if (order.status === "rider_assigned") return "Rider assigned.";
+  if (order.status === "ready_for_pickup") return "Waiting for assignment.";
+  if (order.status === "rider_assigned") return "Rider is on the way.";
   if (order.status === "picked_up" || order.status === "in_transit") return "Delivery in progress.";
   if (order.status === "delivered") return "Completed.";
   if (order.status === "cancelled" || order.status === "rejected") return "Closed.";
@@ -58,9 +48,9 @@ function nextVendorStep(order) {
 function vendorStatusHint(order) {
   if (order.status === "placed") return "New order.";
   if (order.status === "accepted") return "Kitchen started.";
-  if (order.status === "preparing") return "Almost ready.";
-  if (order.status === "ready_for_pickup") return "Live in rider market.";
-  if (order.status === "rider_assigned") return "Prep for handoff.";
+  if (order.status === "preparing") return "Cooking now.";
+  if (order.status === "ready_for_pickup") return "Visible to riders.";
+  if (order.status === "rider_assigned") return "Prepare handoff.";
   if (order.status === "picked_up") return "Picked up.";
   if (order.status === "in_transit") return "On the way.";
   if (order.status === "delivery_failed") return "Delivery issue.";
@@ -92,7 +82,7 @@ function customerLabel(order) {
 }
 
 function riderLabel(order) {
-  return order.rider_username || (order.rider_profile_id ? `Rider ${shortOrderId(order.rider_profile_id)}` : "Awaiting rider");
+  return order.rider_username || (order.rider_profile_id ? `Rider ${shortOrderId(order.rider_profile_id)}` : "Pending assignment");
 }
 
 function getInitialDrafts(menuItems) {
@@ -104,6 +94,26 @@ function getInitialDrafts(menuItems) {
     };
     return drafts;
   }, {});
+}
+
+function getVendorEarningsSummary(earnings) {
+  return earnings.reduce((summary, row) => {
+    const amount = Number(row.net_amount_mc ?? 0);
+
+    if (row.settlement_status === "available") {
+      summary.available += amount;
+    } else if (row.settlement_status === "on_hold" || row.settlement_status === "pending") {
+      summary.onHold += amount;
+    } else if (row.settlement_status === "settled") {
+      summary.settled += amount;
+    }
+
+    if (row.settlement_status !== "reversed") {
+      summary.total += amount;
+    }
+
+    return summary;
+  }, { total: 0, available: 0, onHold: 0, settled: 0 });
 }
 
 function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPending }) {
@@ -119,7 +129,7 @@ function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPe
           <strong>{item.name}</strong>
           <p className="muted">{item.is_active ? "Active item" : "Inactive item"}</p>
         </div>
-        <AmountDisplay value={item.price_mc} />
+        <strong>GHS {formatAmount(item.price_mc)}</strong>
       </div>
 
       <form
@@ -149,7 +159,7 @@ function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPe
         </label>
 
         <label>
-          <span>Price (GHS / Meal Credits)</span>
+          <span>Price (GHS)</span>
           <input
             type="number"
             min="0.01"
@@ -181,11 +191,86 @@ function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPe
   );
 }
 
+function OrderCard({ order, actionPending, onTransition }) {
+  return (
+    <div className="card nested operational-card">
+      <div className="card-topline">
+        <div>
+          <div className="row-inline">
+            <span className={`status-pill ${order.status === "delivery_failed" ? "danger" : order.status === "delivered" ? "success" : "accent"}`}>{order.status}</span>
+            <strong>{displayOrderCode(order)}</strong>
+          </div>
+          {order.scheduled_for ? <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}</p> : null}
+        </div>
+        <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+      </div>
+
+      <p className="muted">{nextVendorStep(order)}</p>
+      <p className="muted">{vendorStatusHint(order)}</p>
+
+      <div className="detail-list compact">
+        <div className="detail-row">
+          <span>Customer</span>
+          <strong>{customerLabel(order)}</strong>
+        </div>
+        <div className="detail-row">
+          <span>Rider</span>
+          <strong>{riderLabel(order)}</strong>
+        </div>
+        {order.delivery_location ? (
+          <div className="detail-row">
+            <span>Delivery</span>
+            <strong>{order.delivery_location}</strong>
+          </div>
+        ) : null}
+      </div>
+
+      {order.order_items?.length ? (
+        <div className="compact-list">
+          {order.order_items.map((item) => (
+            <div className="compact-row" key={item.id}>
+              <span>{item.item_name} x {item.quantity}</span>
+              <strong>GHS {formatAmount(item.line_total_mc)}</strong>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {order.needs_admin_attention ? (
+        <p className="message info">
+          {order.admin_attention_note || "This order has been flagged for admin attention."}
+        </p>
+      ) : null}
+
+      <div className="actions">
+        {order.status === "placed" ? (
+          <button type="button" onClick={() => onTransition(order.id, "accepted")} disabled={actionPending}>
+            Accept order
+          </button>
+        ) : null}
+
+        {order.status === "accepted" ? (
+          <button type="button" onClick={() => onTransition(order.id, "preparing")} disabled={actionPending}>
+            Mark preparing
+          </button>
+        ) : null}
+
+        {order.status === "preparing" ? (
+          <button type="button" onClick={() => onTransition(order.id, "ready_for_pickup")} disabled={actionPending}>
+            Mark ready
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export default function VendorDashboard({
   approvalStatus,
   approvalNote,
   isApproved,
   orders,
+  earnings,
   onTransition,
   actionPending,
   status,
@@ -212,6 +297,7 @@ export default function VendorDashboard({
   const pickupOrders = activeOrders.filter((order) => ["ready_for_pickup", "rider_assigned"].includes(order.status));
   const deliveryOrders = activeOrders.filter((order) => ["picked_up", "in_transit", "delivery_failed"].includes(order.status));
   const actionOrders = kitchenOrders;
+  const earningsSummary = getVendorEarningsSummary(earnings);
   const statusLabel = approvalStatus === "rejected" ? "rejected" : approvalStatus === "approved" ? "approved" : "pending";
   const statusMessage = approvalStatus === "rejected"
     ? (approvalNote || "Your vendor profile was rejected. Contact support or admin for review.")
@@ -241,6 +327,32 @@ export default function VendorDashboard({
         </div>
       </article>
 
+      <article className="card full-width operational-strip">
+        <div className="nested summary-tile">
+          <div className="row-inline">
+            <span className="eyebrow-label">Total earnings</span>
+            <WalletMinimal size={16} strokeWidth={1.9} className="section-icon" />
+          </div>
+          <strong>GHS {formatAmount(earningsSummary.total)}</strong>
+          <span className="muted">All recorded vendor earnings</span>
+        </div>
+        <div className="nested summary-tile">
+          <span className="eyebrow-label">Available</span>
+          <strong>GHS {formatAmount(earningsSummary.available)}</strong>
+          <span className="muted">Ready for payout</span>
+        </div>
+        <div className="nested summary-tile">
+          <span className="eyebrow-label">On hold</span>
+          <strong>GHS {formatAmount(earningsSummary.onHold)}</strong>
+          <span className="muted">Pending release window</span>
+        </div>
+        <div className="nested summary-tile">
+          <span className="eyebrow-label">Settled</span>
+          <strong>GHS {formatAmount(earningsSummary.settled)}</strong>
+          <span className="muted">Already paid out</span>
+        </div>
+      </article>
+
       {!isApproved ? (
         <article className="card full-width">
           <div className="section-heading">
@@ -257,216 +369,148 @@ export default function VendorDashboard({
 
       {isApproved ? (
         <article className="card full-width">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow-label">Orders</p>
-            <h2>Vendor orders</h2>
-          </div>
-          <ReceiptText size={18} strokeWidth={1.9} className="section-icon" />
-        </div>
-        {visibleOrders.length === 0 ? (
-          <p className="muted">No vendor orders yet. New student orders will appear here automatically.</p>
-        ) : (
-          <div className="stack">
+          <div className="section-heading">
             <div>
-              <strong>Kitchen queue ({kitchenOrders.length})</strong>
-              {kitchenOrders.length === 0 ? (
-                <p className="muted">No kitchen orders right now. Check rider pickup below or wait for a new order.</p>
-              ) : (
-                <div className="list cards">
-                  {kitchenOrders.map((order) => (
-                    <div className="card nested" key={order.id}>
-                      <div className="card-header">
-                        <div>
-                          <strong>{order.status}</strong>
-                          <p className="muted">{displayOrderCode(order)}</p>
-                          {order.scheduled_for ? <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}</p> : null}
-                        </div>
-                        <AmountDisplay value={order.total_amount_mc} />
-                      </div>
+              <p className="eyebrow-label">Orders</p>
+              <h2>Vendor orders</h2>
+            </div>
+            <ReceiptText size={18} strokeWidth={1.9} className="section-icon" />
+          </div>
+          {visibleOrders.length === 0 ? (
+            <p className="muted">No vendor orders yet. New student orders will appear here automatically.</p>
+          ) : (
+            <div className="stack">
+              <div>
+                <strong>Kitchen queue ({kitchenOrders.length})</strong>
+                {kitchenOrders.length === 0 ? (
+                  <p className="muted">No kitchen orders right now.</p>
+                ) : (
+                  <div className="list cards">
+                    {kitchenOrders.map((order) => (
+                      <OrderCard
+                        key={order.id}
+                        order={order}
+                        actionPending={actionPending}
+                        onTransition={onTransition}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
 
-                      <p className="muted">{nextVendorStep(order)}</p>
-                      <p className="muted">{vendorStatusHint(order)}</p>
-                      <div className="detail-list compact">
-                        <div className="detail-row">
-                          <span>Order code</span>
-                          <strong>{displayOrderCode(order)}</strong>
-                        </div>
-                        <div className="detail-row">
-                          <span>Customer</span>
-                          <strong>{customerLabel(order)}</strong>
-                        </div>
-                        {order.delivery_location ? (
-                          <div className="detail-row">
-                            <span>Delivery</span>
-                            <strong>{order.delivery_location}</strong>
+              <div>
+                <strong>Awaiting rider pickup ({pickupOrders.length})</strong>
+                {pickupOrders.length === 0 ? (
+                  <p className="muted">No ready orders are waiting for rider pickup.</p>
+                ) : (
+                  <div className="list cards">
+                    {pickupOrders.map((order) => (
+                      <div className="card nested operational-card" key={order.id}>
+                        <div className="card-topline">
+                          <div>
+                            <div className="row-inline">
+                              <span className="status-pill accent">{order.status === "rider_assigned" ? "Rider assigned" : "Ready"}</span>
+                              <strong>{displayOrderCode(order)}</strong>
+                            </div>
+                            <p className="muted">{vendorStatusHint(order)}</p>
                           </div>
-                        ) : null}
-                        <div className="detail-row">
-                          <span>Total</span>
                           <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
                         </div>
-                      </div>
-                      {order.order_items?.length ? (
-                        <div className="compact-list">
-                          {order.order_items.map((item) => (
-                            <div className="compact-row" key={item.id}>
-                              <span>{item.item_name} x {item.quantity}</span>
-                              <strong>GHS {formatAmount(item.line_total_mc)}</strong>
-                            </div>
-                          ))}
-                        </div>
-                      ) : null}
-                      {order.needs_admin_attention ? (
-                        <p className="message info">
-                          Order issue: {order.admin_attention_note || "This order has been flagged for admin attention."}
-                        </p>
-                      ) : null}
-
-                      <div className="actions">
-                        {order.status === "placed" ? (
-                          <button onClick={() => onTransition(order.id, "accepted")} disabled={actionPending}>
-                            Accept order
-                          </button>
-                        ) : null}
-
-                        {order.status === "accepted" ? (
-                          <button onClick={() => onTransition(order.id, "preparing")} disabled={actionPending}>
-                            Mark preparing
-                          </button>
-                        ) : null}
-
-                        {order.status === "preparing" ? (
-                          <button onClick={() => onTransition(order.id, "ready_for_pickup")} disabled={actionPending}>
-                            Mark ready to get riders
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <strong>Awaiting rider pickup ({pickupOrders.length})</strong>
-              {pickupOrders.length === 0 ? (
-                <p className="muted">No ready orders are waiting for rider pickup.</p>
-              ) : (
-                <div className="list cards">
-                  {pickupOrders.map((order) => (
-                    <div className="card nested" key={order.id}>
-                      <div className="card-header">
-                        <div>
-                          <strong>{order.status}</strong>
-                          <p className="muted">{displayOrderCode(order)}</p>
-                        </div>
-                        <AmountDisplay value={order.total_amount_mc} />
-                      </div>
-                      <p className="muted">{vendorStatusHint(order)}</p>
-                      <div className="detail-list compact">
-                        <div className="detail-row">
-                          <span>Order code</span>
-                          <strong>{displayOrderCode(order)}</strong>
-                        </div>
-                        <div className="detail-row">
-                          <span>Customer</span>
-                          <strong>{customerLabel(order)}</strong>
-                        </div>
-                        <div className="detail-row">
-                          <span>Assigned rider</span>
-                          <strong>{riderLabel(order)}</strong>
-                        </div>
-                        {order.delivery_location ? (
+                        <div className="detail-list compact">
                           <div className="detail-row">
-                            <span>Delivery</span>
-                            <strong>{order.delivery_location}</strong>
+                            <span>Customer</span>
+                            <strong>{customerLabel(order)}</strong>
+                          </div>
+                          <div className="detail-row">
+                            <span>Rider</span>
+                            <strong>{riderLabel(order)}</strong>
+                          </div>
+                          {order.delivery_location ? (
+                            <div className="detail-row">
+                              <span>Delivery</span>
+                              <strong>{order.delivery_location}</strong>
+                            </div>
+                          ) : null}
+                        </div>
+                        {order.order_items?.length ? (
+                          <div className="compact-list">
+                            {order.order_items.map((item) => (
+                              <div className="compact-row" key={item.id}>
+                                <span>{item.item_name} x {item.quantity}</span>
+                                <strong>GHS {formatAmount(item.line_total_mc)}</strong>
+                              </div>
+                            ))}
                           </div>
                         ) : null}
                       </div>
-                      {order.order_items?.length ? (
-                        <div className="compact-list">
-                          {order.order_items.map((item) => (
-                            <div className="compact-row" key={item.id}>
-                              <span>{item.item_name} x {item.quantity}</span>
-                              <strong>GHS {formatAmount(item.line_total_mc)}</strong>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <strong>Out for delivery ({deliveryOrders.length})</strong>
+                {deliveryOrders.length === 0 ? (
+                  <p className="muted">No rider handoffs are in delivery right now.</p>
+                ) : (
+                  <div className="list cards">
+                    {deliveryOrders.map((order) => (
+                      <div className="card nested operational-card" key={order.id}>
+                        <div className="card-topline">
+                          <div>
+                            <div className="row-inline">
+                              <span className={`status-pill ${order.status === "delivery_failed" ? "danger" : "accent"}`}>{vendorStatusHint(order)}</span>
+                              <strong>{displayOrderCode(order)}</strong>
                             </div>
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <strong>Out for delivery ({deliveryOrders.length})</strong>
-              {deliveryOrders.length === 0 ? (
-                <p className="muted">No rider handoffs are in delivery right now.</p>
-              ) : (
-                <div className="list cards">
-                  {deliveryOrders.map((order) => (
-                    <div className="card nested" key={order.id}>
-                      <div className="card-header">
-                        <div>
-                          <strong>{order.status}</strong>
-                          <p className="muted">{displayOrderCode(order)}</p>
-                        </div>
-                        <AmountDisplay value={order.total_amount_mc} />
-                      </div>
-                      <p className="muted">{vendorStatusHint(order)}</p>
-                      <div className="detail-list compact">
-                        <div className="detail-row">
-                          <span>Order code</span>
-                          <strong>{displayOrderCode(order)}</strong>
-                        </div>
-                        <div className="detail-row">
-                          <span>Customer</span>
-                          <strong>{customerLabel(order)}</strong>
-                        </div>
-                        <div className="detail-row">
-                          <span>Assigned rider</span>
-                          <strong>{riderLabel(order)}</strong>
-                        </div>
-                        {order.delivery_location ? (
-                          <div className="detail-row">
-                            <span>Delivery</span>
-                            <strong>{order.delivery_location}</strong>
+                            <p className="muted">{nextVendorStep(order)}</p>
                           </div>
-                        ) : null}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <strong>Scheduled for later ({scheduledOrders.length})</strong>
-              {scheduledOrders.length === 0 ? (
-                <p className="muted">No scheduled orders yet. Future orders will stay here until their scheduled time arrives.</p>
-              ) : (
-                <div className="list cards">
-                  {scheduledOrders.map((order) => (
-                    <div className="card nested" key={order.id}>
-                      <div className="card-header">
-                        <div>
-                          <strong>{order.status}</strong>
-                          <p className="muted">{displayOrderCode(order)}</p>
+                          <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
                         </div>
-                        <AmountDisplay value={order.total_amount_mc} />
+                        <div className="detail-list compact">
+                          <div className="detail-row">
+                            <span>Customer</span>
+                            <strong>{customerLabel(order)}</strong>
+                          </div>
+                          <div className="detail-row">
+                            <span>Rider</span>
+                            <strong>{riderLabel(order)}</strong>
+                          </div>
+                          {order.delivery_location ? (
+                            <div className="detail-row">
+                              <span>Delivery</span>
+                              <strong>{order.delivery_location}</strong>
+                            </div>
+                          ) : null}
+                        </div>
                       </div>
-                      <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}.</p>
-                      {order.delivery_location ? <p className="muted">Delivery: {order.delivery_location}</p> : null}
-                      <p className="muted">This order stays locked until its scheduled time arrives.</p>
-                    </div>
-                  ))}
-                </div>
-              )}
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <strong>Scheduled for later ({scheduledOrders.length})</strong>
+                {scheduledOrders.length === 0 ? (
+                  <p className="muted">No scheduled orders yet.</p>
+                ) : (
+                  <div className="list cards">
+                    {scheduledOrders.map((order) => (
+                      <div className="card nested operational-card" key={order.id}>
+                        <div className="card-topline">
+                          <div>
+                            <strong>{displayOrderCode(order)}</strong>
+                            <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}</p>
+                          </div>
+                          <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                        </div>
+                        {order.delivery_location ? <p className="muted">Delivery: {order.delivery_location}</p> : null}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          )}
         </article>
       ) : null}
 
@@ -509,7 +553,7 @@ export default function VendorDashboard({
           </label>
 
           <label>
-            <span>Price (GHS / Meal Credits)</span>
+            <span>Price (GHS)</span>
             <input
               type="number"
               min="0.01"
@@ -536,7 +580,7 @@ export default function VendorDashboard({
           </div>
           <Store size={18} strokeWidth={1.9} className="section-icon" />
         </div>
-        <p className="muted">Keep active items visible to students. Mark items inactive instead of deleting them when they are unavailable.</p>
+        <p className="muted">Keep active items visible. Mark items inactive when they are unavailable.</p>
         {actionPending ? <p className="muted">Updating vendor menu...</p> : null}
         {menuItems.length === 0 ? (
           <p className="muted">Add your first menu item.</p>
@@ -545,7 +589,7 @@ export default function VendorDashboard({
             <div>
               <strong>Active items ({activeMenuItems.length})</strong>
               {activeMenuItems.length === 0 ? (
-                <p className="muted">No active items right now. Mark an item active to make it visible to students.</p>
+                <p className="muted">No active items right now.</p>
               ) : (
                 <div className="list cards">
                   {activeMenuItems.map((item) => (
@@ -574,7 +618,7 @@ export default function VendorDashboard({
             <div>
               <strong>Inactive items ({inactiveMenuItems.length})</strong>
               {inactiveMenuItems.length === 0 ? (
-                <p className="muted">No inactive items right now. Items you pause later will appear here.</p>
+                <p className="muted">No inactive items right now.</p>
               ) : (
                 <div className="list cards">
                   {inactiveMenuItems.map((item) => (
