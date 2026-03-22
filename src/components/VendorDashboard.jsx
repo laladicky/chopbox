@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ReceiptText, Store, UtensilsCrossed, WalletMinimal } from "lucide-react";
+import { ArrowLeft, ReceiptText, Store, UtensilsCrossed, WalletMinimal } from "lucide-react";
 
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
@@ -285,6 +285,7 @@ export default function VendorDashboard({
   const scheduledOrders = visibleOrders.filter((order) => isOrderScheduledLater(order));
   const activeOrders = visibleOrders.filter((order) => !isOrderScheduledLater(order) && !["delivered", "cancelled", "rejected"].includes(order.status));
   const [drafts, setDrafts] = useState(() => getInitialDrafts(menuItems));
+  const [orderView, setOrderView] = useState("all");
 
   useEffect(() => {
     setDrafts(getInitialDrafts(menuItems));
@@ -304,6 +305,10 @@ export default function VendorDashboard({
     : approvalStatus === "approved"
       ? "Your vendor account is approved."
       : "Your vendor profile is pending approval. Orders will start once approved.";
+  const showKitchen = orderView === "all" || orderView === "kitchen";
+  const showPickup = orderView === "all" || orderView === "pickup";
+  const showDelivery = orderView === "all" || orderView === "delivery";
+  const showScheduled = orderView === "all" || orderView === "scheduled";
 
   return (
     <section className="grid-role">
@@ -374,13 +379,40 @@ export default function VendorDashboard({
               <p className="eyebrow-label">Orders</p>
               <h2>Vendor orders</h2>
             </div>
-            <ReceiptText size={18} strokeWidth={1.9} className="section-icon" />
+            <div className="section-heading-actions">
+              {orderView !== "all" ? (
+                <button type="button" className="secondary compact-button back-button" onClick={() => setOrderView("all")}>
+                  <ArrowLeft size={15} strokeWidth={1.9} />
+                  Back to all queues
+                </button>
+              ) : null}
+              <ReceiptText size={18} strokeWidth={1.9} className="section-icon" />
+            </div>
           </div>
           {visibleOrders.length === 0 ? (
             <p className="muted">No vendor orders yet. New student orders will appear here automatically.</p>
           ) : (
             <div className="stack">
-              <div>
+              <div className="sub-tabs">
+                <button type="button" className={`tab-chip ${orderView === "all" ? "active" : ""}`} onClick={() => setOrderView("all")}>
+                  All queues
+                </button>
+                <button type="button" className={`tab-chip ${orderView === "kitchen" ? "active" : ""}`} onClick={() => setOrderView("kitchen")}>
+                  Kitchen
+                </button>
+                <button type="button" className={`tab-chip ${orderView === "pickup" ? "active" : ""}`} onClick={() => setOrderView("pickup")}>
+                  Pickup
+                </button>
+                <button type="button" className={`tab-chip ${orderView === "delivery" ? "active" : ""}`} onClick={() => setOrderView("delivery")}>
+                  Delivery
+                </button>
+                <button type="button" className={`tab-chip ${orderView === "scheduled" ? "active" : ""}`} onClick={() => setOrderView("scheduled")}>
+                  Scheduled
+                </button>
+              </div>
+
+              {showKitchen ? (
+                <div>
                 <strong>Kitchen queue ({kitchenOrders.length})</strong>
                 {kitchenOrders.length === 0 ? (
                   <p className="muted">No kitchen orders right now.</p>
@@ -396,9 +428,11 @@ export default function VendorDashboard({
                     ))}
                   </div>
                 )}
-              </div>
+                </div>
+              ) : null}
 
-              <div>
+              {showPickup ? (
+                <div>
                 <strong>Awaiting rider pickup ({pickupOrders.length})</strong>
                 {pickupOrders.length === 0 ? (
                   <p className="muted">No ready orders are waiting for rider pickup.</p>
@@ -446,9 +480,11 @@ export default function VendorDashboard({
                     ))}
                   </div>
                 )}
-              </div>
+                </div>
+              ) : null}
 
-              <div>
+              {showDelivery ? (
+                <div>
                 <strong>Out for delivery ({deliveryOrders.length})</strong>
                 {deliveryOrders.length === 0 ? (
                   <p className="muted">No rider handoffs are in delivery right now.</p>
@@ -486,9 +522,11 @@ export default function VendorDashboard({
                     ))}
                   </div>
                 )}
-              </div>
+                </div>
+              ) : null}
 
-              <div>
+              {showScheduled ? (
+                <div>
                 <strong>Scheduled for later ({scheduledOrders.length})</strong>
                 {scheduledOrders.length === 0 ? (
                   <p className="muted">No scheduled orders yet.</p>
@@ -508,7 +546,8 @@ export default function VendorDashboard({
                     ))}
                   </div>
                 )}
-              </div>
+                </div>
+              ) : null}
             </div>
           )}
         </article>

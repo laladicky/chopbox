@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bike, CheckCircle2, Clock3, HandCoins, Truck, WalletMinimal } from "lucide-react";
+import { ArrowLeft, Bike, CheckCircle2, Clock3, HandCoins, Truck, WalletMinimal } from "lucide-react";
 
 const ACTIVE_DELIVERY_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
 const COMPLETED_DELIVERY_STATUSES = new Set(["delivered", "delivery_failed", "cancelled", "rejected"]);
@@ -293,6 +293,7 @@ export default function RiderDashboard({
     activeCount: activeDeliveries.length,
     incomingCount: sortedIncomingOrders.length,
   });
+  const activeTabTitle = activeTab === "active" ? "Active deliveries" : activeTab === "completed" ? "Completed deliveries" : "Incoming orders";
 
   return (
     <section className="grid-role">
@@ -361,8 +362,14 @@ export default function RiderDashboard({
         <div className="section-title-row">
           <div>
             <p className="eyebrow-label">Deliveries</p>
-            <h2>Work queue</h2>
+            <h2>{activeTabTitle}</h2>
           </div>
+          {activeTab !== "incoming" ? (
+            <button type="button" className="secondary compact-button back-button" onClick={() => setActiveTab("incoming")}>
+              <ArrowLeft size={15} strokeWidth={1.9} />
+              Back to incoming
+            </button>
+          ) : null}
         </div>
 
         <div className="mobile-tabs admin-tabs compact-tabs">

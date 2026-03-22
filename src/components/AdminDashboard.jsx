@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 
 const STUCK_THRESHOLDS_MINUTES = {
   placed: 15,
@@ -191,6 +192,7 @@ export default function AdminDashboard({
   const [activityTab, setActivityTab] = useState("audit");
   const [adminNote, setAdminNote] = useState("");
   const [payoutReference, setPayoutReference] = useState("");
+  const activeViewLabel = NAV_ITEMS.find((item) => item.id === activeView)?.label || "Queue";
 
   const vendorMap = useMemo(() => new Map((snapshot.vendorApprovals ?? []).map((row) => [row.id, row])), [snapshot.vendorApprovals]);
   const riderMap = useMemo(() => new Map((snapshot.riderVerifications ?? []).map((row) => [row.id, row])), [snapshot.riderVerifications]);
@@ -253,6 +255,11 @@ export default function AdminDashboard({
     setPayoutReference(data?.payout_reference || "");
   }
 
+  function jumpToDetail(view, type, data) {
+    setActiveView(view);
+    openDetail(type, data);
+  }
+
   function renderRows(rows, columns, renderValue, renderAction) {
     const gridTemplateColumns = `repeat(${columns.length}, minmax(0, 1fr)) 92px`;
 
@@ -282,7 +289,7 @@ export default function AdminDashboard({
       <div className="admin-content-stack">
         <div className="admin-summary-grid">
           <SummaryCard label="Active orders" value={String(activeOrders.length)} hint="Open operational flow" />
-          <SummaryCard label="Delayed orders" value={String(problematicOrders.length)} hint="Needs review" />
+          <SummaryCard label="Delayed orders" value={String(delayedOrders.length)} hint="Past threshold" />
           <SummaryCard label="Pending payouts" value={String((snapshot.payoutRequests ?? []).filter((row) => ["requested", "approved"].includes(row.status)).length)} hint="Finance queue" />
           <SummaryCard label="Open issues" value={String(problematicOrders.length)} hint="Flagged or delayed" />
           <SummaryCard label="Vendor approvals" value={String(vendorReviews.length)} hint="Awaiting decision" />
@@ -291,16 +298,19 @@ export default function AdminDashboard({
           <SummaryCard label="Vendor earnings on hold" value={`GHS ${formatAmount(vendorOnHold)}`} hint="Not withdrawable yet" />
         </div>
         <div className="admin-board-grid">
-          <div className="card">
+          <div className="card admin-primary-board">
             <div className="section-title-row">
               <div>
                 <p className="eyebrow-label">Needs attention now</p>
                 <h2>Operations queue</h2>
               </div>
+              <button type="button" className="secondary compact-button" onClick={() => setActiveView("orders")}>
+                Open orders
+              </button>
             </div>
             <div className="list">
               {problematicOrders.slice(0, 6).map((order) => (
-                <button type="button" className="admin-row" key={order.id} onClick={() => openDetail("order", order)}>
+                <button type="button" className="admin-row" key={order.id} onClick={() => jumpToDetail("orders", "order", order)}>
                   <div>
                     <strong>{orderDisplayCode(order)}</strong>
                     <p className="muted">{order.reasons.join(" | ")}</p>
@@ -317,10 +327,13 @@ export default function AdminDashboard({
                 <p className="eyebrow-label">Payout desk</p>
                 <h2>Recent payout requests</h2>
               </div>
+              <button type="button" className="secondary compact-button" onClick={() => setActiveView("payouts")}>
+                Open payouts
+              </button>
             </div>
             <div className="list">
               {filteredPayouts.slice(0, 6).map((row) => (
-                <button type="button" className="admin-row" key={row.id} onClick={() => openDetail("payout", row)}>
+                <button type="button" className="admin-row" key={row.id} onClick={() => jumpToDetail("payouts", "payout", row)}>
                   <div>
                     <strong>{shortId(row.id)}</strong>
                     <p className="muted">{row.beneficiary_role} | GHS {formatAmount(row.total_amount_mc)}</p>
@@ -337,10 +350,13 @@ export default function AdminDashboard({
                 <p className="eyebrow-label">Approvals</p>
                 <h2>Pending reviews</h2>
               </div>
+              <button type="button" className="secondary compact-button" onClick={() => setActiveView("approvals")}>
+                Open approvals
+              </button>
             </div>
             <div className="list">
               {vendorReviews.slice(0, 4).map((row) => (
-                <button type="button" className="admin-row" key={row.id} onClick={() => openDetail("vendor", row)}>
+                <button type="button" className="admin-row" key={row.id} onClick={() => jumpToDetail("approvals", "vendor", row)}>
                   <div>
                     <strong>{row.business_name || row.full_name || "Vendor"}</strong>
                     <p className="muted">Vendor | {row.campus || "Campus not set"}</p>
@@ -349,7 +365,7 @@ export default function AdminDashboard({
                 </button>
               ))}
               {riderReviews.slice(0, 4).map((row) => (
-                <button type="button" className="admin-row" key={row.id} onClick={() => openDetail("rider", row)}>
+                <button type="button" className="admin-row" key={row.id} onClick={() => jumpToDetail("approvals", "rider", row)}>
                   <div>
                     <strong>{row.username || row.full_name || "Rider"}</strong>
                     <p className="muted">Rider | {row.campus || "Campus not set"}</p>
@@ -653,7 +669,7 @@ export default function AdminDashboard({
     );
   }
 
-  let drawerContent = <p className="muted">Select a row to inspect details and take action.</p>;
+  let drawerContent = null;
 
   if (selectedDetail?.type === "order") {
     const order = selectedDetail.data;
@@ -819,7 +835,7 @@ export default function AdminDashboard({
   }
 
   return (
-    <section className="admin-shell">
+    <section className={`admin-shell ${selectedDetail ? "drawer-open" : ""}`}>
       <aside className="card admin-sidebar">
         <div>
           <p className="eyebrow">ChopBox admin</p>
@@ -847,9 +863,15 @@ export default function AdminDashboard({
         {content}
       </div>
 
-      <aside className="card admin-drawer">
-        {drawerContent}
-      </aside>
+      {selectedDetail ? (
+        <aside className="card admin-drawer">
+          <button type="button" className="secondary compact-button admin-back-button" onClick={() => setSelectedDetail(null)}>
+            <ArrowLeft size={15} strokeWidth={1.9} />
+            Back to {activeViewLabel}
+          </button>
+          {drawerContent}
+        </aside>
+      ) : null}
     </section>
   );
 }
