@@ -1,4 +1,5 @@
 type RequestPayoutPayload = {
+  p_requested_amount_ghs: number;
   p_requested_note: string | null;
 };
 
@@ -24,10 +25,19 @@ function optionalString(value: unknown): string | null {
   return value;
 }
 
+function requirePositiveAmount(value: unknown, fieldName: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+    throw new Error(`${fieldName} must be greater than 0`);
+  }
+
+  return Number(value.toFixed(2));
+}
+
 export function parseRequestPayoutPayload(body: unknown): RequestPayoutPayload {
   const payload = body as Record<string, unknown>;
 
   return {
+    p_requested_amount_ghs: requirePositiveAmount(payload.requested_amount_ghs, "requested_amount_ghs"),
     p_requested_note: optionalString(payload.requested_note),
   };
 }
