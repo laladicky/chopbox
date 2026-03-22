@@ -96,6 +96,45 @@ function canMarkEarningsAvailable(snapshot, order) {
     || snapshot.riderEarnings.some((row) => row.order_id === order.id && row.settlement_status === "pending");
 }
 
+function isDelayedOrder(order) {
+  const threshold = STUCK_THRESHOLDS_MINUTES[order.status];
+  const age = minutesSince(orderStatusTimestamp(order));
+  return threshold != null && age != null && age > threshold;
+}
+
+function isReadyWithoutRider(order) {
+  return order.status === "ready_for_pickup" && !order.rider_profile_id;
+}
+
+function orderPriority(order) {
+  if (order.needs_admin_attention) return "flagged";
+  if (isReadyWithoutRider(order)) return "pickup";
+  if (isDelayedOrder(order)) return "delayed";
+  return "normal";
+}
+
+function orderIssueLabel(order) {
+  if (order.needs_admin_attention) return "Flagged";
+  if (isReadyWithoutRider(order)) return "Needs rider";
+  if (isDelayedOrder(order)) return "Delayed";
+  if (order.status === "delivery_failed") return "Failed";
+  return "Clear";
+}
+
+function issueTone(order) {
+  if (order.needs_admin_attention || order.status === "delivery_failed") return "danger";
+  if (isReadyWithoutRider(order) || isDelayedOrder(order)) return "accent";
+  return "neutral";
+}
+
+function orderPriorityRank(order) {
+  const priority = orderPriority(order);
+  if (priority === "flagged") return 3;
+  if (priority === "pickup") return 2;
+  if (priority === "delayed") return 1;
+  return 0;
+}
+
 function SummaryCard({ label, value, hint }) {
   return (
     <div className="nested summary-tile">
@@ -103,6 +142,19 @@ function SummaryCard({ label, value, hint }) {
       <strong>{value}</strong>
       <span className="muted">{hint}</span>
     </div>
+  );
+}
+
+function DrawerSection({ title, children }) {
+  return (
+    <section className="admin-drawer-section">
+      <div className="drawer-section-title">
+        <span className="eyebrow-label">{title}</span>
+      </div>
+      <div className="detail-list compact">
+        {children}
+      </div>
+    </section>
   );
 }
 
@@ -149,6 +201,10 @@ export default function AdminDashboard({
     .map((order) => ({ ...order, reasons: problemReasons(order) }))
     .filter((order) => order.reasons.length > 0);
   const activeOrders = (snapshot.latestOrders ?? []).filter((order) => !["delivered", "cancelled", "rejected"].includes(order.status));
+  const delayedOrders = (snapshot.latestOrders ?? []).filter((order) => isDelayedOrder(order));
+  const flaggedOrders = (snapshot.latestOrders ?? []).filter((order) => order.needs_admin_attention);
+  const readyForPickupOrders = (snapshot.latestOrders ?? []).filter((order) => order.status === "ready_for_pickup");
+  const readyWithoutRiderOrders = readyForPickupOrders.filter((order) => !order.rider_profile_id);
 
   const vendorAvailable = (snapshot.vendorEarnings ?? [])
     .filter((row) => row.settlement_status === "available")
@@ -169,19 +225,25 @@ export default function AdminDashboard({
     return isToday ? sum + Number(order.platform_fee_amount ?? 0) : sum;
   }, 0);
 
-  const filteredOrders = (snapshot.latestOrders ?? []).filter((order) => {
-    const matchesStatus = orderStatusFilter === "all" || order.status === orderStatusFilter;
-    const haystack = [
-      order.order_code,
-      order.student_username,
-      order.rider_username,
-      vendorMap.get(order.vendor_profile_id)?.business_name,
-      vendorMap.get(order.vendor_profile_id)?.full_name,
-      order.delivery_location,
-    ].join(" ").toLowerCase();
-    const matchesSearch = orderSearch.trim() === "" || haystack.includes(orderSearch.trim().toLowerCase());
-    return matchesStatus && matchesSearch;
-  });
+  const filteredOrders = [...(snapshot.latestOrders ?? [])]
+    .filter((order) => {
+      const matchesStatus = orderStatusFilter === "all" || order.status === orderStatusFilter;
+      const haystack = [
+        order.order_code,
+        order.student_username,
+        order.rider_username,
+        vendorMap.get(order.vendor_profile_id)?.business_name,
+        vendorMap.get(order.vendor_profile_id)?.full_name,
+        order.delivery_location,
+      ].join(" ").toLowerCase();
+      const matchesSearch = orderSearch.trim() === "" || haystack.includes(orderSearch.trim().toLowerCase());
+      return matchesStatus && matchesSearch;
+    })
+    .sort((left, right) => {
+      const priorityDiff = orderPriorityRank(right) - orderPriorityRank(left);
+      if (priorityDiff !== 0) return priorityDiff;
+      return new Date(right.placed_at ?? 0).getTime() - new Date(left.placed_at ?? 0).getTime();
+    });
 
   const filteredPayouts = (snapshot.payoutRequests ?? []).filter((row) => row.status === payoutTab);
 
@@ -241,7 +303,7 @@ export default function AdminDashboard({
                 <button type="button" className="admin-row" key={order.id} onClick={() => openDetail("order", order)}>
                   <div>
                     <strong>{orderDisplayCode(order)}</strong>
-                    <p className="muted">{order.reasons.join(" • ")}</p>
+                    <p className="muted">{order.reasons.join(" | ")}</p>
                   </div>
                   <span className={`status-pill ${statusTone(order.status)}`}>{order.status}</span>
                 </button>
@@ -261,7 +323,7 @@ export default function AdminDashboard({
                 <button type="button" className="admin-row" key={row.id} onClick={() => openDetail("payout", row)}>
                   <div>
                     <strong>{shortId(row.id)}</strong>
-                    <p className="muted">{row.beneficiary_role} • GHS {formatAmount(row.total_amount_mc)}</p>
+                    <p className="muted">{row.beneficiary_role} | GHS {formatAmount(row.total_amount_mc)}</p>
                   </div>
                   <span className={`status-pill ${statusTone(row.status)}`}>{row.status}</span>
                 </button>
@@ -281,7 +343,7 @@ export default function AdminDashboard({
                 <button type="button" className="admin-row" key={row.id} onClick={() => openDetail("vendor", row)}>
                   <div>
                     <strong>{row.business_name || row.full_name || "Vendor"}</strong>
-                    <p className="muted">Vendor • {row.campus || "Campus not set"}</p>
+                    <p className="muted">Vendor | {row.campus || "Campus not set"}</p>
                   </div>
                   <span className="status-pill accent">Pending</span>
                 </button>
@@ -290,7 +352,7 @@ export default function AdminDashboard({
                 <button type="button" className="admin-row" key={row.id} onClick={() => openDetail("rider", row)}>
                   <div>
                     <strong>{row.username || row.full_name || "Rider"}</strong>
-                    <p className="muted">Rider • {row.campus || "Campus not set"}</p>
+                    <p className="muted">Rider | {row.campus || "Campus not set"}</p>
                   </div>
                   <span className="status-pill accent">Pending</span>
                 </button>
@@ -310,7 +372,7 @@ export default function AdminDashboard({
                 <div className="admin-row" key={row.id}>
                   <div>
                     <strong>{shortId(row.id)}</strong>
-                    <p className="muted">{row.status} • GHS {formatAmount(row.credits_issued_mc)}</p>
+                    <p className="muted">{row.status} | GHS {formatAmount(row.credits_issued_mc)}</p>
                   </div>
                   <div className="actions">
                     {row.status === "pending" ? (
@@ -329,33 +391,93 @@ export default function AdminDashboard({
       </div>
     );
   } else if (activeView === "orders") {
+    const orderTableColumns = "140px minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 0.95fr) 118px 118px 120px 52px";
     content = (
       <div className="admin-content-stack">
-        <div className="admin-toolbar">
-          <input value={orderSearch} onChange={(event) => setOrderSearch(event.target.value)} placeholder="Search order code, username, vendor" />
-          <select value={orderStatusFilter} onChange={(event) => setOrderStatusFilter(event.target.value)}>
-            <option value="all">All statuses</option>
-            {[...new Set((snapshot.latestOrders ?? []).map((row) => row.status))].map((status) => (
-              <option key={status} value={status}>{status}</option>
+        <div className="card admin-page-panel">
+          <div className="admin-page-header">
+            <div>
+              <p className="eyebrow-label">Operations desk</p>
+              <h2>Orders</h2>
+              <p className="muted">Prioritize live exceptions, open the drawer fast, and keep the queue moving.</p>
+            </div>
+            <span className="status-pill neutral">{filteredOrders.length} shown</span>
+          </div>
+          <div className="operational-strip admin-orders-strip">
+            <SummaryCard label="Active" value={String(activeOrders.length)} hint="Open orders" />
+            <SummaryCard label="Delayed" value={String(delayedOrders.length)} hint="Past threshold" />
+            <SummaryCard label="Flagged" value={String(flaggedOrders.length)} hint="Needs review" />
+            <SummaryCard
+              label="Ready for pickup"
+              value={String(readyForPickupOrders.length)}
+              hint={readyWithoutRiderOrders.length > 0 ? `${readyWithoutRiderOrders.length} awaiting rider` : "Handoff queue"}
+            />
+          </div>
+          <div className="admin-toolbar">
+            <input value={orderSearch} onChange={(event) => setOrderSearch(event.target.value)} placeholder="Search order code, username, vendor" />
+            <select value={orderStatusFilter} onChange={(event) => setOrderStatusFilter(event.target.value)}>
+              <option value="all">All statuses</option>
+              {[...new Set((snapshot.latestOrders ?? []).map((row) => row.status))].map((status) => (
+                <option key={status} value={status}>{status}</option>
+              ))}
+            </select>
+          </div>
+          <div className="admin-list-table">
+            <div className="admin-table-head admin-orders-head" style={{ gridTemplateColumns: orderTableColumns }}>
+              <span>Order</span>
+              <span>Student</span>
+              <span>Vendor</span>
+              <span>Rider</span>
+              <span>Status</span>
+              <span>Amount</span>
+              <span>Priority</span>
+              <span />
+            </div>
+            {filteredOrders.map((order) => (
+              <div
+                key={order.id}
+                className={`admin-table-row admin-order-row priority-${orderPriority(order)}`}
+                style={{ gridTemplateColumns: orderTableColumns }}
+                role="button"
+                tabIndex={0}
+                onClick={() => openDetail("order", order)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    openDetail("order", order);
+                  }
+                }}
+              >
+                <span className="admin-code-cell" title={orderDisplayCode(order)}>{orderDisplayCode(order)}</span>
+                <span className="admin-identity-cell" title={order.student_username || shortId(order.student_profile_id)}>
+                  {order.student_username || shortId(order.student_profile_id)}
+                </span>
+                <span className="admin-identity-cell" title={profileLabel(vendorMap.get(order.vendor_profile_id))}>
+                  {profileLabel(vendorMap.get(order.vendor_profile_id))}
+                </span>
+                <span className="admin-identity-cell" title={order.rider_username || profileLabel(riderMap.get(order.rider_profile_id))}>
+                  {order.rider_username || profileLabel(riderMap.get(order.rider_profile_id))}
+                </span>
+                <span className="admin-status-cell">
+                  <span className={`status-pill ${statusTone(order.status)}`}>{order.status}</span>
+                </span>
+                <span className="admin-amount-cell">GHS {formatAmount(order.total_amount_mc)}</span>
+                <span className={`status-pill ${issueTone(order)}`}>{orderIssueLabel(order)}</span>
+                <button
+                  type="button"
+                  className="secondary compact-button admin-row-action"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    openDetail("order", order);
+                  }}
+                >
+                  Open
+                </button>
+              </div>
             ))}
-          </select>
+            {filteredOrders.length === 0 ? <p className="muted">No records in this view.</p> : null}
+          </div>
         </div>
-        {renderRows(
-          filteredOrders,
-          ["Order", "Student", "Vendor", "Rider", "Status", "Amount", "Issue"],
-          (order) => (
-            <>
-              <span>{orderDisplayCode(order)}</span>
-              <span>{order.student_username || shortId(order.student_profile_id)}</span>
-              <span>{profileLabel(vendorMap.get(order.vendor_profile_id))}</span>
-              <span>{order.rider_username || profileLabel(riderMap.get(order.rider_profile_id))}</span>
-              <span><span className={`status-pill ${statusTone(order.status)}`}>{order.status}</span></span>
-              <span>GHS {formatAmount(order.total_amount_mc)}</span>
-              <span>{problemReasons(order).length > 0 ? "Yes" : "No"}</span>
-            </>
-          ),
-          (order) => openDetail("order", order),
-        )}
       </div>
     );
   } else if (activeView === "vendors") {
@@ -522,7 +644,7 @@ export default function AdminDashboard({
               <span>{row.action || row.event_type}</span>
               <span>{row.target_table || "order_events"}</span>
               <span>{row.target_id ? shortId(row.target_id) : shortId(row.order_id)}</span>
-              <span>{row.actor_profile_id ? shortId(row.actor_profile_id) : `${row.from_status ?? "start"} → ${row.to_status ?? "n/a"}`}</span>
+              <span>{row.actor_profile_id ? shortId(row.actor_profile_id) : `${row.from_status ?? "start"} -> ${row.to_status ?? "n/a"}`}</span>
             </>
           ),
           (row) => openDetail(activityTab === "audit" ? "activity" : "event", row),
@@ -537,26 +659,39 @@ export default function AdminDashboard({
     const order = selectedDetail.data;
     const vendor = vendorMap.get(order.vendor_profile_id);
     const rider = riderMap.get(order.rider_profile_id);
+    const orderIssues = problemReasons(order);
     drawerContent = (
       <>
         <div className="drawer-header">
           <div>
-            <p className="eyebrow-label">Order</p>
+            <p className="eyebrow-label">Order console</p>
             <h3>{orderDisplayCode(order)}</h3>
+            <p className="muted">{orderIssues.length > 0 ? orderIssues.join(" | ") : "No active exceptions."}</p>
           </div>
           <span className={`status-pill ${statusTone(order.status)}`}>{order.status}</span>
         </div>
-        <div className="detail-list compact">
-          <DrawerRow label="Student" value={order.student_username || shortId(order.student_profile_id)} />
-          <DrawerRow label="Vendor" value={profileLabel(vendor)} />
-          <DrawerRow label="Rider" value={order.rider_username || profileLabel(rider)} />
-          <DrawerRow label="Amount" value={`GHS ${formatAmount(order.total_amount_mc)}`} />
-          <DrawerRow label="Platform fee" value={`GHS ${formatAmount(order.platform_fee_amount)}`} />
-          <DrawerRow label="Vendor net" value={`GHS ${formatAmount(order.vendor_net_amount)}`} />
-          <DrawerRow label="Rider earning" value={`GHS ${formatAmount(order.rider_earning_amount)}`} />
-          <DrawerRow label="Delivery" value={order.delivery_location || "Not set"} />
+        <div className="admin-drawer-content">
+          <DrawerSection title="Order / parties">
+            <DrawerRow label="Student" value={order.student_username || shortId(order.student_profile_id)} />
+            <DrawerRow label="Vendor" value={profileLabel(vendor)} />
+            <DrawerRow label="Rider" value={order.rider_username || profileLabel(rider)} />
+            <DrawerRow label="Issue state" value={orderIssueLabel(order)} />
+          </DrawerSection>
+          <DrawerSection title="Fulfillment">
+            <DrawerRow label="Delivery" value={order.delivery_location || "Not set"} />
+            <DrawerRow label="Placed" value={formatWhen(order.placed_at)} />
+            <DrawerRow label="Ready" value={formatWhen(order.ready_at)} />
+            <DrawerRow label="Picked up" value={formatWhen(order.picked_up_at)} />
+            <DrawerRow label="Delivered" value={formatWhen(order.delivered_at)} />
+          </DrawerSection>
+          <DrawerSection title="Settlement">
+            <DrawerRow label="Amount" value={`GHS ${formatAmount(order.total_amount_mc)}`} />
+            <DrawerRow label="Platform fee" value={`GHS ${formatAmount(order.platform_fee_amount)}`} />
+            <DrawerRow label="Vendor net" value={`GHS ${formatAmount(order.vendor_net_amount)}`} />
+            <DrawerRow label="Rider earning" value={`GHS ${formatAmount(order.rider_earning_amount)}`} />
+          </DrawerSection>
         </div>
-        <div className="actions">
+        <div className="actions admin-drawer-actions">
           <button type="button" onClick={() => onFlagOrderAttention(order.id, !order.needs_admin_attention)} disabled={actionPending}>
             {order.needs_admin_attention ? "Clear attention" : "Flag attention"}
           </button>
@@ -677,7 +812,7 @@ export default function AdminDashboard({
           <DrawerRow label="Actor" value={row.actor_profile_id ? shortId(row.actor_profile_id) : "n/a"} />
           <DrawerRow label="Entity" value={row.target_table || "order_events"} />
           <DrawerRow label="Target" value={row.target_id ? shortId(row.target_id) : shortId(row.order_id)} />
-          <DrawerRow label="Summary" value={row.actor_profile_id ? (row.action || row.event_type) : `${row.from_status ?? "start"} → ${row.to_status ?? "n/a"}`} />
+          <DrawerRow label="Summary" value={row.actor_profile_id ? (row.action || row.event_type) : `${row.from_status ?? "start"} -> ${row.to_status ?? "n/a"}`} />
         </div>
       </>
     );
