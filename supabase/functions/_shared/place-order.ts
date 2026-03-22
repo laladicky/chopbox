@@ -11,6 +11,26 @@ type PlaceOrderPayload = {
   p_metadata: Record<string, unknown>;
 };
 
+function assertForbiddenSettlementFieldsAbsent(payload: Record<string, unknown>) {
+  const forbiddenFields = [
+    "gross_order_amount",
+    "platform_fee_amount",
+    "vendor_net_amount",
+    "platform_fee_rate",
+    "rider_earning_amount",
+    "rider_earning_currency",
+    "rider_earning_status",
+    "rider_earned_at",
+    "settlement_locked",
+  ];
+
+  for (const fieldName of forbiddenFields) {
+    if (payload[fieldName] !== undefined) {
+      throw new Error(`${fieldName} is backend-controlled`);
+    }
+  }
+}
+
 function requireUuid(value: unknown, fieldName: string): string {
   if (typeof value !== "string" || value.trim() === "") {
     throw new Error(`${fieldName} is required`);
@@ -92,6 +112,7 @@ function requireItems(value: unknown) {
 
 export function parsePlaceOrderPayload(body: unknown): PlaceOrderPayload {
   const payload = body as Record<string, unknown>;
+  assertForbiddenSettlementFieldsAbsent(payload);
 
   return {
     p_vendor_profile_id: requireUuid(payload.vendor_profile_id, "vendor_profile_id"),
