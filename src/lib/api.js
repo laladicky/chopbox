@@ -18,7 +18,8 @@ function normalizePhone(value) {
 }
 
 function normalizeUsername(value) {
-  return String(value ?? "").trim().toLowerCase();
+  const normalized = String(value ?? "").trim().toLowerCase();
+  return normalized || null;
 }
 
 async function toErrorMessage(name, error, payload) {

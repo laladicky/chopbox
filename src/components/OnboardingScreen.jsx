@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { Bike, GraduationCap, Store } from "lucide-react";
 
+const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
+const USERNAME_ERROR_MESSAGE = "Username can only use letters, numbers, and underscores, with 3 to 20 characters.";
+
 function roleCopy(role) {
   if (role === "vendor") {
     return {
@@ -56,8 +59,7 @@ export default function OnboardingScreen({ profile, pending, error, onComplete }
   function usernameValidationMessage(value) {
     const normalized = String(value ?? "").trim().toLowerCase();
     if (!normalized) return "Username is required.";
-    if (!/^[a-z0-9_]+$/.test(normalized)) return "Username can only use letters, numbers, and underscores.";
-    if (normalized.length < 3 || normalized.length > 20) return "Username must be 3 to 20 characters.";
+    if (!USERNAME_PATTERN.test(normalized)) return USERNAME_ERROR_MESSAGE;
     return "";
   }
 

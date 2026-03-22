@@ -1122,6 +1122,7 @@ export default function App() {
       const payload = profile?.role === "vendor"
         ? {
           full_name: values.business_name.trim(),
+          username: values.username,
           business_name: values.business_name.trim(),
           business_description: values.business_description.trim() || null,
           phone: values.phone.trim(),
@@ -1130,6 +1131,7 @@ export default function App() {
         }
         : {
           full_name: values.full_name.trim(),
+          username: values.username,
           business_name: null,
           business_description: null,
           phone: values.phone.trim(),
