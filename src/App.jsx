@@ -128,6 +128,22 @@ function blockedActionMessage(message, fallback) {
     return "Only online riders can receive or claim jobs.";
   }
 
+  if (text.includes("2 active orders")) {
+    return "Batch limit reached. Complete one active delivery before adding another.";
+  }
+
+  if (text.includes("same vendor")) {
+    return "Only orders from the same vendor can be added to this pickup run.";
+  }
+
+  if (text.includes("10 minutes")) {
+    return "Only orders readied within 10 minutes can be added to the same pickup run.";
+  }
+
+  if (text.includes("current delivery leg")) {
+    return "Finish the current delivery leg before adding another order.";
+  }
+
   return message || fallback;
 }
 

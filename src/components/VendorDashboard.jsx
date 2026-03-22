@@ -85,6 +85,16 @@ function riderLabel(order) {
   return order.rider_username || (order.rider_profile_id ? `Rider ${shortOrderId(order.rider_profile_id)}` : "Pending assignment");
 }
 
+function vendorBatchRunSize(order, orders) {
+  if (!order.rider_profile_id) return 1;
+
+  return (orders ?? []).filter((candidate) => (
+    candidate.rider_profile_id === order.rider_profile_id
+      && candidate.vendor_profile_id === order.vendor_profile_id
+      && ["rider_assigned", "picked_up", "in_transit"].includes(candidate.status)
+  )).length;
+}
+
 function getInitialDrafts(menuItems) {
   return menuItems.reduce((drafts, item) => {
     drafts[item.id] = {
@@ -462,15 +472,18 @@ export default function VendorDashboard({
                           {order.delivery_location ? (
                             <div className="detail-row">
                               <span>Delivery</span>
-                              <strong>{order.delivery_location}</strong>
-                            </div>
-                          ) : null}
-                        </div>
-                        {order.order_items?.length ? (
-                          <div className="compact-list">
-                            {order.order_items.map((item) => (
-                              <div className="compact-row" key={item.id}>
-                                <span>{item.item_name} x {item.quantity}</span>
+                            <strong>{order.delivery_location}</strong>
+                          </div>
+                        ) : null}
+                      </div>
+                      {vendorBatchRunSize(order, activeOrders) > 1 ? (
+                        <p className="muted">Batched pickup run with {vendorBatchRunSize(order, activeOrders)} orders for {riderLabel(order)}.</p>
+                      ) : null}
+                      {order.order_items?.length ? (
+                        <div className="compact-list">
+                          {order.order_items.map((item) => (
+                            <div className="compact-row" key={item.id}>
+                              <span>{item.item_name} x {item.quantity}</span>
                                 <strong>GHS {formatAmount(item.line_total_mc)}</strong>
                               </div>
                             ))}
@@ -511,17 +524,20 @@ export default function VendorDashboard({
                             <span>Rider</span>
                             <strong>{riderLabel(order)}</strong>
                           </div>
-                          {order.delivery_location ? (
-                            <div className="detail-row">
-                              <span>Delivery</span>
-                              <strong>{order.delivery_location}</strong>
-                            </div>
-                          ) : null}
-                        </div>
+                        {order.delivery_location ? (
+                          <div className="detail-row">
+                            <span>Delivery</span>
+                            <strong>{order.delivery_location}</strong>
+                          </div>
+                        ) : null}
                       </div>
-                    ))}
-                  </div>
-                )}
+                      {vendorBatchRunSize(order, activeOrders) > 1 ? (
+                        <p className="muted">Batched delivery run with {vendorBatchRunSize(order, activeOrders)} orders for {riderLabel(order)}.</p>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
                 </div>
               ) : null}
 

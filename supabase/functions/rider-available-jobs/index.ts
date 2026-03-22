@@ -3,6 +3,19 @@ import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createServiceRoleClient } from "../_shared/service-role.ts";
 import { requireAvailableRider } from "../_shared/approval.ts";
 
+const BATCH_LIMIT = 2;
+const BATCH_WINDOW_MS = 10 * 60 * 1000;
+const ACTIVE_BATCH_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
+const BATCH_COMPATIBLE_ACTIVE_STATUSES = new Set(["rider_assigned", "picked_up"]);
+
+function batchReferenceTime(order: { ready_at?: string | null; placed_at?: string | null }) {
+  const raw = order.ready_at ?? order.placed_at;
+  if (!raw) return null;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed;
+}
+
 Deno.serve(async (request) => {
   const earlyResponse = requirePost(request);
   if (earlyResponse) return earlyResponse;
@@ -27,6 +40,50 @@ Deno.serve(async (request) => {
     }
 
     await requireAvailableRider(user.id);
+
+    const { data: activeOrders, error: activeOrdersError } = await supabase
+      .from("orders")
+      .select("id, order_code, vendor_profile_id, status, ready_at, placed_at")
+      .eq("rider_profile_id", user.id)
+      .in("status", [...ACTIVE_BATCH_STATUSES])
+      .order("placed_at", { ascending: false });
+
+    if (activeOrdersError) {
+      throw new Error(activeOrdersError.message);
+    }
+
+    const riderActiveOrders = activeOrders ?? [];
+
+    if (riderActiveOrders.length >= BATCH_LIMIT) {
+      return jsonResponse({ data: [] });
+    }
+
+    let batchMode = "new_run";
+    let anchorVendorId: string | null = null;
+    let anchorOrderCode: string | null = null;
+    let anchorTime: Date | null = null;
+
+    if (riderActiveOrders.length === 1) {
+      const activeOrder = riderActiveOrders[0];
+
+      if (!BATCH_COMPATIBLE_ACTIVE_STATUSES.has(activeOrder.status)) {
+        return jsonResponse({ data: [] });
+      }
+
+      anchorVendorId = activeOrder.vendor_profile_id;
+      anchorOrderCode = activeOrder.order_code ?? null;
+      anchorTime = batchReferenceTime(activeOrder);
+
+      if (!anchorVendorId || !anchorTime) {
+        return jsonResponse({ data: [] });
+      }
+
+      batchMode = "add_to_run";
+    }
+
+    if (riderActiveOrders.length > 1) {
+      return jsonResponse({ data: [] });
+    }
 
     const { data, error } = await supabase
       .from("orders")
@@ -65,7 +122,25 @@ Deno.serve(async (request) => {
       throw new Error(error.message);
     }
 
-    return jsonResponse({ data: data ?? [] });
+    const visibleJobs = (data ?? [])
+      .filter((order) => {
+        if (batchMode !== "add_to_run") return true;
+        if (order.vendor_profile_id !== anchorVendorId) return false;
+
+        const candidateTime = batchReferenceTime(order);
+        if (!candidateTime || !anchorTime) return false;
+
+        return Math.abs(candidateTime.getTime() - anchorTime.getTime()) <= BATCH_WINDOW_MS;
+      })
+      .map((order) => ({
+        ...order,
+        batch_mode: batchMode,
+        batch_window_minutes: 10,
+        batch_limit: BATCH_LIMIT,
+        batched_with_order_code: batchMode === "add_to_run" ? anchorOrderCode : null,
+      }));
+
+    return jsonResponse({ data: visibleJobs });
   } catch (error) {
     return jsonResponse({ error: error instanceof Error ? error.message : "Unexpected error" }, 400);
   }

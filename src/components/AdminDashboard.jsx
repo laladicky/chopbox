@@ -136,6 +136,16 @@ function orderPriorityRank(order) {
   return 0;
 }
 
+function activeBatchRunSize(order, orders) {
+  if (!order?.rider_profile_id) return 1;
+
+  return (orders ?? []).filter((candidate) => (
+    candidate.rider_profile_id === order.rider_profile_id
+      && candidate.vendor_profile_id === order.vendor_profile_id
+      && ["rider_assigned", "picked_up", "in_transit"].includes(candidate.status)
+  )).length;
+}
+
 function SummaryCard({ label, value, hint }) {
   return (
     <div className="nested summary-tile">
@@ -676,6 +686,7 @@ export default function AdminDashboard({
     const vendor = vendorMap.get(order.vendor_profile_id);
     const rider = riderMap.get(order.rider_profile_id);
     const orderIssues = problemReasons(order);
+    const batchRunSize = activeBatchRunSize(order, snapshot.latestOrders);
     drawerContent = (
       <>
         <div className="drawer-header">
@@ -695,6 +706,7 @@ export default function AdminDashboard({
           </DrawerSection>
           <DrawerSection title="Fulfillment">
             <DrawerRow label="Delivery" value={order.delivery_location || "Not set"} />
+            {batchRunSize > 1 ? <DrawerRow label="Pickup run" value={`${batchRunSize} orders with same rider`} /> : null}
             <DrawerRow label="Placed" value={formatWhen(order.placed_at)} />
             <DrawerRow label="Ready" value={formatWhen(order.ready_at)} />
             <DrawerRow label="Picked up" value={formatWhen(order.picked_up_at)} />

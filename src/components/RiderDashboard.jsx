@@ -3,6 +3,7 @@ import { ArrowLeft, Bike, CheckCircle2, Clock3, HandCoins, Truck, WalletMinimal 
 
 const ACTIVE_DELIVERY_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
 const COMPLETED_DELIVERY_STATUSES = new Set(["delivered", "delivery_failed", "cancelled", "rejected"]);
+const BATCH_ELIGIBLE_ACTIVE_STATUSES = new Set(["rider_assigned", "picked_up"]);
 
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
@@ -102,6 +103,16 @@ function findOrderEarning(earnings, orderId) {
   return earnings.find((row) => row.order_id === orderId) ?? null;
 }
 
+function batchRunSize(order, orders) {
+  if (!order.rider_profile_id) return 1;
+
+  return (orders ?? []).filter((candidate) => (
+    candidate.rider_profile_id === order.rider_profile_id
+      && candidate.vendor_profile_id === order.vendor_profile_id
+      && ACTIVE_DELIVERY_STATUSES.has(candidate.status)
+  )).length;
+}
+
 function summaryCards({ earningsSummary, deliveriesCompleted, activeCount, incomingCount }) {
   return [
     {
@@ -138,6 +149,7 @@ function summaryCards({ earningsSummary, deliveriesCompleted, activeCount, incom
 function DeliveryCard({
   order,
   earning,
+  batchSize,
   pickupCode,
   pinValue,
   onPickupCodeChange,
@@ -189,6 +201,10 @@ function DeliveryCard({
         <p className="message info">
           {order.admin_attention_note || "This delivery has been flagged for admin attention."}
         </p>
+      ) : null}
+
+      {batchSize > 1 ? (
+        <p className="muted">Pickup run has {batchSize} orders from this vendor. Keep each package code separate.</p>
       ) : null}
 
       {order.status === "rider_assigned" ? (
@@ -294,6 +310,8 @@ export default function RiderDashboard({
     incomingCount: sortedIncomingOrders.length,
   });
   const activeTabTitle = activeTab === "active" ? "Active deliveries" : activeTab === "completed" ? "Completed deliveries" : "Incoming orders";
+  const activeBatchOrder = activeDeliveries.find((order) => BATCH_ELIGIBLE_ACTIVE_STATUSES.has(order.status)) ?? null;
+  const canAddToRun = Boolean(activeBatchOrder) && activeDeliveries.length < 2;
 
   return (
     <section className="grid-role">
@@ -401,8 +419,16 @@ export default function RiderDashboard({
             <p className="muted">Verification is still pending.</p>
           ) : !isOnline ? (
             <p className="muted">Go online to receive incoming orders.</p>
+          ) : activeDeliveries.length >= 2 ? (
+            <p className="muted">Batch cap reached. Finish one active delivery before claiming another order.</p>
+          ) : activeDeliveries.length > 0 && !canAddToRun ? (
+            <p className="muted">Finish the current delivery leg before adding another order.</p>
           ) : sortedIncomingOrders.length === 0 ? (
-            <p className="muted">No incoming orders right now.</p>
+            <p className="muted">
+              {canAddToRun
+                ? "No compatible same-vendor orders are ready within 10 minutes."
+                : "No incoming orders right now."}
+            </p>
           ) : (
             <div className="list cards rider-grid">
               {sortedIncomingOrders.map((order) => (
@@ -410,10 +436,14 @@ export default function RiderDashboard({
                   <div className="card-topline">
                     <div>
                       <div className="row-inline">
-                        <span className="status-pill accent">Incoming</span>
+                        <span className="status-pill accent">{order.batch_mode === "add_to_run" ? "Add to run" : "Incoming"}</span>
                         <strong>{displayOrderCode(order)}</strong>
                       </div>
-                      <p className="muted">Ready {formatTime(order.ready_at)}</p>
+                      <p className="muted">
+                        {order.batch_mode === "add_to_run" && order.batched_with_order_code
+                          ? `Same vendor as ${order.batched_with_order_code}. Ready ${formatTime(order.ready_at)}`
+                          : `Ready ${formatTime(order.ready_at)}`}
+                      </p>
                     </div>
                     <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
                   </div>
@@ -442,11 +472,14 @@ export default function RiderDashboard({
                   <button
                     type="button"
                     onClick={() => onClaimJob(order.id)}
-                    disabled={actionPending || activeDeliveries.length >= 5}
+                    disabled={actionPending || activeDeliveries.length >= 2}
                   >
-                    Claim order
+                    {order.batch_mode === "add_to_run" ? "Add to pickup run" : "Claim order"}
                   </button>
-                  {activeDeliveries.length >= 5 ? (
+                  {order.batch_mode === "add_to_run" ? (
+                    <p className="muted">Same vendor. Same pickup window. Keep package codes separate.</p>
+                  ) : null}
+                  {activeDeliveries.length >= 2 ? (
                     <p className="muted">Finish one active delivery before claiming another.</p>
                   ) : null}
                 </div>
@@ -470,6 +503,7 @@ export default function RiderDashboard({
                     key={order.id}
                     order={order}
                     earning={earning}
+                    batchSize={batchRunSize(order, orders)}
                     pickupCode={pickupCode}
                     pinValue={pinValue}
                     onPickupCodeChange={(value) => {
