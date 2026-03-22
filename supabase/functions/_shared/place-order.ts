@@ -6,6 +6,7 @@ type PlaceOrderPayload = {
   }>;
   p_delivery_fee_mc: number;
   p_scheduled_for: string | null;
+  p_delivery_location: string;
   p_note: string | null;
   p_metadata: Record<string, unknown>;
 };
@@ -32,6 +33,14 @@ function optionalString(value: unknown): string | null {
     throw new Error("note must be a string");
   }
   return value;
+}
+
+function requiredText(value: unknown, fieldName: string): string {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new Error(`${fieldName} is required`);
+  }
+
+  return value.trim();
 }
 
 function optionalDatetime(value: unknown): string | null {
@@ -89,6 +98,7 @@ export function parsePlaceOrderPayload(body: unknown): PlaceOrderPayload {
     p_items: requireItems(payload.items),
     p_delivery_fee_mc: requireNonNegativeAmount(payload.delivery_fee_mc ?? 0, "delivery_fee_mc"),
     p_scheduled_for: optionalDatetime(payload.scheduled_for),
+    p_delivery_location: requiredText(payload.delivery_location, "delivery_location"),
     p_note: optionalString(payload.note),
     p_metadata: optionalMetadata(payload.metadata),
   };

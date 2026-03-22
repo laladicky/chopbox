@@ -104,6 +104,14 @@ function shortOrderId(orderId) {
   return String(orderId).replace(/-/g, "").slice(0, 8).toUpperCase();
 }
 
+function vendorName(order) {
+  return order.vendor_profile?.business_name || order.vendor_profile?.full_name || `Vendor ${shortOrderId(order.vendor_profile_id)}`;
+}
+
+function pickupLocation(order) {
+  return order.vendor_profile?.campus || "Vendor pickup point";
+}
+
 function earningsTimelineHint(earningsSummary, earnings) {
   if (earningsSummary.pending > 0) {
     return "Pending - released after review.";
@@ -304,7 +312,26 @@ export default function RiderDashboard({
                   <AmountDisplay value={order.total_amount_mc} />
                 </div>
 
-                <p className="muted">Ready at: {formatTime(order.ready_at)}</p>
+                <div className="detail-list compact">
+                  <div className="detail-row">
+                    <span>Vendor</span>
+                    <strong>{vendorName(order)}</strong>
+                  </div>
+                  <div className="detail-row">
+                    <span>Pickup</span>
+                    <strong>{pickupLocation(order)}</strong>
+                  </div>
+                  {order.delivery_location ? (
+                    <div className="detail-row">
+                      <span>Dropoff</span>
+                      <strong>{order.delivery_location}</strong>
+                    </div>
+                  ) : null}
+                  <div className="detail-row">
+                    <span>Ready</span>
+                    <strong>{formatTime(order.ready_at)}</strong>
+                  </div>
+                </div>
 
                 {order.order_items?.length ? (
                   <div className="list">
@@ -357,6 +384,22 @@ export default function RiderDashboard({
 
                   <p className="muted">{nextRiderStep(order)}</p>
                   <p className="muted">{riderStatusHint(order)}</p>
+                  <div className="detail-list compact">
+                    <div className="detail-row">
+                      <span>Vendor</span>
+                      <strong>{vendorName(order)}</strong>
+                    </div>
+                    <div className="detail-row">
+                      <span>Pickup</span>
+                      <strong>{pickupLocation(order)}</strong>
+                    </div>
+                    {order.delivery_location ? (
+                      <div className="detail-row">
+                        <span>Dropoff</span>
+                        <strong>{order.delivery_location}</strong>
+                      </div>
+                    ) : null}
+                  </div>
                   {order.needs_admin_attention ? (
                     <p className="message info">
                       Order issue: {order.admin_attention_note || "This order has been flagged for admin attention."}

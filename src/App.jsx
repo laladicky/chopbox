@@ -175,6 +175,7 @@ export default function App() {
     vendor_profile_id: "",
     timing: "now",
     scheduled_for: "",
+    delivery_location: "",
   });
   const [vendorMenuForm, setVendorMenuForm] = useState({
     name: "",
@@ -264,6 +265,7 @@ export default function App() {
         vendor_profile_id: "",
         timing: "now",
         scheduled_for: "",
+        delivery_location: "",
       });
       setStudentCart({});
       setManualTopupForm({
@@ -794,6 +796,16 @@ export default function App() {
       return;
     }
 
+    const deliveryLocation = studentForm.delivery_location.trim();
+
+    if (!deliveryLocation) {
+      setStatus({
+        type: "error",
+        message: "Enter a delivery location before placing this order.",
+      });
+      return;
+    }
+
     const totalAmountMc = getStudentOrderTotal(studentMenuItems, studentCart, DEFAULT_DELIVERY_FEE_MC);
     const availableBalanceMc = Number(wallet?.available_balance_mc ?? 0);
     const scheduledForIso = studentForm.timing === "later"
@@ -842,6 +854,7 @@ export default function App() {
         items,
         delivery_fee_mc: DEFAULT_DELIVERY_FEE_MC,
         scheduled_for: scheduledForIso,
+        delivery_location: deliveryLocation,
       });
       await refreshRoleData();
       setStatus({
@@ -874,6 +887,7 @@ export default function App() {
         ...current,
         timing: "now",
         scheduled_for: "",
+        delivery_location: "",
       }));
     }
   }
@@ -1408,6 +1422,7 @@ export default function App() {
           scheduledLeadTimeMinutes={SCHEDULE_ORDER_LEAD_TIME_MINUTES}
           scheduleMode={studentForm.timing}
           scheduledFor={studentForm.scheduled_for}
+          deliveryLocation={studentForm.delivery_location}
           onScheduleModeChange={(mode) => {
             setStudentForm((current) => ({
               ...current,
@@ -1419,6 +1434,12 @@ export default function App() {
             setStudentForm((current) => ({
               ...current,
               scheduled_for: value,
+            }));
+          }}
+          onDeliveryLocationChange={(value) => {
+            setStudentForm((current) => ({
+              ...current,
+              delivery_location: value,
             }));
           }}
           onVendorChange={async (vendorId) => {

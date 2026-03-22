@@ -236,6 +236,12 @@ function StudentOrderCard({
           <span>Total</span>
           <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
         </div>
+        {order.delivery_location ? (
+          <div className="detail-row">
+            <span>Deliver to</span>
+            <strong>{order.delivery_location}</strong>
+          </div>
+        ) : null}
       </div>
 
       {hasActiveDeliveryPin ? (
@@ -287,8 +293,10 @@ export default function StudentDashboard({
   scheduledLeadTimeMinutes,
   scheduleMode,
   scheduledFor,
+  deliveryLocation,
   onScheduleModeChange,
   onScheduledForChange,
+  onDeliveryLocationChange,
   onVendorChange,
   onQuantityChange,
   onPlaceOrder,
@@ -470,8 +478,8 @@ export default function StudentDashboard({
                       {initials(vendor.full_name || vendor.id)}
                     </span>
                     <span className="vendor-card-copy">
-                      <strong>{vendor.full_name || `Vendor ${shortOrderId(vendor.id)}`}</strong>
-                      <span>Campus kitchen</span>
+                      <strong>{vendor.business_name || vendor.full_name || `Vendor ${shortOrderId(vendor.id)}`}</strong>
+                      <span>{vendor.campus || "Campus kitchen"}</span>
                     </span>
                   </button>
                 ))}
@@ -523,7 +531,7 @@ export default function StudentDashboard({
                   className={vendor.id === vendorProfileId ? "vendor-chip active" : "vendor-chip"}
                   onClick={() => onVendorChange(vendor.id)}
                 >
-                  {vendor.full_name || `Vendor ${shortOrderId(vendor.id)}`}
+                  {vendor.business_name || vendor.full_name || `Vendor ${shortOrderId(vendor.id)}`}
                 </button>
               ))}
             </div>
@@ -601,6 +609,17 @@ export default function StudentDashboard({
                 <strong>GHS {formatAmount(totalAmountMc)}</strong>
               </div>
             </div>
+
+            <label>
+              <span>Delivery location</span>
+              <input
+                type="text"
+                value={deliveryLocation}
+                onChange={(event) => onDeliveryLocationChange(event.target.value)}
+                placeholder="Hall 3, Room B12"
+                disabled={actionPending}
+              />
+            </label>
 
             <div className="filter-row timing-row">
               <button

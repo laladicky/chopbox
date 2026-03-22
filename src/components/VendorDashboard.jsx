@@ -74,8 +74,17 @@ function formatDateTime(value) {
   return new Date(value).toLocaleString();
 }
 
+function shortOrderId(orderId) {
+  if (!orderId) return "";
+  return String(orderId).replace(/-/g, "").slice(0, 8).toUpperCase();
+}
+
 function isOrderScheduledLater(order) {
   return Boolean(order.scheduled_for) && new Date(order.scheduled_for).getTime() > Date.now();
+}
+
+function customerLabel(order) {
+  return order.student_profile?.full_name || order.student_profile?.username || `Student ${shortOrderId(order.student_profile_id)}`;
 }
 
 function getInitialDrafts(menuItems) {
@@ -181,7 +190,7 @@ export default function VendorDashboard({
 }) {
   const visibleOrders = sortVendorOrders(orders);
   const scheduledOrders = visibleOrders.filter((order) => isOrderScheduledLater(order));
-  const readyToProcessOrders = visibleOrders.filter((order) => !isOrderScheduledLater(order));
+  const activeOrders = visibleOrders.filter((order) => !isOrderScheduledLater(order) && !["delivered", "cancelled", "rejected"].includes(order.status));
   const [drafts, setDrafts] = useState(() => getInitialDrafts(menuItems));
 
   useEffect(() => {
@@ -191,7 +200,10 @@ export default function VendorDashboard({
   const activeMenuItems = menuItems.filter((item) => item.is_active);
   const inactiveMenuItems = menuItems.filter((item) => !item.is_active);
   const createPriceValid = Number(menuForm.price_mc) > 0;
-  const actionOrders = readyToProcessOrders.filter((order) => ["placed", "accepted", "preparing"].includes(order.status));
+  const kitchenOrders = activeOrders.filter((order) => ["placed", "accepted", "preparing"].includes(order.status));
+  const pickupOrders = activeOrders.filter((order) => ["ready_for_pickup", "rider_assigned"].includes(order.status));
+  const deliveryOrders = activeOrders.filter((order) => ["picked_up", "in_transit", "delivery_failed"].includes(order.status));
+  const actionOrders = kitchenOrders;
   const statusLabel = approvalStatus === "rejected" ? "rejected" : approvalStatus === "approved" ? "approved" : "pending";
   const statusMessage = approvalStatus === "rejected"
     ? (approvalNote || "Your vendor profile was rejected. Contact support or admin for review.")
@@ -249,17 +261,17 @@ export default function VendorDashboard({
         ) : (
           <div className="stack">
             <div>
-              <strong>Ready to process ({readyToProcessOrders.length})</strong>
-              {readyToProcessOrders.length === 0 ? (
-                <p className="muted">No orders need vendor action right now. Check scheduled orders below or wait for a new order.</p>
+              <strong>Kitchen queue ({kitchenOrders.length})</strong>
+              {kitchenOrders.length === 0 ? (
+                <p className="muted">No kitchen orders right now. Check rider pickup below or wait for a new order.</p>
               ) : (
                 <div className="list cards">
-                  {readyToProcessOrders.map((order) => (
+                  {kitchenOrders.map((order) => (
                     <div className="card nested" key={order.id}>
                       <div className="card-header">
                         <div>
                           <strong>{order.status}</strong>
-                          <p className="muted">Order {order.id}</p>
+                          <p className="muted">Order #{shortOrderId(order.id)}</p>
                           {order.scheduled_for ? <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}</p> : null}
                         </div>
                         <AmountDisplay value={order.total_amount_mc} />
@@ -267,6 +279,32 @@ export default function VendorDashboard({
 
                       <p className="muted">{nextVendorStep(order)}</p>
                       <p className="muted">{vendorStatusHint(order)}</p>
+                      <div className="detail-list compact">
+                        <div className="detail-row">
+                          <span>Customer</span>
+                          <strong>{customerLabel(order)}</strong>
+                        </div>
+                        {order.delivery_location ? (
+                          <div className="detail-row">
+                            <span>Delivery</span>
+                            <strong>{order.delivery_location}</strong>
+                          </div>
+                        ) : null}
+                        <div className="detail-row">
+                          <span>Total</span>
+                          <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                        </div>
+                      </div>
+                      {order.order_items?.length ? (
+                        <div className="compact-list">
+                          {order.order_items.map((item) => (
+                            <div className="compact-row" key={item.id}>
+                              <span>{item.item_name} x {item.quantity}</span>
+                              <strong>GHS {formatAmount(item.line_total_mc)}</strong>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
                       {order.needs_admin_attention ? (
                         <p className="message info">
                           Order issue: {order.admin_attention_note || "This order has been flagged for admin attention."}
@@ -299,6 +337,84 @@ export default function VendorDashboard({
             </div>
 
             <div>
+              <strong>Awaiting rider pickup ({pickupOrders.length})</strong>
+              {pickupOrders.length === 0 ? (
+                <p className="muted">No ready orders are waiting for rider pickup.</p>
+              ) : (
+                <div className="list cards">
+                  {pickupOrders.map((order) => (
+                    <div className="card nested" key={order.id}>
+                      <div className="card-header">
+                        <div>
+                          <strong>{order.status}</strong>
+                          <p className="muted">Order #{shortOrderId(order.id)}</p>
+                        </div>
+                        <AmountDisplay value={order.total_amount_mc} />
+                      </div>
+                      <p className="muted">{vendorStatusHint(order)}</p>
+                      <div className="detail-list compact">
+                        <div className="detail-row">
+                          <span>Customer</span>
+                          <strong>{customerLabel(order)}</strong>
+                        </div>
+                        {order.delivery_location ? (
+                          <div className="detail-row">
+                            <span>Delivery</span>
+                            <strong>{order.delivery_location}</strong>
+                          </div>
+                        ) : null}
+                      </div>
+                      {order.order_items?.length ? (
+                        <div className="compact-list">
+                          {order.order_items.map((item) => (
+                            <div className="compact-row" key={item.id}>
+                              <span>{item.item_name} x {item.quantity}</span>
+                              <strong>GHS {formatAmount(item.line_total_mc)}</strong>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <strong>Out for delivery ({deliveryOrders.length})</strong>
+              {deliveryOrders.length === 0 ? (
+                <p className="muted">No rider handoffs are in delivery right now.</p>
+              ) : (
+                <div className="list cards">
+                  {deliveryOrders.map((order) => (
+                    <div className="card nested" key={order.id}>
+                      <div className="card-header">
+                        <div>
+                          <strong>{order.status}</strong>
+                          <p className="muted">Order #{shortOrderId(order.id)}</p>
+                        </div>
+                        <AmountDisplay value={order.total_amount_mc} />
+                      </div>
+                      <p className="muted">{vendorStatusHint(order)}</p>
+                      <div className="detail-list compact">
+                        <div className="detail-row">
+                          <span>Customer</span>
+                          <strong>{customerLabel(order)}</strong>
+                        </div>
+                        {order.delivery_location ? (
+                          <div className="detail-row">
+                            <span>Delivery</span>
+                            <strong>{order.delivery_location}</strong>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
               <strong>Scheduled for later ({scheduledOrders.length})</strong>
               {scheduledOrders.length === 0 ? (
                 <p className="muted">No scheduled orders yet. Future orders will stay here until their scheduled time arrives.</p>
@@ -309,11 +425,12 @@ export default function VendorDashboard({
                       <div className="card-header">
                         <div>
                           <strong>{order.status}</strong>
-                          <p className="muted">Order {order.id}</p>
+                          <p className="muted">Order #{shortOrderId(order.id)}</p>
                         </div>
                         <AmountDisplay value={order.total_amount_mc} />
                       </div>
                       <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}.</p>
+                      {order.delivery_location ? <p className="muted">Delivery: {order.delivery_location}</p> : null}
                       <p className="muted">This order stays locked until its scheduled time arrives.</p>
                     </div>
                   ))}

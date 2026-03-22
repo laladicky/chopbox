@@ -33,11 +33,18 @@ Deno.serve(async (request) => {
       .select(`
         id,
         vendor_profile_id,
+        delivery_location,
         total_amount_mc,
         subtotal_mc,
         delivery_fee_mc,
         placed_at,
         ready_at,
+        vendor_profile:profiles!orders_vendor_profile_id_fkey (
+          id,
+          full_name,
+          business_name,
+          campus
+        ),
         order_items (
           id,
           item_name,
