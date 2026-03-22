@@ -69,20 +69,8 @@ async function requireCurrentUserId() {
 }
 
 async function invokeFunction(name, body) {
-  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-
-  if (sessionError) {
-    throw new Error(sessionError.message);
-  }
-
-  const accessToken = sessionData.session?.access_token;
-  const headers = accessToken
-    ? { Authorization: `Bearer ${accessToken}` }
-    : undefined;
-
   const { data, error } = await supabase.functions.invoke(name, {
     body,
-    headers,
   });
 
   if (error) {
@@ -636,23 +624,8 @@ export async function rejectManualTopup(payload) {
 }
 
 export async function initializePaystackTopup(payload) {
-  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-
-  if (sessionError) {
-    throw new Error(sessionError.message);
-  }
-
-  const accessToken = sessionData.session?.access_token;
-
-  if (!accessToken) {
-    throw new Error("Authentication required");
-  }
-
   const { data, error } = await supabase.functions.invoke("paystack-initialize-topup", {
     body: payload,
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
   });
 
   if (error) {
