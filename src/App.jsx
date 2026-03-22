@@ -193,6 +193,12 @@ export default function App() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
+  function navigateTo(nextPath) {
+    if (window.location.pathname === nextPath) return;
+    window.history.pushState({}, "", nextPath);
+    setPathname(nextPath);
+  }
+
   useEffect(() => {
     const handlePopState = () => setPathname(window.location.pathname);
     window.addEventListener("popstate", handlePopState);
@@ -694,6 +700,12 @@ export default function App() {
       supabase.removeChannel(channel);
     };
   }, [session, profile?.id, profile?.role]);
+
+  useEffect(() => {
+    if (profile?.role === "admin" && pathname !== "/admin") {
+      navigateTo("/admin");
+    }
+  }, [profile?.role, pathname]);
 
   async function handleSignIn({ email, password }) {
     try {
@@ -1259,6 +1271,21 @@ export default function App() {
         error={authError}
         onComplete={handleCompleteOnboarding}
       />
+    );
+  }
+
+  if (profile.role !== "admin" && pathname === "/admin") {
+    return (
+      <main className="auth-shell">
+        <section className="auth-card">
+          <p className="eyebrow">Admin</p>
+          <h1>Admin access only</h1>
+          <p className="muted">This route is reserved for ChopBox admin accounts.</p>
+          <button type="button" onClick={() => navigateTo("/")}>
+            Back to app
+          </button>
+        </section>
+      </main>
     );
   }
 
