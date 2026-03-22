@@ -113,7 +113,7 @@ function pickupLocation(order) {
 }
 
 function customerLabel(order) {
-  return order.student_profile?.username || order.student_profile?.full_name || `Student ${shortOrderId(order.student_profile_id)}`;
+  return order.student_username || order.student_profile?.username || order.student_profile?.full_name || `Student ${shortOrderId(order.student_profile_id)}`;
 }
 
 function earningsTimelineHint(earningsSummary, earnings) {

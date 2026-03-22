@@ -34,6 +34,7 @@ Deno.serve(async (request) => {
         id,
         vendor_profile_id,
         delivery_location,
+        student_username,
         total_amount_mc,
         subtotal_mc,
         delivery_fee_mc,
@@ -44,11 +45,6 @@ Deno.serve(async (request) => {
           full_name,
           business_name,
           campus
-        ),
-        student_profile:profiles!orders_student_profile_id_fkey (
-          id,
-          full_name,
-          username
         ),
         order_items (
           id,

@@ -322,6 +322,7 @@ export async function getOrdersForRole() {
       delivery_fee_mc,
       total_amount_mc,
       delivery_location,
+      student_username,
       scheduled_for,
       placed_at,
       accepted_at,
@@ -335,13 +336,6 @@ export async function getOrdersForRole() {
       needs_admin_attention,
       admin_attention_note,
       admin_attention_flagged_at,
-      student_profile:profiles!orders_student_profile_id_fkey (
-        id,
-        full_name,
-        username,
-        campus,
-        hall_residence
-      ),
       vendor_profile:profiles!orders_vendor_profile_id_fkey (
         id,
         full_name,
