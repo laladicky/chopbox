@@ -4,16 +4,20 @@ import { getMyProfile, getSession } from "../lib/api.js";
 
 export default function AuthCallback({ onResolved }) {
   const [error, setError] = useState("");
+  const [timedOutWithoutSession, setTimedOutWithoutSession] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
     async function resolveCallback() {
       try {
+        let sawSession = false;
+
         for (let attempt = 0; attempt < 10; attempt += 1) {
           const session = await getSession();
 
           if (session) {
+            sawSession = true;
             try {
               await getMyProfile();
               if (cancelled) return;
@@ -28,7 +32,12 @@ export default function AuthCallback({ onResolved }) {
           await new Promise((resolve) => setTimeout(resolve, 400));
         }
 
-        throw new Error("We could not finish email verification. Try signing in again.");
+        if (!sawSession) {
+          setTimedOutWithoutSession(true);
+          throw new Error("We could not finish email verification.");
+        }
+
+        throw new Error("Your account is still being prepared. Try signing in again.");
       } catch (nextError) {
         if (!cancelled) {
           setError(nextError instanceof Error ? nextError.message : "Verification failed");
@@ -56,8 +65,27 @@ export default function AuthCallback({ onResolved }) {
           </div>
         </div>
 
-        <p className="muted">Verifying your email and preparing your account.</p>
+        <p className="muted">
+          {error
+            ? timedOutWithoutSession
+              ? "The verification link may need to be opened in the same browser or device used for signup."
+              : "Verifying your email and preparing your account."
+            : "Verifying your email and preparing your account."}
+        </p>
         {error ? <p className="message error">{error}</p> : null}
+        {error ? (
+          <div className="actions">
+            <button
+              type="button"
+              onClick={() => {
+                window.history.replaceState({}, "", "/");
+                onResolved?.();
+              }}
+            >
+              Return to sign in
+            </button>
+          </div>
+        ) : null}
       </section>
     </main>
   );
