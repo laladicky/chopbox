@@ -134,8 +134,8 @@ export default function AdminDashboard({
       problemReasons: getProblemReasons(order),
     }))
     .filter((order) => order.problemReasons.length > 0);
-  const vendorReviews = snapshot.vendorApprovals ?? [];
-  const riderReviews = snapshot.riderVerifications ?? [];
+  const vendorReviews = (snapshot.vendorApprovals ?? []).filter((row) => !row.is_approved);
+  const riderReviews = (snapshot.riderVerifications ?? []).filter((row) => !row.is_verified);
 
   return (
     <section className="grid-role">

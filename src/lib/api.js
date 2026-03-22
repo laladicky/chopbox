@@ -354,7 +354,7 @@ export async function getOrdersForRole() {
 async function getAdminAuditLogs() {
   const primaryResult = await supabase
     .from("admin_audit_logs")
-    .select("id, actor_profile_id, action:action_type, target_table, target_id, created_at")
+    .select("id, actor_profile_id, action, target_table, target_id, created_at")
     .order("created_at", { ascending: false })
     .limit(15);
 
@@ -362,13 +362,13 @@ async function getAdminAuditLogs() {
     return primaryResult;
   }
 
-  if (!primaryResult.error.message.toLowerCase().includes("action_type")) {
+  if (!primaryResult.error.message.toLowerCase().includes("action")) {
     return primaryResult;
   }
 
   const fallbackResult = await supabase
     .from("admin_audit_logs")
-    .select("id, actor_profile_id, action, target_table, target_id, created_at")
+    .select("id, actor_profile_id, action:action_type, target_table, target_id, created_at")
     .order("created_at", { ascending: false })
     .limit(15);
 
