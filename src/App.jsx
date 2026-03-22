@@ -18,6 +18,7 @@ import {
   adminSetRiderVerification,
   adminSetVendorApproval,
   claimRiderJob,
+  confirmOrderPickup,
   confirmDelivery,
   createVendorMenuItem,
   getAdminOpsSnapshot,
@@ -920,6 +921,26 @@ export default function App() {
     }
   }
 
+  async function handleConfirmPickup(orderId, orderCode) {
+    const normalizedOrderCode = String(orderCode ?? "").trim().toUpperCase();
+
+    if (!/^CBX-\d{6}$/.test(normalizedOrderCode)) {
+      setStatus({
+        type: "error",
+        message: "Enter the package order code in the format CBX-000001 before confirming pickup.",
+      });
+      return;
+    }
+
+    await runAction(
+      async () => confirmOrderPickup({
+        order_id: orderId,
+        order_code: normalizedOrderCode,
+      }),
+      "Pickup confirmed. Match this same code on the package before you leave the vendor.",
+    );
+  }
+
   async function handleCancelScheduledOrder(orderId) {
     await runAction(
       async () => transitionOrder({
@@ -1524,6 +1545,7 @@ export default function App() {
           onClaimJob={handleClaimJob}
           onToggleOnline={handleToggleRiderOnline}
           onRequestPayout={handleRequestRiderPayout}
+          onConfirmPickup={handleConfirmPickup}
           onTransition={handleTransition}
           onConfirmDelivery={handleConfirmDelivery}
           actionPending={actionPending}

@@ -6,6 +6,13 @@ type TransitionPayload = {
   p_metadata: Record<string, unknown>;
 };
 
+type PickupConfirmationPayload = {
+  p_order_id: string;
+  p_order_code: string;
+  p_note: string | null;
+  p_metadata: Record<string, unknown>;
+};
+
 function requireUuid(value: unknown, fieldName: string): string {
   if (typeof value !== "string" || value.trim() === "") {
     throw new Error(`${fieldName} is required`);
@@ -57,6 +64,17 @@ export function parseOrderTransitionPayload(body: unknown): TransitionPayload {
     p_next_status: requireStatus(payload.next_status),
     p_note: optionalString(payload.note),
     p_reason: optionalString(payload.reason),
+    p_metadata: optionalMetadata(payload.metadata),
+  };
+}
+
+export function parsePickupConfirmationPayload(body: unknown): PickupConfirmationPayload {
+  const payload = body as Record<string, unknown>;
+
+  return {
+    p_order_id: requireUuid(payload.order_id, "order_id"),
+    p_order_code: requireUuid(payload.order_code, "order_code").trim().toUpperCase(),
+    p_note: optionalString(payload.note),
     p_metadata: optionalMetadata(payload.metadata),
   };
 }

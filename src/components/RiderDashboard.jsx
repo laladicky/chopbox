@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Bike, HandCoins, WalletMinimal } from "lucide-react";
 
 function formatAmount(value) {
@@ -104,6 +105,10 @@ function shortOrderId(orderId) {
   return String(orderId).replace(/-/g, "").slice(0, 8).toUpperCase();
 }
 
+function displayOrderCode(order) {
+  return order.order_code || `CBX-${shortOrderId(order.id)}`;
+}
+
 function vendorName(order) {
   return order.vendor_profile?.business_name || order.vendor_profile?.full_name || `Vendor ${shortOrderId(order.vendor_profile_id)}`;
 }
@@ -151,10 +156,12 @@ export default function RiderDashboard({
   onClaimJob,
   onToggleOnline,
   onRequestPayout,
+  onConfirmPickup,
   onTransition,
   onConfirmDelivery,
   actionPending,
 }) {
+  const [pickupCodes, setPickupCodes] = useState({});
   const sortedAvailableJobs = sortAvailableJobs(availableJobs);
   const visibleActiveJobs = sortRiderOrders(activeJobs);
   const earningsSummary = getEarningsSummary(earnings);
@@ -311,12 +318,16 @@ export default function RiderDashboard({
                 <div className="card-header">
                   <div>
                     <strong>ready_for_pickup</strong>
-                    <p className="muted">Order #{shortOrderId(order.id)}</p>
+                    <p className="muted">{displayOrderCode(order)}</p>
                   </div>
                   <AmountDisplay value={order.total_amount_mc} />
                 </div>
 
                 <div className="detail-list compact">
+                  <div className="detail-row">
+                    <span>Order code</span>
+                    <strong>{displayOrderCode(order)}</strong>
+                  </div>
                   <div className="detail-row">
                     <span>Customer</span>
                     <strong>{customerLabel(order)}</strong>
@@ -385,7 +396,7 @@ export default function RiderDashboard({
                   <div className="card-header">
                     <div>
                       <strong>{order.status}</strong>
-                      <p className="muted">Order #{shortOrderId(order.id)}</p>
+                      <p className="muted">{displayOrderCode(order)}</p>
                     </div>
                     <span>PIN expires: {formatTime(order.delivery_pin_expires_at)}</span>
                   </div>
@@ -393,6 +404,10 @@ export default function RiderDashboard({
                   <p className="muted">{nextRiderStep(order)}</p>
                   <p className="muted">{riderStatusHint(order)}</p>
                   <div className="detail-list compact">
+                    <div className="detail-row">
+                      <span>Order code</span>
+                      <strong>{displayOrderCode(order)}</strong>
+                    </div>
                     <div className="detail-row">
                       <span>Customer</span>
                       <strong>{customerLabel(order)}</strong>
@@ -427,12 +442,30 @@ export default function RiderDashboard({
 
                   <div className="actions">
                     {order.status === "rider_assigned" ? (
-                      <button
-                        onClick={() => onTransition(order.id, "picked_up")}
-                        disabled={actionPending}
-                      >
-                        Confirm pickup
-                      </button>
+                      <>
+                        <label className="stack pickup-code-field">
+                          <span>Package code</span>
+                          <input
+                            type="text"
+                            autoCapitalize="characters"
+                            value={pickupCodes[order.id] ?? ""}
+                            onChange={(event) => {
+                              const nextValue = event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+                              setPickupCodes((current) => ({
+                                ...current,
+                                [order.id]: nextValue,
+                              }));
+                            }}
+                            placeholder={displayOrderCode(order)}
+                          />
+                        </label>
+                        <button
+                          onClick={() => onConfirmPickup(order.id, pickupCodes[order.id] ?? "")}
+                          disabled={actionPending || !String(pickupCodes[order.id] ?? "").trim()}
+                        >
+                          Confirm pickup
+                        </button>
+                      </>
                     ) : null}
 
                     {order.status === "picked_up" ? (

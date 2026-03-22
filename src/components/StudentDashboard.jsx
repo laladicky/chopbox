@@ -75,6 +75,10 @@ function shortOrderId(orderId) {
   return String(orderId).replace(/-/g, "").slice(0, 8).toUpperCase();
 }
 
+function displayOrderCode(order) {
+  return order?.order_code || `CBX-${shortOrderId(order?.id)}`;
+}
+
 function studentOrderStatusHint(order) {
   if (!order) return "No active order";
   if (order.status === "placed") return order.scheduled_for ? "Scheduled" : "Waiting for vendor";
@@ -206,7 +210,7 @@ function StudentOrderCard({
           <span className={`status-pill ${orderStatusTone(order.status)}`}>
             {studentOrderStatusHint(order)}
           </span>
-          <h3>Order #{shortOrderId(order.id)}</h3>
+          <h3>{displayOrderCode(order)}</h3>
         </div>
         <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
       </div>
@@ -413,7 +417,7 @@ export default function StudentDashboard({
                 {reservationOrders.map((order) => (
                   <div className="compact-row" key={order.id}>
                     <div>
-                      <strong>Order #{shortOrderId(order.id)}</strong>
+                      <strong>{displayOrderCode(order)}</strong>
                       <p className="muted">{studentOrderStatusHint(order)}</p>
                     </div>
                     <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
@@ -703,7 +707,7 @@ export default function StudentDashboard({
                     <div className="compact-row order-history-row" key={order.id}>
                       <div>
                         <div className="row-inline">
-                          <strong>Order #{shortOrderId(order.id)}</strong>
+                          <strong>{displayOrderCode(order)}</strong>
                           <span className={`status-pill ${orderStatusTone(order.status)}`}>
                             {studentOrderStatusHint(order)}
                           </span>
@@ -761,7 +765,7 @@ export default function StudentDashboard({
                             <div className="compact-row order-history-row" key={order.id}>
                               <div>
                                 <div className="row-inline">
-                                  <strong>Order #{shortOrderId(order.id)}</strong>
+                                  <strong>{displayOrderCode(order)}</strong>
                                   <span className={`status-pill ${orderStatusTone(order.status)}`}>
                                     {studentOrderStatusHint(order)}
                                   </span>

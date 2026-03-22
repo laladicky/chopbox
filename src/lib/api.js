@@ -314,9 +314,11 @@ export async function getOrdersForRole() {
     .from("orders")
     .select(`
       id,
+      order_code,
       student_profile_id,
       vendor_profile_id,
       rider_profile_id,
+      rider_username,
       status,
       subtotal_mc,
       delivery_fee_mc,
@@ -631,6 +633,10 @@ export async function assignRider(payload) {
 
 export async function claimRiderJob(payload) {
   return invokeFunction("rider-claim-job", payload);
+}
+
+export async function confirmOrderPickup(payload) {
+  return invokeFunction("confirm-order-pickup", payload);
 }
 
 export async function setRiderOnlineState(payload) {

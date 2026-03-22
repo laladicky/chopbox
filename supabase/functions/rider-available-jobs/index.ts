@@ -32,6 +32,7 @@ Deno.serve(async (request) => {
       .from("orders")
       .select(`
         id,
+        order_code,
         vendor_profile_id,
         delivery_location,
         student_username,

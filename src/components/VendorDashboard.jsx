@@ -79,12 +79,20 @@ function shortOrderId(orderId) {
   return String(orderId).replace(/-/g, "").slice(0, 8).toUpperCase();
 }
 
+function displayOrderCode(order) {
+  return order.order_code || `CBX-${shortOrderId(order.id)}`;
+}
+
 function isOrderScheduledLater(order) {
   return Boolean(order.scheduled_for) && new Date(order.scheduled_for).getTime() > Date.now();
 }
 
 function customerLabel(order) {
   return order.student_username || order.student_profile?.username || order.student_profile?.full_name || `Student ${shortOrderId(order.student_profile_id)}`;
+}
+
+function riderLabel(order) {
+  return order.rider_username || (order.rider_profile_id ? `Rider ${shortOrderId(order.rider_profile_id)}` : "Awaiting rider");
 }
 
 function getInitialDrafts(menuItems) {
@@ -271,7 +279,7 @@ export default function VendorDashboard({
                       <div className="card-header">
                         <div>
                           <strong>{order.status}</strong>
-                          <p className="muted">Order #{shortOrderId(order.id)}</p>
+                          <p className="muted">{displayOrderCode(order)}</p>
                           {order.scheduled_for ? <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}</p> : null}
                         </div>
                         <AmountDisplay value={order.total_amount_mc} />
@@ -280,6 +288,10 @@ export default function VendorDashboard({
                       <p className="muted">{nextVendorStep(order)}</p>
                       <p className="muted">{vendorStatusHint(order)}</p>
                       <div className="detail-list compact">
+                        <div className="detail-row">
+                          <span>Order code</span>
+                          <strong>{displayOrderCode(order)}</strong>
+                        </div>
                         <div className="detail-row">
                           <span>Customer</span>
                           <strong>{customerLabel(order)}</strong>
@@ -347,15 +359,23 @@ export default function VendorDashboard({
                       <div className="card-header">
                         <div>
                           <strong>{order.status}</strong>
-                          <p className="muted">Order #{shortOrderId(order.id)}</p>
+                          <p className="muted">{displayOrderCode(order)}</p>
                         </div>
                         <AmountDisplay value={order.total_amount_mc} />
                       </div>
                       <p className="muted">{vendorStatusHint(order)}</p>
                       <div className="detail-list compact">
                         <div className="detail-row">
+                          <span>Order code</span>
+                          <strong>{displayOrderCode(order)}</strong>
+                        </div>
+                        <div className="detail-row">
                           <span>Customer</span>
                           <strong>{customerLabel(order)}</strong>
+                        </div>
+                        <div className="detail-row">
+                          <span>Assigned rider</span>
+                          <strong>{riderLabel(order)}</strong>
                         </div>
                         {order.delivery_location ? (
                           <div className="detail-row">
@@ -391,15 +411,23 @@ export default function VendorDashboard({
                       <div className="card-header">
                         <div>
                           <strong>{order.status}</strong>
-                          <p className="muted">Order #{shortOrderId(order.id)}</p>
+                          <p className="muted">{displayOrderCode(order)}</p>
                         </div>
                         <AmountDisplay value={order.total_amount_mc} />
                       </div>
                       <p className="muted">{vendorStatusHint(order)}</p>
                       <div className="detail-list compact">
                         <div className="detail-row">
+                          <span>Order code</span>
+                          <strong>{displayOrderCode(order)}</strong>
+                        </div>
+                        <div className="detail-row">
                           <span>Customer</span>
                           <strong>{customerLabel(order)}</strong>
+                        </div>
+                        <div className="detail-row">
+                          <span>Assigned rider</span>
+                          <strong>{riderLabel(order)}</strong>
                         </div>
                         {order.delivery_location ? (
                           <div className="detail-row">
@@ -425,7 +453,7 @@ export default function VendorDashboard({
                       <div className="card-header">
                         <div>
                           <strong>{order.status}</strong>
-                          <p className="muted">Order #{shortOrderId(order.id)}</p>
+                          <p className="muted">{displayOrderCode(order)}</p>
                         </div>
                         <AmountDisplay value={order.total_amount_mc} />
                       </div>
