@@ -1314,13 +1314,15 @@ export default function AdminDashboard({
       </div>
 
       {selectedDetail ? (
-        <aside className="card admin-drawer">
-          <button type="button" className="secondary compact-button admin-back-button" onClick={() => setSelectedDetail(null)}>
-            <ArrowLeft size={15} strokeWidth={1.9} />
-            Back to {activeViewLabel}
-          </button>
-          {drawerContent}
-        </aside>
+        <div className="admin-drawer-overlay" onClick={() => setSelectedDetail(null)}>
+          <aside className="card admin-drawer" onClick={(event) => event.stopPropagation()}>
+            <button type="button" className="secondary compact-button admin-back-button" onClick={() => setSelectedDetail(null)}>
+              <ArrowLeft size={15} strokeWidth={1.9} />
+              Back to {activeViewLabel}
+            </button>
+            {drawerContent}
+          </aside>
+        </div>
       ) : null}
     </section>
   );
