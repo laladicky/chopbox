@@ -449,7 +449,7 @@ export default function AdminDashboard({
         {rows.map((row) => (
           <div className="admin-table-row" key={row.id} style={{ gridTemplateColumns }}>
             {renderValue(row)}
-            <button type="button" className="secondary compact-button" onClick={() => renderAction(row)}>
+            <button type="button" className="secondary compact-button admin-row-action" onClick={() => renderAction(row)}>
               View
             </button>
           </div>

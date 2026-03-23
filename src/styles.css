@@ -870,6 +870,30 @@ h3 {
   align-items: center;
 }
 
+.section-title-row > *,
+.card-topline > *,
+.detail-row > *,
+.compact-row > *,
+.row-inline > *,
+.topup-inline > * {
+  min-width: 0;
+}
+
+.card-topline > :first-child,
+.compact-row > :first-child,
+.notification-item > :first-child,
+.menu-item-row > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.card-topline > :last-child,
+.compact-row > :last-child,
+.notification-item > :last-child,
+.menu-item-row > :last-child {
+  flex: 0 0 auto;
+}
+
 .section-title-row h3,
 .card-topline h3 {
   margin-bottom: 0;
@@ -897,6 +921,31 @@ h3 {
 
 .detail-row {
   padding: 0.15rem 0;
+}
+
+.detail-row > span,
+.detail-row > strong,
+.compact-row > span,
+.compact-row > strong,
+.notification-topline > span,
+.notification-topline > strong {
+  min-width: 0;
+}
+
+.detail-row > strong,
+.compact-row > :first-child > p,
+.notification-topline > :first-child,
+.menu-item-row h4,
+.menu-item-row p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail-row > strong,
+.compact-row > :first-child > p,
+.menu-item-row h4,
+.menu-item-row p {
+  white-space: nowrap;
 }
 
 .detail-row.total {
@@ -1135,10 +1184,16 @@ h3 {
 }
 
 .admin-row-action {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
   min-width: 0;
+  min-height: 2rem;
   padding: 0.45rem 0.55rem;
   box-shadow: none;
   justify-content: center;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .admin-row {
@@ -1257,6 +1312,21 @@ h3 {
   justify-content: flex-start;
   flex-wrap: wrap;
   gap: 0.45rem;
+}
+
+.card-topline .row-inline,
+.compact-row .row-inline,
+.run-summary-copy .row-inline {
+  min-width: 0;
+}
+
+.card-topline .row-inline > strong,
+.compact-row .row-inline > strong,
+.run-summary-copy .row-inline > strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .status-pill {
@@ -1450,6 +1520,18 @@ h3 {
   display: grid;
   gap: 0.45rem;
   justify-items: end;
+  min-width: 0;
+}
+
+.row-action-group > * {
+  min-width: 0;
+}
+
+.row-action-group strong,
+.row-action-group p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .modal-overlay {
