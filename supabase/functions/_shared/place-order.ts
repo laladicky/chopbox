@@ -6,7 +6,8 @@ type PlaceOrderPayload = {
   }>;
   p_delivery_fee_mc: number;
   p_scheduled_for: string | null;
-  p_delivery_location: string;
+  p_dropoff_location_id: string;
+  p_dropoff_room_note: string | null;
   p_note: string | null;
   p_metadata: Record<string, unknown>;
 };
@@ -55,12 +56,21 @@ function optionalString(value: unknown): string | null {
   return value;
 }
 
-function requiredText(value: unknown, fieldName: string): string {
-  if (typeof value !== "string" || value.trim() === "") {
-    throw new Error(`${fieldName} is required`);
+function optionalTrimmedText(value: unknown, fieldName: string, maxLength: number): string | null {
+  if (value == null || value === "") return null;
+  if (typeof value !== "string") {
+    throw new Error(`${fieldName} must be a string`);
   }
 
-  return value.trim();
+  const trimmed = value.trim();
+
+  if (!trimmed) return null;
+
+  if (trimmed.length > maxLength) {
+    throw new Error(`${fieldName} must be ${maxLength} characters or fewer`);
+  }
+
+  return trimmed;
 }
 
 function optionalDatetime(value: unknown): string | null {
@@ -119,7 +129,8 @@ export function parsePlaceOrderPayload(body: unknown): PlaceOrderPayload {
     p_items: requireItems(payload.items),
     p_delivery_fee_mc: requireNonNegativeAmount(payload.delivery_fee_mc ?? 0, "delivery_fee_mc"),
     p_scheduled_for: optionalDatetime(payload.scheduled_for),
-    p_delivery_location: requiredText(payload.delivery_location, "delivery_location"),
+    p_dropoff_location_id: requireUuid(payload.dropoff_location_id, "dropoff_location_id"),
+    p_dropoff_room_note: optionalTrimmedText(payload.dropoff_room_note, "dropoff_room_note", 120),
     p_note: optionalString(payload.note),
     p_metadata: optionalMetadata(payload.metadata),
   };

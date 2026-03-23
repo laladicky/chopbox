@@ -1,5 +1,9 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
+import {
+  formatDropoffDisplayAddress,
+  formatDropoffZone,
+} from "../lib/dropoff.js";
 
 const STUCK_THRESHOLDS_MINUTES = {
   placed: 15,
@@ -247,6 +251,11 @@ export default function AdminDashboard({
         vendorMap.get(order.vendor_profile_id)?.business_name,
         vendorMap.get(order.vendor_profile_id)?.full_name,
         order.delivery_location,
+        order.dropoff_location_code,
+        order.dropoff_location_name,
+        order.dropoff_zone,
+        order.dropoff_room_note,
+        order.dropoff_display_address,
       ].join(" ").toLowerCase();
       const matchesSearch = orderSearch.trim() === "" || haystack.includes(orderSearch.trim().toLowerCase());
       return matchesStatus && matchesSearch;
@@ -704,8 +713,11 @@ export default function AdminDashboard({
             <DrawerRow label="Rider" value={order.rider_username || profileLabel(rider)} />
             <DrawerRow label="Issue state" value={orderIssueLabel(order)} />
           </DrawerSection>
-          <DrawerSection title="Fulfillment">
-            <DrawerRow label="Delivery" value={order.delivery_location || "Not set"} />
+            <DrawerSection title="Fulfillment">
+            <DrawerRow label="Drop-off" value={formatDropoffDisplayAddress(order) || "Not set"} />
+            {order.dropoff_location_code ? <DrawerRow label="Code" value={order.dropoff_location_code} /> : null}
+            {order.dropoff_zone ? <DrawerRow label="Zone" value={formatDropoffZone(order.dropoff_zone)} /> : null}
+            {order.dropoff_room_note ? <DrawerRow label="Room note" value={order.dropoff_room_note} /> : null}
             {batchRunSize > 1 ? <DrawerRow label="Pickup run" value={`${batchRunSize} orders with same rider`} /> : null}
             <DrawerRow label="Placed" value={formatWhen(order.placed_at)} />
             <DrawerRow label="Ready" value={formatWhen(order.ready_at)} />

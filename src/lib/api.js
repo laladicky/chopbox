@@ -324,6 +324,14 @@ export async function getOrdersForRole() {
       delivery_fee_mc,
       total_amount_mc,
       delivery_location,
+      dropoff_location_id,
+      dropoff_location_code,
+      dropoff_location_name,
+      dropoff_lat,
+      dropoff_lng,
+      dropoff_zone,
+      dropoff_room_note,
+      dropoff_display_address,
       student_username,
       scheduled_for,
       placed_at,
@@ -430,7 +438,7 @@ export async function getAdminOpsSnapshot() {
   ] = await Promise.all([
     supabase
       .from("orders")
-      .select("id, order_code, student_profile_id, vendor_profile_id, rider_profile_id, student_username, rider_username, status, total_amount_mc, delivery_location, gross_order_amount, platform_fee_amount, vendor_net_amount, rider_earning_amount, rider_earning_status, settlement_locked, scheduled_for, placed_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at, rejected_at, needs_admin_attention, admin_attention_note, admin_attention_flagged_at")
+      .select("id, order_code, student_profile_id, vendor_profile_id, rider_profile_id, student_username, rider_username, status, total_amount_mc, delivery_location, dropoff_location_id, dropoff_location_code, dropoff_location_name, dropoff_lat, dropoff_lng, dropoff_zone, dropoff_room_note, dropoff_display_address, gross_order_amount, platform_fee_amount, vendor_net_amount, rider_earning_amount, rider_earning_status, settlement_locked, scheduled_for, placed_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at, rejected_at, needs_admin_attention, admin_attention_note, admin_attention_flagged_at")
       .order("placed_at", { ascending: false })
       .limit(25),
     supabase
@@ -570,6 +578,20 @@ export async function getAdminOpsSnapshot() {
 
 export async function getDirectoryOptions(directory) {
   return invokeFunction("directory-options", { directory });
+}
+
+export async function getDropoffLocations() {
+  const { data, error } = await supabase
+    .from("dropoff_locations")
+    .select("id, code, name, category, zone, lat, lng, sort_order, search_text")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data ?? [];
 }
 
 export async function getVendorMenuItems(vendorProfileId) {

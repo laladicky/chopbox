@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { CreditCard, ReceiptText, Search, ShoppingBag, Store, WalletMinimal } from "lucide-react";
+import DropoffLocationPicker from "./DropoffLocationPicker.jsx";
+import {
+  formatDropoffDisplayAddress,
+  formatDropoffMeta,
+} from "../lib/dropoff.js";
 
 const MENU_FILTERS = ["all", "meals", "rice", "drinks", "snacks"];
 const HISTORY_STORAGE_KEY = "chopbox-cleared-history";
@@ -192,6 +197,9 @@ function StudentOrderCard({
   actionPending,
   onCancelScheduledOrder,
 }) {
+  const dropoffAddress = formatDropoffDisplayAddress(order);
+  const dropoffMeta = formatDropoffMeta(order);
+
   if (!order) {
     return (
       <article className="mobile-card">
@@ -240,13 +248,14 @@ function StudentOrderCard({
           <span>Total</span>
           <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
         </div>
-        {order.delivery_location ? (
+        {dropoffAddress ? (
           <div className="detail-row">
-            <span>Deliver to</span>
-            <strong>{order.delivery_location}</strong>
+            <span>Drop-off</span>
+            <strong>{dropoffAddress}</strong>
           </div>
         ) : null}
       </div>
+      {dropoffMeta ? <p className="muted">{dropoffMeta}</p> : null}
 
       {hasActiveDeliveryPin ? (
         <div className="pin-panel">
@@ -288,6 +297,7 @@ export default function StudentDashboard({
   topupRequests,
   topupAmountGhs,
   vendors,
+  dropoffLocations,
   menuItems,
   cart,
   vendorProfileId,
@@ -297,10 +307,12 @@ export default function StudentDashboard({
   scheduledLeadTimeMinutes,
   scheduleMode,
   scheduledFor,
-  deliveryLocation,
+  selectedDropoffLocationId,
+  dropoffRoomNote,
   onScheduleModeChange,
   onScheduledForChange,
-  onDeliveryLocationChange,
+  onDropoffLocationChange,
+  onDropoffRoomNoteChange,
   onVendorChange,
   onQuantityChange,
   onPlaceOrder,
@@ -614,16 +626,14 @@ export default function StudentDashboard({
               </div>
             </div>
 
-            <label>
-              <span>Delivery location</span>
-              <input
-                type="text"
-                value={deliveryLocation}
-                onChange={(event) => onDeliveryLocationChange(event.target.value)}
-                placeholder="Hall 3, Room B12"
-                disabled={actionPending}
-              />
-            </label>
+            <DropoffLocationPicker
+              locations={dropoffLocations}
+              selectedLocationId={selectedDropoffLocationId}
+              roomNote={dropoffRoomNote}
+              onLocationChange={onDropoffLocationChange}
+              onRoomNoteChange={onDropoffRoomNoteChange}
+              actionPending={actionPending}
+            />
 
             <div className="filter-row timing-row">
               <button
@@ -667,7 +677,7 @@ export default function StudentDashboard({
               type="button"
               className="cta-wide"
               onClick={onPlaceOrder}
-              disabled={actionPending || !vendorProfileId || subtotalMc <= 0 || insufficientBalance}
+              disabled={actionPending || !vendorProfileId || subtotalMc <= 0 || insufficientBalance || !selectedDropoffLocationId}
             >
               {actionPending ? "Placing..." : insufficientBalance ? "Top Up to Order" : "Place Order"}
             </button>

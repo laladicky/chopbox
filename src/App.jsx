@@ -26,6 +26,7 @@ import {
   createVendorMenuItem,
   getAdminOpsSnapshot,
   getDirectoryOptions,
+  getDropoffLocations,
   getMyNotifications,
   getMyTopupTransactions,
   getMyPayoutRequests,
@@ -144,6 +145,10 @@ function blockedActionMessage(message, fallback) {
     return "Finish the current delivery leg before adding another order.";
   }
 
+  if (text.includes("dropoff_location_id is required") || text.includes("drop-off location")) {
+    return "Choose a campus drop-off point before placing this order.";
+  }
+
   return message || fallback;
 }
 
@@ -212,6 +217,7 @@ export default function App() {
   const [wallet, setWallet] = useState(null);
   const [orders, setOrders] = useState([]);
   const [vendors, setVendors] = useState([]);
+  const [dropoffLocations, setDropoffLocations] = useState([]);
   const [studentMenuItems, setStudentMenuItems] = useState([]);
   const [vendorMenuItems, setVendorMenuItems] = useState([]);
   const [vendorEarnings, setVendorEarnings] = useState([]);
@@ -232,7 +238,8 @@ export default function App() {
     vendor_profile_id: "",
     timing: "now",
     scheduled_for: "",
-    delivery_location: "",
+    dropoff_location_id: "",
+    dropoff_room_note: "",
   });
   const [vendorMenuForm, setVendorMenuForm] = useState({
     name: "",
@@ -305,6 +312,7 @@ export default function App() {
       setWallet(null);
       setOrders([]);
       setVendors([]);
+      setDropoffLocations([]);
       setStudentMenuItems([]);
       setVendorMenuItems([]);
       setVendorEarnings([]);
@@ -323,7 +331,8 @@ export default function App() {
         vendor_profile_id: "",
         timing: "now",
         scheduled_for: "",
-        delivery_location: "",
+        dropoff_location_id: "",
+        dropoff_room_note: "",
       });
       setStudentCart({});
       setManualTopupForm({
@@ -350,9 +359,10 @@ export default function App() {
         if (nextProfile.role === "student") {
           const nextOrders = await getOrdersForRole();
           if (ignore) return;
-          const [nextWallet, nextVendors, nextNotifications] = await Promise.all([
+          const [nextWallet, nextVendors, nextDropoffLocations, nextNotifications] = await Promise.all([
             getMyWallet(),
             getDirectoryOptions("vendors"),
+            getDropoffLocations(),
             getMyNotifications(),
           ]);
           const nextTopupRequests = await getMyTopupTransactions();
@@ -367,6 +377,7 @@ export default function App() {
           setOrders(nextOrders);
           setWallet(nextWallet);
           setVendors(nextVendors);
+          setDropoffLocations(nextDropoffLocations);
           setStudentForm((current) => ({
             ...current,
             vendor_profile_id: nextVendorId,
@@ -394,6 +405,7 @@ export default function App() {
           setOrders(nextOrders);
           setWallet(null);
           setVendors([]);
+          setDropoffLocations([]);
           setStudentMenuItems([]);
           setVendorMenuItems(nextMenuItems);
           setVendorEarnings(nextVendorEarnings);
@@ -417,6 +429,7 @@ export default function App() {
           setOrders(nextOrders);
           setWallet(null);
           setVendors([]);
+          setDropoffLocations([]);
           setStudentMenuItems([]);
           setVendorMenuItems([]);
           setVendorEarnings([]);
@@ -432,6 +445,7 @@ export default function App() {
           setWallet(null);
           setOrders([]);
           setVendors([]);
+          setDropoffLocations([]);
           setStudentMenuItems([]);
           setVendorMenuItems([]);
           setVendorEarnings([]);
@@ -465,15 +479,24 @@ export default function App() {
 
   async function refreshStudentData() {
     const nextOrders = await getOrdersForRole();
-    const nextWallet = await getMyWallet();
+    const [
+      nextWallet,
+      nextDropoffLocations,
+      nextNotifications,
+      nextTopupRequests,
+    ] = await Promise.all([
+      getMyWallet(),
+      getDropoffLocations(),
+      getMyNotifications(),
+      getMyTopupTransactions(),
+    ]);
     const nextMenuItems = studentForm.vendor_profile_id
       ? await getVendorMenuItems(studentForm.vendor_profile_id)
       : [];
-    const nextNotifications = await getMyNotifications();
-    const nextTopupRequests = await getMyTopupTransactions();
 
     setOrders(nextOrders);
     setWallet(nextWallet);
+    setDropoffLocations(nextDropoffLocations);
     setStudentMenuItems(nextMenuItems.filter((item) => item.is_active));
     setVendorEarnings([]);
     setAvailableJobs([]);
@@ -499,6 +522,7 @@ export default function App() {
     ]);
 
     setOrders(nextOrders);
+    setDropoffLocations([]);
     setVendorMenuItems(nextMenuItems);
     setVendorEarnings(nextVendorEarnings);
     setAvailableJobs([]);
@@ -539,6 +563,7 @@ export default function App() {
       : [];
 
     setOrders(nextOrders);
+    setDropoffLocations([]);
     setVendorEarnings([]);
     setAvailableJobs(nextAvailableJobs);
     setRiderEarnings(nextRiderEarnings);
@@ -573,6 +598,7 @@ export default function App() {
       const snapshot = await getAdminOpsSnapshot();
       setOrders([]);
       setWallet(null);
+      setDropoffLocations([]);
       setVendorEarnings([]);
       setAvailableJobs([]);
       setRiderEarnings([]);
@@ -864,12 +890,12 @@ export default function App() {
       return;
     }
 
-    const deliveryLocation = studentForm.delivery_location.trim();
+    const selectedDropoffLocation = dropoffLocations.find((location) => location.id === studentForm.dropoff_location_id) ?? null;
 
-    if (!deliveryLocation) {
+    if (!selectedDropoffLocation) {
       setStatus({
         type: "error",
-        message: "Enter a delivery location before placing this order.",
+        message: "Choose a campus drop-off point before placing this order.",
       });
       return;
     }
@@ -922,7 +948,8 @@ export default function App() {
         items,
         delivery_fee_mc: DEFAULT_DELIVERY_FEE_MC,
         scheduled_for: scheduledForIso,
-        delivery_location: deliveryLocation,
+        dropoff_location_id: selectedDropoffLocation.id,
+        dropoff_room_note: studentForm.dropoff_room_note.trim() || null,
       });
       await refreshRoleData();
       setStatus({
@@ -955,7 +982,8 @@ export default function App() {
         ...current,
         timing: "now",
         scheduled_for: "",
-        delivery_location: "",
+        dropoff_location_id: "",
+        dropoff_room_note: "",
       }));
     }
   }
@@ -1570,6 +1598,7 @@ export default function App() {
           topupRequests={manualTopupRequests}
           topupAmountGhs={manualTopupForm.amount_ghs}
           vendors={vendors}
+          dropoffLocations={dropoffLocations}
           menuItems={studentMenuItems}
           cart={studentCart}
           vendorProfileId={studentForm.vendor_profile_id}
@@ -1579,7 +1608,8 @@ export default function App() {
           scheduledLeadTimeMinutes={SCHEDULE_ORDER_LEAD_TIME_MINUTES}
           scheduleMode={studentForm.timing}
           scheduledFor={studentForm.scheduled_for}
-          deliveryLocation={studentForm.delivery_location}
+          selectedDropoffLocationId={studentForm.dropoff_location_id}
+          dropoffRoomNote={studentForm.dropoff_room_note}
           onScheduleModeChange={(mode) => {
             setStudentForm((current) => ({
               ...current,
@@ -1593,10 +1623,16 @@ export default function App() {
               scheduled_for: value,
             }));
           }}
-          onDeliveryLocationChange={(value) => {
+          onDropoffLocationChange={(value) => {
             setStudentForm((current) => ({
               ...current,
-              delivery_location: value,
+              dropoff_location_id: value,
+            }));
+          }}
+          onDropoffRoomNoteChange={(value) => {
+            setStudentForm((current) => ({
+              ...current,
+              dropoff_room_note: value,
             }));
           }}
           onVendorChange={async (vendorId) => {

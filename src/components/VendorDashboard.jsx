@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ReceiptText, Store, UtensilsCrossed, WalletMinimal } from "lucide-react";
+import {
+  formatDropoffDisplayAddress,
+  formatDropoffMeta,
+} from "../lib/dropoff.js";
 
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
@@ -202,6 +206,9 @@ function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPe
 }
 
 function OrderCard({ order, actionPending, onTransition }) {
+  const dropoffAddress = formatDropoffDisplayAddress(order);
+  const dropoffMeta = formatDropoffMeta(order);
+
   return (
     <div className="card nested operational-card">
       <div className="card-topline">
@@ -227,13 +234,14 @@ function OrderCard({ order, actionPending, onTransition }) {
           <span>Rider</span>
           <strong>{riderLabel(order)}</strong>
         </div>
-        {order.delivery_location ? (
+        {dropoffAddress ? (
           <div className="detail-row">
             <span>Delivery</span>
-            <strong>{order.delivery_location}</strong>
+            <strong>{dropoffAddress}</strong>
           </div>
         ) : null}
       </div>
+      {dropoffMeta ? <p className="muted">{dropoffMeta}</p> : null}
 
       {order.order_items?.length ? (
         <div className="compact-list">
@@ -469,13 +477,14 @@ export default function VendorDashboard({
                             <span>Rider</span>
                             <strong>{riderLabel(order)}</strong>
                           </div>
-                          {order.delivery_location ? (
+                          {formatDropoffDisplayAddress(order) ? (
                             <div className="detail-row">
                               <span>Delivery</span>
-                            <strong>{order.delivery_location}</strong>
+                              <strong>{formatDropoffDisplayAddress(order)}</strong>
                           </div>
                         ) : null}
                       </div>
+                      {formatDropoffMeta(order) ? <p className="muted">{formatDropoffMeta(order)}</p> : null}
                       {vendorBatchRunSize(order, activeOrders) > 1 ? (
                         <p className="muted">Batched pickup run with {vendorBatchRunSize(order, activeOrders)} orders for {riderLabel(order)}.</p>
                       ) : null}
@@ -524,13 +533,14 @@ export default function VendorDashboard({
                             <span>Rider</span>
                             <strong>{riderLabel(order)}</strong>
                           </div>
-                        {order.delivery_location ? (
+                        {formatDropoffDisplayAddress(order) ? (
                           <div className="detail-row">
                             <span>Delivery</span>
-                            <strong>{order.delivery_location}</strong>
+                            <strong>{formatDropoffDisplayAddress(order)}</strong>
                           </div>
                         ) : null}
                       </div>
+                      {formatDropoffMeta(order) ? <p className="muted">{formatDropoffMeta(order)}</p> : null}
                       {vendorBatchRunSize(order, activeOrders) > 1 ? (
                         <p className="muted">Batched delivery run with {vendorBatchRunSize(order, activeOrders)} orders for {riderLabel(order)}.</p>
                       ) : null}
@@ -557,7 +567,8 @@ export default function VendorDashboard({
                           </div>
                           <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
                         </div>
-                        {order.delivery_location ? <p className="muted">Delivery: {order.delivery_location}</p> : null}
+                        {formatDropoffDisplayAddress(order) ? <p className="muted">Delivery: {formatDropoffDisplayAddress(order)}</p> : null}
+                        {formatDropoffMeta(order) ? <p className="muted">{formatDropoffMeta(order)}</p> : null}
                       </div>
                     ))}
                   </div>

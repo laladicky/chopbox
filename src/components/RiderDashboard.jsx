@@ -1,5 +1,9 @@
 import { useState } from "react";
 import { ArrowLeft, Bike, CheckCircle2, Clock3, HandCoins, Truck, WalletMinimal } from "lucide-react";
+import {
+  formatDropoffDisplayAddress,
+  formatDropoffMeta,
+} from "../lib/dropoff.js";
 
 const ACTIVE_DELIVERY_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
 const COMPLETED_DELIVERY_STATUSES = new Set(["delivered", "delivery_failed", "cancelled", "rejected"]);
@@ -159,6 +163,9 @@ function DeliveryCard({
   onConfirmDelivery,
   actionPending,
 }) {
+  const dropoffAddress = formatDropoffDisplayAddress(order);
+  const dropoffMeta = formatDropoffMeta(order);
+
   return (
     <div className="card nested operational-card">
       <div className="card-topline">
@@ -185,10 +192,10 @@ function DeliveryCard({
           <span>Pickup</span>
           <strong>{pickupLocation(order)}</strong>
         </div>
-        {order.delivery_location ? (
+        {dropoffAddress ? (
           <div className="detail-row">
             <span>Dropoff</span>
-            <strong>{order.delivery_location}</strong>
+            <strong>{dropoffAddress}</strong>
           </div>
         ) : null}
         <div className="detail-row">
@@ -196,6 +203,7 @@ function DeliveryCard({
           <strong>GHS {formatAmount(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}</strong>
         </div>
       </div>
+      {dropoffMeta ? <p className="muted">{dropoffMeta}</p> : null}
 
       {order.needs_admin_attention ? (
         <p className="message info">
@@ -432,57 +440,65 @@ export default function RiderDashboard({
           ) : (
             <div className="list cards rider-grid">
               {sortedIncomingOrders.map((order) => (
-                <div className="card nested operational-card" key={order.id}>
-                  <div className="card-topline">
-                    <div>
-                      <div className="row-inline">
-                        <span className="status-pill accent">{order.batch_mode === "add_to_run" ? "Add to run" : "Incoming"}</span>
-                        <strong>{displayOrderCode(order)}</strong>
-                      </div>
-                      <p className="muted">
-                        {order.batch_mode === "add_to_run" && order.batched_with_order_code
-                          ? `Same vendor as ${order.batched_with_order_code}. Ready ${formatTime(order.ready_at)}`
-                          : `Ready ${formatTime(order.ready_at)}`}
-                      </p>
-                    </div>
-                    <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
-                  </div>
+                (() => {
+                  const dropoffAddress = formatDropoffDisplayAddress(order);
+                  const dropoffMeta = formatDropoffMeta(order);
 
-                  <div className="detail-list compact">
-                    <div className="detail-row">
-                      <span>Customer</span>
-                      <strong>{customerLabel(order)}</strong>
-                    </div>
-                    <div className="detail-row">
-                      <span>Vendor</span>
-                      <strong>{vendorName(order)}</strong>
-                    </div>
-                    <div className="detail-row">
-                      <span>Pickup</span>
-                      <strong>{pickupLocation(order)}</strong>
-                    </div>
-                    {order.delivery_location ? (
-                      <div className="detail-row">
-                        <span>Dropoff</span>
-                        <strong>{order.delivery_location}</strong>
+                  return (
+                    <div className="card nested operational-card" key={order.id}>
+                      <div className="card-topline">
+                        <div>
+                          <div className="row-inline">
+                            <span className="status-pill accent">{order.batch_mode === "add_to_run" ? "Add to run" : "Incoming"}</span>
+                            <strong>{displayOrderCode(order)}</strong>
+                          </div>
+                          <p className="muted">
+                            {order.batch_mode === "add_to_run" && order.batched_with_order_code
+                              ? `Same vendor as ${order.batched_with_order_code}. Ready ${formatTime(order.ready_at)}`
+                              : `Ready ${formatTime(order.ready_at)}`}
+                          </p>
+                        </div>
+                        <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
                       </div>
-                    ) : null}
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onClaimJob(order.id)}
-                    disabled={actionPending || activeDeliveries.length >= 2}
-                  >
-                    {order.batch_mode === "add_to_run" ? "Add to pickup run" : "Claim order"}
-                  </button>
-                  {order.batch_mode === "add_to_run" ? (
-                    <p className="muted">Same vendor. Same pickup window. Keep package codes separate.</p>
-                  ) : null}
-                  {activeDeliveries.length >= 2 ? (
-                    <p className="muted">Finish one active delivery before claiming another.</p>
-                  ) : null}
-                </div>
+                      <div className="detail-list compact">
+                        <div className="detail-row">
+                          <span>Customer</span>
+                          <strong>{customerLabel(order)}</strong>
+                        </div>
+                        <div className="detail-row">
+                          <span>Vendor</span>
+                          <strong>{vendorName(order)}</strong>
+                        </div>
+                        <div className="detail-row">
+                          <span>Pickup</span>
+                          <strong>{pickupLocation(order)}</strong>
+                        </div>
+                        {dropoffAddress ? (
+                          <div className="detail-row">
+                            <span>Dropoff</span>
+                            <strong>{dropoffAddress}</strong>
+                          </div>
+                        ) : null}
+                      </div>
+                      {dropoffMeta ? <p className="muted">{dropoffMeta}</p> : null}
+
+                      <button
+                        type="button"
+                        onClick={() => onClaimJob(order.id)}
+                        disabled={actionPending || activeDeliveries.length >= 2}
+                      >
+                        {order.batch_mode === "add_to_run" ? "Add to pickup run" : "Claim order"}
+                      </button>
+                      {order.batch_mode === "add_to_run" ? (
+                        <p className="muted">Same vendor. Same pickup window. Keep package codes separate.</p>
+                      ) : null}
+                      {activeDeliveries.length >= 2 ? (
+                        <p className="muted">Finish one active delivery before claiming another.</p>
+                      ) : null}
+                    </div>
+                  );
+                })()
               ))}
             </div>
           )
@@ -532,6 +548,8 @@ export default function RiderDashboard({
             <div className="list cards rider-grid">
               {completedDeliveries.map((order) => {
                 const earning = findOrderEarning(earnings, order.id);
+                const dropoffAddress = formatDropoffDisplayAddress(order);
+                const dropoffMeta = formatDropoffMeta(order);
 
                 return (
                   <div className="card nested operational-card" key={order.id}>
@@ -557,13 +575,14 @@ export default function RiderDashboard({
                         <span>Vendor</span>
                         <strong>{vendorName(order)}</strong>
                       </div>
-                      {order.delivery_location ? (
+                      {dropoffAddress ? (
                         <div className="detail-row">
                           <span>Dropoff</span>
-                          <strong>{order.delivery_location}</strong>
+                          <strong>{dropoffAddress}</strong>
                         </div>
                       ) : null}
                     </div>
+                    {dropoffMeta ? <p className="muted">{dropoffMeta}</p> : null}
                   </div>
                 );
               })}
