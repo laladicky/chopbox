@@ -1,6 +1,41 @@
 import { supabase } from "./supabase.js";
 import { CURRENT_TERMS_VERSION } from "./terms.js";
 
+const ADMIN_DELAY_THRESHOLDS_MINUTES = {
+  placed: 15,
+  accepted: 20,
+  preparing: 30,
+  ready_for_pickup: 20,
+  rider_assigned: 20,
+  picked_up: 45,
+  in_transit: 45,
+};
+
+function adminOrderStatusTimestamp(order) {
+  if (order.status === "placed") return order.placed_at;
+  if (order.status === "accepted" || order.status === "preparing") return order.accepted_at ?? order.placed_at;
+  if (order.status === "ready_for_pickup" || order.status === "rider_assigned") return order.ready_at ?? order.accepted_at ?? order.placed_at;
+  if (order.status === "picked_up" || order.status === "in_transit") return order.picked_up_at ?? order.ready_at ?? order.accepted_at ?? order.placed_at;
+  return order.placed_at;
+}
+
+function isAdminDelayedOrder(order) {
+  const threshold = ADMIN_DELAY_THRESHOLDS_MINUTES[order?.status];
+  if (threshold == null) return false;
+
+  const timestamp = adminOrderStatusTimestamp(order);
+  const time = new Date(timestamp ?? 0).getTime();
+  if (!time) return false;
+
+  return ((Date.now() - time) / 60000) > threshold;
+}
+
+function averageMinutes(rows, getValue) {
+  const values = rows.map(getValue).filter((value) => Number.isFinite(value) && value >= 0);
+  if (values.length === 0) return null;
+  return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+}
+
 const ORDER_ISSUE_SELECT = `
   id,
   order_id,
@@ -490,6 +525,8 @@ async function getAdminAuditLogs() {
 export async function getAdminOpsSnapshot() {
   const [
     latestOrdersResult,
+    operationalOrdersResult,
+    completedPerformanceOrdersResult,
     orderEventsResult,
     walletLedgerResult,
     paymentTransactionsResult,
@@ -508,6 +545,18 @@ export async function getAdminOpsSnapshot() {
       .select("id, order_code, student_profile_id, vendor_profile_id, rider_profile_id, student_username, rider_username, status, total_amount_mc, delivery_location, dropoff_location_id, dropoff_location_code, dropoff_location_name, dropoff_lat, dropoff_lng, dropoff_zone, dropoff_room_note, dropoff_display_address, gross_order_amount, platform_fee_amount, vendor_net_amount, rider_earning_amount, rider_earning_status, settlement_locked, scheduled_for, placed_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at, rejected_at, needs_admin_attention, admin_attention_note, admin_attention_flagged_at")
       .order("placed_at", { ascending: false })
       .limit(25),
+    supabase
+      .from("orders")
+      .select("id, vendor_profile_id, rider_profile_id, status, dropoff_zone, placed_at, accepted_at, ready_at, picked_up_at, delivered_at, needs_admin_attention")
+      .not("status", "in", "(delivered,cancelled,rejected)")
+      .order("placed_at", { ascending: false })
+      .limit(200),
+    supabase
+      .from("orders")
+      .select("id, placed_at, picked_up_at, delivered_at")
+      .eq("status", "delivered")
+      .order("delivered_at", { ascending: false })
+      .limit(100),
     supabase
       .from("order_events")
       .select("id, order_id, event_type, actor_profile_id, actor_role, from_status, to_status, created_at")
@@ -591,6 +640,8 @@ export async function getAdminOpsSnapshot() {
 
   const results = [
     latestOrdersResult,
+    operationalOrdersResult,
+    completedPerformanceOrdersResult,
     orderEventsResult,
     walletLedgerResult,
     paymentTransactionsResult,
@@ -613,9 +664,123 @@ export async function getAdminOpsSnapshot() {
 
   const vendorStatusById = new Map((vendorStatusesResult.data ?? []).map((row) => [row.profile_id, row]));
   const riderStatusById = new Map((riderStatusesResult.data ?? []).map((row) => [row.profile_id, row]));
+  const operationalOrders = operationalOrdersResult.data ?? [];
+  const activeIssueRows = (orderIssuesResult.data ?? []).filter((issue) => ["open", "in_review"].includes(issue.status));
+  const activeIssueOrderIds = new Set(activeIssueRows.map((issue) => issue.order_id));
+  const zoneRows = Array.from(
+    operationalOrders.reduce((map, order) => {
+      const zoneKey = order.dropoff_zone || "unassigned";
+      const current = map.get(zoneKey) ?? {
+        zone: zoneKey,
+        orders: 0,
+        delayed_orders: 0,
+      };
+
+      current.orders += 1;
+      if (isAdminDelayedOrder(order)) {
+        current.delayed_orders += 1;
+      }
+
+      map.set(zoneKey, current);
+      return map;
+    }, new Map()).values(),
+  ).sort((left, right) => {
+    if (right.orders !== left.orders) return right.orders - left.orders;
+    return left.zone.localeCompare(right.zone);
+  });
+  const issueTypeRows = Array.from(
+    activeIssueRows.reduce((map, issue) => {
+      map.set(issue.issue_type, (map.get(issue.issue_type) ?? 0) + 1);
+      return map;
+    }, new Map()).entries(),
+  ).map(([issue_type, count]) => ({ issue_type, count }))
+    .sort((left, right) => right.count - left.count);
+  const topVendorIssueRows = Array.from(
+    activeIssueRows.reduce((map, issue) => {
+      if (!issue.vendor_profile_id) return map;
+      map.set(issue.vendor_profile_id, (map.get(issue.vendor_profile_id) ?? 0) + 1);
+      return map;
+    }, new Map()).entries(),
+  ).map(([profile_id, issue_count]) => ({ profile_id, issue_count }))
+    .sort((left, right) => right.issue_count - left.issue_count)
+    .slice(0, 3);
+  const topRiderIssueRows = Array.from(
+    activeIssueRows.reduce((map, issue) => {
+      if (!issue.rider_profile_id) return map;
+      map.set(issue.rider_profile_id, (map.get(issue.rider_profile_id) ?? 0) + 1);
+      return map;
+    }, new Map()).entries(),
+  ).map(([profile_id, issue_count]) => ({ profile_id, issue_count }))
+    .sort((left, right) => right.issue_count - left.issue_count)
+    .slice(0, 3);
+  const activeVendorLoadById = operationalOrders.reduce((map, order) => {
+    if (!order.vendor_profile_id || !["placed", "accepted", "preparing", "ready_for_pickup", "rider_assigned"].includes(order.status)) {
+      return map;
+    }
+
+    map.set(order.vendor_profile_id, (map.get(order.vendor_profile_id) ?? 0) + 1);
+    return map;
+  }, new Map());
+  const activeRiderLoadById = operationalOrders.reduce((map, order) => {
+    if (!order.rider_profile_id || !["rider_assigned", "picked_up", "in_transit"].includes(order.status)) {
+      return map;
+    }
+
+    map.set(order.rider_profile_id, (map.get(order.rider_profile_id) ?? 0) + 1);
+    return map;
+  }, new Map());
+  const vendorApprovalRows = (vendorProfilesResult.data ?? []).map((row) => {
+    const status = vendorStatusById.get(row.id);
+    return {
+      ...row,
+      is_approved: Boolean(status?.is_approved),
+      approved_at: status?.approved_at ?? null,
+      rejected_at: status?.rejected_at ?? null,
+      review_note: status?.review_note ?? null,
+      max_active_orders: Number(status?.max_active_orders ?? 6),
+      status: approvalStatusLabel(status?.is_approved, status?.rejected_at),
+    };
+  });
+  const riderVerificationRows = (riderProfilesResult.data ?? []).map((row) => {
+    const status = riderStatusById.get(row.id);
+    return {
+      ...row,
+      is_verified: Boolean(status?.is_verified),
+      is_online: Boolean(status?.is_online),
+      verified_at: status?.verified_at ?? null,
+      rejected_at: status?.rejected_at ?? null,
+      review_note: status?.review_note ?? null,
+      max_active_orders: Number(status?.max_active_orders ?? 2),
+      status: approvalStatusLabel(status?.is_verified, status?.rejected_at),
+    };
+  });
+  const topStrip = {
+    active_orders: operationalOrders.length,
+    ready_for_pickup: operationalOrders.filter((order) => order.status === "ready_for_pickup").length,
+    delayed_orders: operationalOrders.filter((order) => isAdminDelayedOrder(order)).length,
+    flagged_orders: activeIssueOrderIds.size,
+    active_riders: riderVerificationRows.filter((row) => row.is_verified && row.is_online).length,
+    riders_at_capacity: riderVerificationRows.filter((row) => (
+      row.is_verified && (activeRiderLoadById.get(row.id) ?? 0) >= Number(row.max_active_orders ?? 2)
+    )).length,
+    vendors_at_capacity: vendorApprovalRows.filter((row) => (
+      row.is_approved && (activeVendorLoadById.get(row.id) ?? 0) >= Number(row.max_active_orders ?? 6)
+    )).length,
+  };
+  const performance = {
+    avg_order_to_pickup_minutes: averageMinutes(completedPerformanceOrdersResult.data ?? [], (order) => {
+      if (!order?.placed_at || !order?.picked_up_at) return null;
+      return (new Date(order.picked_up_at).getTime() - new Date(order.placed_at).getTime()) / 60000;
+    }),
+    avg_pickup_to_delivery_minutes: averageMinutes(completedPerformanceOrdersResult.data ?? [], (order) => {
+      if (!order?.picked_up_at || !order?.delivered_at) return null;
+      return (new Date(order.delivered_at).getTime() - new Date(order.picked_up_at).getTime()) / 60000;
+    }),
+  };
 
   return {
     latestOrders: latestOrdersResult.data ?? [],
+    operationalOrders,
     orderEvents: orderEventsResult.data ?? [],
     walletLedger: walletLedgerResult.data ?? [],
     manualTopupRequests: paymentTransactionsResult.data ?? [],
@@ -624,31 +789,19 @@ export async function getAdminOpsSnapshot() {
     payoutRequests: payoutRequestsResult.data ?? [],
     adminAuditLogs: adminAuditLogsResult.data ?? [],
     orderIssues: orderIssuesResult.data ?? [],
-    vendorApprovals: (vendorProfilesResult.data ?? []).map((row) => {
-      const status = vendorStatusById.get(row.id);
-      return {
-        ...row,
-        is_approved: Boolean(status?.is_approved),
-        approved_at: status?.approved_at ?? null,
-        rejected_at: status?.rejected_at ?? null,
-        review_note: status?.review_note ?? null,
-        max_active_orders: Number(status?.max_active_orders ?? 6),
-        status: approvalStatusLabel(status?.is_approved, status?.rejected_at),
-      };
-    }),
-    riderVerifications: (riderProfilesResult.data ?? []).map((row) => {
-      const status = riderStatusById.get(row.id);
-      return {
-        ...row,
-        is_verified: Boolean(status?.is_verified),
-        is_online: Boolean(status?.is_online),
-        verified_at: status?.verified_at ?? null,
-        rejected_at: status?.rejected_at ?? null,
-        review_note: status?.review_note ?? null,
-        max_active_orders: Number(status?.max_active_orders ?? 2),
-        status: approvalStatusLabel(status?.is_verified, status?.rejected_at),
-      };
-    }),
+    metrics: {
+      topStrip,
+      zones: zoneRows,
+      issues: {
+        open_count: activeIssueRows.length,
+        by_type: issueTypeRows,
+        top_vendors: topVendorIssueRows,
+        top_riders: topRiderIssueRows,
+      },
+      performance,
+    },
+    vendorApprovals: vendorApprovalRows,
+    riderVerifications: riderVerificationRows,
   };
 }
 

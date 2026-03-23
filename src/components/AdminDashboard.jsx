@@ -184,6 +184,15 @@ function SummaryCard({ label, value, hint }) {
   );
 }
 
+function MetricListRow({ label, value, tone = "neutral" }) {
+  return (
+    <div className="compact-row admin-metric-row">
+      <span>{label}</span>
+      <span className={`status-pill ${tone}`}>{value}</span>
+    </div>
+  );
+}
+
 function DrawerSection({ title, children }) {
   return (
     <section className="admin-drawer-section">
@@ -240,29 +249,52 @@ export default function AdminDashboard({
   const [issueRiderFilter, setIssueRiderFilter] = useState("all");
   const [issueActionPending, setIssueActionPending] = useState(false);
   const activeViewLabel = NAV_ITEMS.find((item) => item.id === activeView)?.label || "Queue";
+  const operationalOrders = snapshot.operationalOrders ?? snapshot.latestOrders ?? [];
+  const metrics = snapshot.metrics ?? {
+    topStrip: {
+      active_orders: 0,
+      ready_for_pickup: 0,
+      delayed_orders: 0,
+      flagged_orders: 0,
+      active_riders: 0,
+      riders_at_capacity: 0,
+      vendors_at_capacity: 0,
+    },
+    zones: [],
+    issues: {
+      open_count: 0,
+      by_type: [],
+      top_vendors: [],
+      top_riders: [],
+    },
+    performance: {
+      avg_order_to_pickup_minutes: null,
+      avg_pickup_to_delivery_minutes: null,
+    },
+  };
 
   const vendorMap = useMemo(() => new Map((snapshot.vendorApprovals ?? []).map((row) => [row.id, row])), [snapshot.vendorApprovals]);
   const riderMap = useMemo(() => new Map((snapshot.riderVerifications ?? []).map((row) => [row.id, row])), [snapshot.riderVerifications]);
   const vendorCapacityLoadById = useMemo(() => {
     const map = new Map();
 
-    for (const order of snapshot.latestOrders ?? []) {
+    for (const order of operationalOrders) {
       if (!order?.vendor_profile_id || !VENDOR_CAPACITY_STATUSES.has(order.status) || !isActionableScheduledOrder(order)) continue;
       map.set(order.vendor_profile_id, (map.get(order.vendor_profile_id) ?? 0) + 1);
     }
 
     return map;
-  }, [snapshot.latestOrders]);
+  }, [operationalOrders]);
   const riderCapacityLoadById = useMemo(() => {
     const map = new Map();
 
-    for (const order of snapshot.latestOrders ?? []) {
+    for (const order of operationalOrders) {
       if (!order?.rider_profile_id || !RIDER_CAPACITY_STATUSES.has(order.status)) continue;
       map.set(order.rider_profile_id, (map.get(order.rider_profile_id) ?? 0) + 1);
     }
 
     return map;
-  }, [snapshot.latestOrders]);
+  }, [operationalOrders]);
   const activeIssueCountByOrderId = useMemo(() => {
     const map = new Map();
 
@@ -280,10 +312,10 @@ export default function AdminDashboard({
     .map((order) => ({ ...order, reasons: problemReasons(order, activeIssueCountByOrderId.get(order.id) ?? 0) }))
     .filter((order) => order.reasons.length > 0);
   const activeReportedIssues = (snapshot.orderIssues ?? []).filter((issue) => isActiveOrderIssue(issue));
-  const activeOrders = (snapshot.latestOrders ?? []).filter((order) => !["delivered", "cancelled", "rejected"].includes(order.status));
-  const delayedOrders = (snapshot.latestOrders ?? []).filter((order) => isDelayedOrder(order));
-  const flaggedOrders = (snapshot.latestOrders ?? []).filter((order) => order.needs_admin_attention);
-  const readyForPickupOrders = (snapshot.latestOrders ?? []).filter((order) => order.status === "ready_for_pickup");
+  const activeOrders = operationalOrders.filter((order) => !["delivered", "cancelled", "rejected"].includes(order.status));
+  const delayedOrders = operationalOrders.filter((order) => isDelayedOrder(order));
+  const flaggedOrders = operationalOrders.filter((order) => order.needs_admin_attention || (activeIssueCountByOrderId.get(order.id) ?? 0) > 0);
+  const readyForPickupOrders = operationalOrders.filter((order) => order.status === "ready_for_pickup");
   const readyWithoutRiderOrders = readyForPickupOrders.filter((order) => !order.rider_profile_id);
   const vendorsAtCapacity = (snapshot.vendorApprovals ?? []).filter((row) => (
     row.is_approved && (vendorCapacityLoadById.get(row.id) ?? 0) >= Number(row.max_active_orders ?? 6)
@@ -433,14 +465,92 @@ export default function AdminDashboard({
     content = (
       <div className="admin-content-stack">
         <div className="admin-summary-grid">
-          <SummaryCard label="Active orders" value={String(activeOrders.length)} hint="Open operational flow" />
-          <SummaryCard label="Delayed orders" value={String(delayedOrders.length)} hint="Past threshold" />
-          <SummaryCard label="Pending payouts" value={String((snapshot.payoutRequests ?? []).filter((row) => ["requested", "approved"].includes(row.status)).length)} hint="Finance queue" />
-          <SummaryCard label="Open issues" value={String(activeReportedIssues.length)} hint="Student-reported exceptions" />
-          <SummaryCard label="Vendor approvals" value={String(vendorReviews.length)} hint="Awaiting decision" />
-          <SummaryCard label="Rider verifications" value={String(riderReviews.length)} hint="Awaiting decision" />
-          <SummaryCard label="Today's platform revenue" value={`GHS ${formatAmount(todayRevenue)}`} hint="From delivered orders in view" />
-          <SummaryCard label="Vendor earnings on hold" value={`GHS ${formatAmount(vendorOnHold)}`} hint="Not withdrawable yet" />
+          <SummaryCard label="Active orders" value={String(metrics.topStrip.active_orders)} hint="Open operational flow" />
+          <SummaryCard label="Ready for pickup" value={String(metrics.topStrip.ready_for_pickup)} hint="Pickup queue" />
+          <SummaryCard label="Delayed orders" value={String(metrics.topStrip.delayed_orders)} hint="Past threshold" />
+          <SummaryCard label="Flagged orders" value={String(metrics.topStrip.flagged_orders)} hint="Issue-linked orders" />
+          <SummaryCard label="Active riders" value={String(metrics.topStrip.active_riders)} hint="Verified and online" />
+          <SummaryCard label="Riders at capacity" value={String(metrics.topStrip.riders_at_capacity)} hint="Cannot take more now" />
+          <SummaryCard label="Vendors at capacity" value={String(metrics.topStrip.vendors_at_capacity)} hint="Queue is full" />
+        </div>
+        <div className="admin-board-grid">
+          <div className="card">
+            <div className="section-title-row">
+              <div>
+                <p className="eyebrow-label">Zones</p>
+                <h2>Load by drop-off zone</h2>
+              </div>
+            </div>
+            <div className="compact-list">
+              {(metrics.zones ?? []).slice(0, 6).map((row) => (
+                <div className="compact-row admin-zone-row" key={row.zone}>
+                  <div>
+                    <strong>{formatDropoffZone(row.zone)}</strong>
+                    <p className="muted">{row.orders} orders · {row.delayed_orders} delayed</p>
+                  </div>
+                  <span className={`status-pill ${row.delayed_orders > 0 ? "accent" : "neutral"}`}>{row.orders}</span>
+                </div>
+              ))}
+              {(metrics.zones ?? []).length === 0 ? <p className="muted">No active zone load right now.</p> : null}
+            </div>
+          </div>
+          <div className="card">
+            <div className="section-title-row">
+              <div>
+                <p className="eyebrow-label">Issues</p>
+                <h2>Current issue picture</h2>
+              </div>
+            </div>
+            <div className="compact-list">
+              <MetricListRow label="Open issues" value={String(metrics.issues.open_count ?? 0)} tone={(metrics.issues.open_count ?? 0) > 0 ? "accent" : "neutral"} />
+              {(metrics.issues.by_type ?? []).slice(0, 5).map((row) => (
+                <MetricListRow key={row.issue_type} label={formatIssueType(row.issue_type)} value={String(row.count)} tone="neutral" />
+              ))}
+            </div>
+            {(metrics.issues.top_vendors ?? []).length > 0 ? (
+              <div className="stack admin-mini-section">
+                <span className="eyebrow-label">Most affected vendors</span>
+                {(metrics.issues.top_vendors ?? []).map((row) => (
+                  <div className="row-inline" key={row.profile_id}>
+                    <strong>{profileLabel(vendorMap.get(row.profile_id))}</strong>
+                    <span className="muted">{row.issue_count} issues</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {(metrics.issues.top_riders ?? []).length > 0 ? (
+              <div className="stack admin-mini-section">
+                <span className="eyebrow-label">Most affected riders</span>
+                {(metrics.issues.top_riders ?? []).map((row) => (
+                  <div className="row-inline" key={row.profile_id}>
+                    <strong>{profileLabel(riderMap.get(row.profile_id))}</strong>
+                    <span className="muted">{row.issue_count} issues</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <div className="card">
+            <div className="section-title-row">
+              <div>
+                <p className="eyebrow-label">Performance</p>
+                <h2>Delivery timing</h2>
+              </div>
+            </div>
+            <div className="compact-list">
+              <MetricListRow
+                label="Order to pickup"
+                value={metrics.performance.avg_order_to_pickup_minutes != null ? `${metrics.performance.avg_order_to_pickup_minutes} min` : "n/a"}
+                tone="neutral"
+              />
+              <MetricListRow
+                label="Pickup to delivery"
+                value={metrics.performance.avg_pickup_to_delivery_minutes != null ? `${metrics.performance.avg_pickup_to_delivery_minutes} min` : "n/a"}
+                tone="neutral"
+              />
+            </div>
+            <p className="muted">Approximate averages from recent delivered orders.</p>
+          </div>
         </div>
         <div className="admin-board-grid">
           <div className="card admin-primary-board">

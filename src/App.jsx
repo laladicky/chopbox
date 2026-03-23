@@ -1894,6 +1894,7 @@ export default function App() {
       {profile?.role === "admin" ? (
         <AdminDashboard snapshot={adminOps ?? {
           latestOrders: [],
+          operationalOrders: [],
           orderEvents: [],
           walletLedger: [],
           manualTopupRequests: [],
@@ -1902,6 +1903,28 @@ export default function App() {
           payoutRequests: [],
           adminAuditLogs: [],
           orderIssues: [],
+          metrics: {
+            topStrip: {
+              active_orders: 0,
+              ready_for_pickup: 0,
+              delayed_orders: 0,
+              flagged_orders: 0,
+              active_riders: 0,
+              riders_at_capacity: 0,
+              vendors_at_capacity: 0,
+            },
+            zones: [],
+            issues: {
+              open_count: 0,
+              by_type: [],
+              top_vendors: [],
+              top_riders: [],
+            },
+            performance: {
+              avg_order_to_pickup_minutes: null,
+              avg_pickup_to_delivery_minutes: null,
+            },
+          },
           vendorApprovals: [],
           riderVerifications: [],
         }}

@@ -1190,6 +1190,20 @@ h3 {
   border-top: 1px solid rgba(20, 49, 39, 0.07);
 }
 
+.admin-metric-row {
+  align-items: center;
+}
+
+.admin-zone-row {
+  align-items: center;
+}
+
+.admin-mini-section {
+  gap: 0.45rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid rgba(20, 49, 39, 0.06);
+}
+
 .detail-row-subtle {
   align-items: baseline;
 }
