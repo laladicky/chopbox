@@ -21,17 +21,19 @@ export function formatDropoffDisplayAddress(record) {
 }
 
 export function formatDropoffMeta(record, options = {}) {
+  const includeCode = options.includeCode ?? true;
+  const includeZone = options.includeZone ?? true;
   const includeRoomNote = options.includeRoomNote ?? true;
   const parts = [];
   const code = record?.dropoff_location_code || record?.code;
   const zone = record?.dropoff_zone || record?.zone;
   const roomNote = includeRoomNote ? record?.dropoff_room_note : null;
 
-  if (code) {
+  if (includeCode && code) {
     parts.push(code);
   }
 
-  if (zone) {
+  if (includeZone && zone) {
     parts.push(formatDropoffZone(zone));
   }
 

@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { CreditCard, ReceiptText, Search, ShoppingBag, Store, WalletMinimal } from "lucide-react";
 import DropoffLocationPicker from "./DropoffLocationPicker.jsx";
 import {
-  formatDropoffDisplayAddress,
   formatDropoffMeta,
+  formatDropoffTitle,
 } from "../lib/dropoff.js";
 
 const MENU_FILTERS = ["all", "meals", "rice", "drinks", "snacks"];
@@ -197,8 +197,8 @@ function StudentOrderCard({
   actionPending,
   onCancelScheduledOrder,
 }) {
-  const dropoffAddress = formatDropoffDisplayAddress(order);
-  const dropoffMeta = formatDropoffMeta(order);
+  const dropoffTitle = formatDropoffTitle(order);
+  const dropoffMeta = formatDropoffMeta(order, { includeCode: false });
 
   if (!order) {
     return (
@@ -248,10 +248,10 @@ function StudentOrderCard({
           <span>Total</span>
           <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
         </div>
-        {dropoffAddress ? (
+        {dropoffTitle ? (
           <div className="detail-row">
             <span>Drop-off</span>
-            <strong>{dropoffAddress}</strong>
+            <strong>{dropoffTitle}</strong>
           </div>
         ) : null}
       </div>

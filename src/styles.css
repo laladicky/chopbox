@@ -1140,6 +1140,17 @@ h3 {
   border-top: 1px solid rgba(20, 49, 39, 0.07);
 }
 
+.detail-row-subtle {
+  align-items: baseline;
+}
+
+.dropoff-secondary-code {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #66786e;
+  letter-spacing: 0.03em;
+}
+
 .compact-row {
   align-items: flex-start;
   padding: 0.75rem 0;

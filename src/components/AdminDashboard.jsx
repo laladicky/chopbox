@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import {
   formatDropoffDisplayAddress,
+  formatDropoffTitle,
   formatDropoffZone,
 } from "../lib/dropoff.js";
 
@@ -696,6 +697,8 @@ export default function AdminDashboard({
     const rider = riderMap.get(order.rider_profile_id);
     const orderIssues = problemReasons(order);
     const batchRunSize = activeBatchRunSize(order, snapshot.latestOrders);
+    const dropoffTitle = formatDropoffTitle(order);
+    const dropoffDisplayAddress = formatDropoffDisplayAddress(order);
     drawerContent = (
       <>
         <div className="drawer-header">
@@ -713,9 +716,15 @@ export default function AdminDashboard({
             <DrawerRow label="Rider" value={order.rider_username || profileLabel(rider)} />
             <DrawerRow label="Issue state" value={orderIssueLabel(order)} />
           </DrawerSection>
-            <DrawerSection title="Fulfillment">
-            <DrawerRow label="Drop-off" value={formatDropoffDisplayAddress(order) || "Not set"} />
-            {order.dropoff_location_code ? <DrawerRow label="Code" value={order.dropoff_location_code} /> : null}
+          <DrawerSection title="Fulfillment">
+            <DrawerRow label="Drop-off" value={dropoffTitle || dropoffDisplayAddress || "Not set"} />
+            {dropoffDisplayAddress && dropoffDisplayAddress !== dropoffTitle ? <DrawerRow label="Display" value={dropoffDisplayAddress} /> : null}
+            {order.dropoff_location_code ? (
+              <div className="detail-row detail-row-subtle">
+                <span>Code</span>
+                <span className="dropoff-secondary-code">{order.dropoff_location_code}</span>
+              </div>
+            ) : null}
             {order.dropoff_zone ? <DrawerRow label="Zone" value={formatDropoffZone(order.dropoff_zone)} /> : null}
             {order.dropoff_room_note ? <DrawerRow label="Room note" value={order.dropoff_room_note} /> : null}
             {batchRunSize > 1 ? <DrawerRow label="Pickup run" value={`${batchRunSize} orders with same rider`} /> : null}

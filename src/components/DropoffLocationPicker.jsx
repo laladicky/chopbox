@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import {
   formatDropoffMeta,
-  formatDropoffSelectionPreview,
   formatDropoffZone,
 } from "../lib/dropoff.js";
 
@@ -52,12 +51,9 @@ export default function DropoffLocationPicker({
 
         {selectedLocation ? (
           <div className="surface-strip dropoff-selection-card">
-            <div className="row-inline">
-              <strong>{selectedLocation.name}</strong>
-              <span className="status-pill neutral">{selectedLocation.code}</span>
-            </div>
-            <span className="muted">{formatDropoffMeta(selectedLocation, { includeRoomNote: false })}</span>
-            <span>{formatDropoffSelectionPreview(selectedLocation, roomNote)}</span>
+            <strong>{selectedLocation.name}</strong>
+            {selectedLocation.zone ? <span className="muted">{formatDropoffZone(selectedLocation.zone)}</span> : null}
+            {roomNote.trim() ? <span>{roomNote.trim()}</span> : null}
           </div>
         ) : (
           <p className="muted">Choose a predefined campus drop-off point for this order.</p>
@@ -127,7 +123,7 @@ export default function DropoffLocationPicker({
                   >
                     <div className="location-option-copy">
                       <strong>{location.name}</strong>
-                      <span>{formatDropoffMeta(location, { includeRoomNote: false })}</span>
+                      <span>{formatDropoffMeta(location, { includeCode: false, includeRoomNote: false })}</span>
                     </div>
                   </button>
                 ))

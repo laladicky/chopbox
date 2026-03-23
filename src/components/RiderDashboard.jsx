@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { ArrowLeft, Bike, CheckCircle2, Clock3, HandCoins, Truck, WalletMinimal } from "lucide-react";
 import {
-  formatDropoffDisplayAddress,
   formatDropoffMeta,
+  formatDropoffTitle,
 } from "../lib/dropoff.js";
 
 const ACTIVE_DELIVERY_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
@@ -163,8 +163,8 @@ function DeliveryCard({
   onConfirmDelivery,
   actionPending,
 }) {
-  const dropoffAddress = formatDropoffDisplayAddress(order);
-  const dropoffMeta = formatDropoffMeta(order);
+  const dropoffTitle = formatDropoffTitle(order);
+  const dropoffMeta = formatDropoffMeta(order, { includeCode: false });
 
   return (
     <div className="card nested operational-card">
@@ -192,10 +192,10 @@ function DeliveryCard({
           <span>Pickup</span>
           <strong>{pickupLocation(order)}</strong>
         </div>
-        {dropoffAddress ? (
+        {dropoffTitle ? (
           <div className="detail-row">
             <span>Dropoff</span>
-            <strong>{dropoffAddress}</strong>
+            <strong>{dropoffTitle}</strong>
           </div>
         ) : null}
         <div className="detail-row">
@@ -441,8 +441,8 @@ export default function RiderDashboard({
             <div className="list cards rider-grid">
               {sortedIncomingOrders.map((order) => (
                 (() => {
-                  const dropoffAddress = formatDropoffDisplayAddress(order);
-                  const dropoffMeta = formatDropoffMeta(order);
+                  const dropoffTitle = formatDropoffTitle(order);
+                  const dropoffMeta = formatDropoffMeta(order, { includeCode: false });
 
                   return (
                     <div className="card nested operational-card" key={order.id}>
@@ -474,10 +474,10 @@ export default function RiderDashboard({
                           <span>Pickup</span>
                           <strong>{pickupLocation(order)}</strong>
                         </div>
-                        {dropoffAddress ? (
+                        {dropoffTitle ? (
                           <div className="detail-row">
                             <span>Dropoff</span>
-                            <strong>{dropoffAddress}</strong>
+                            <strong>{dropoffTitle}</strong>
                           </div>
                         ) : null}
                       </div>
@@ -548,8 +548,8 @@ export default function RiderDashboard({
             <div className="list cards rider-grid">
               {completedDeliveries.map((order) => {
                 const earning = findOrderEarning(earnings, order.id);
-                const dropoffAddress = formatDropoffDisplayAddress(order);
-                const dropoffMeta = formatDropoffMeta(order);
+                const dropoffTitle = formatDropoffTitle(order);
+                const dropoffMeta = formatDropoffMeta(order, { includeCode: false });
 
                 return (
                   <div className="card nested operational-card" key={order.id}>
@@ -575,10 +575,10 @@ export default function RiderDashboard({
                         <span>Vendor</span>
                         <strong>{vendorName(order)}</strong>
                       </div>
-                      {dropoffAddress ? (
+                      {dropoffTitle ? (
                         <div className="detail-row">
                           <span>Dropoff</span>
-                          <strong>{dropoffAddress}</strong>
+                          <strong>{dropoffTitle}</strong>
                         </div>
                       ) : null}
                     </div>
