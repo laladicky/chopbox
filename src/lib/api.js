@@ -1,4 +1,33 @@
 import { supabase } from "./supabase.js";
+import { CURRENT_TERMS_VERSION } from "./terms.js";
+
+const ORDER_ISSUE_SELECT = `
+  id,
+  order_id,
+  issue_type,
+  description,
+  status,
+  reported_by_profile_id,
+  vendor_profile_id,
+  rider_profile_id,
+  created_at,
+  updated_at,
+  resolved_at,
+  resolution_note,
+  admin_actor_profile_id,
+  order:orders!order_issues_order_id_fkey (
+    id,
+    order_code,
+    status,
+    placed_at,
+    student_username,
+    vendor_profile_id,
+    rider_profile_id,
+    dropoff_location_name,
+    dropoff_zone,
+    dropoff_display_address
+  )
+`;
 
 function getAppUrl() {
   const configured = import.meta.env.VITE_APP_URL?.trim();
@@ -147,7 +176,7 @@ export async function getMyProfile() {
   const userId = await requireCurrentUserId();
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, role, full_name, username, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at")
+    .select("id, role, full_name, username, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at, terms_accepted_at, terms_version")
     .eq("id", userId)
     .single();
 
@@ -217,7 +246,7 @@ export async function completeOnboarding(values) {
     .from("profiles")
     .update(payload)
     .eq("id", userId)
-    .select("id, role, full_name, username, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at")
+    .select("id, role, full_name, username, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at, terms_accepted_at, terms_version")
     .single();
 
   if (error) {
@@ -229,6 +258,27 @@ export async function completeOnboarding(values) {
 
 export async function updateMyProfile(values) {
   return completeOnboarding(values);
+}
+
+export async function acceptCurrentTerms() {
+  const userId = await requireCurrentUserId();
+  const acceptedAt = new Date().toISOString();
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({
+      terms_accepted_at: acceptedAt,
+      terms_version: CURRENT_TERMS_VERSION,
+      updated_at: acceptedAt,
+    })
+    .eq("id", userId)
+    .select("id, role, full_name, username, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at, terms_accepted_at, terms_version")
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
 }
 
 export async function getMyWallet() {
@@ -269,6 +319,20 @@ export async function getMyNotifications() {
     .eq("profile_id", userId)
     .order("created_at", { ascending: false })
     .limit(20);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data ?? [];
+}
+
+export async function getVisibleOrderIssues() {
+  const { data, error } = await supabase
+    .from("order_issues")
+    .select(ORDER_ISSUE_SELECT)
+    .order("created_at", { ascending: false })
+    .limit(50);
 
   if (error) {
     throw new Error(error.message);
@@ -437,6 +501,7 @@ export async function getAdminOpsSnapshot() {
     vendorStatusesResult,
     riderProfilesResult,
     riderStatusesResult,
+    orderIssuesResult,
   ] = await Promise.all([
     supabase
       .from("orders")
@@ -517,6 +582,11 @@ export async function getAdminOpsSnapshot() {
       .select("profile_id, is_verified, is_online, verified_at, rejected_at, review_note, max_active_orders, updated_at")
       .order("updated_at", { ascending: false })
       .limit(25),
+    supabase
+      .from("order_issues")
+      .select(ORDER_ISSUE_SELECT)
+      .order("created_at", { ascending: false })
+      .limit(50),
   ]);
 
   const results = [
@@ -532,6 +602,7 @@ export async function getAdminOpsSnapshot() {
     vendorStatusesResult,
     riderProfilesResult,
     riderStatusesResult,
+    orderIssuesResult,
   ];
 
   for (const result of results) {
@@ -552,6 +623,7 @@ export async function getAdminOpsSnapshot() {
     riderEarnings: riderEarningsResult.data ?? [],
     payoutRequests: payoutRequestsResult.data ?? [],
     adminAuditLogs: adminAuditLogsResult.data ?? [],
+    orderIssues: orderIssuesResult.data ?? [],
     vendorApprovals: (vendorProfilesResult.data ?? []).map((row) => {
       const status = vendorStatusById.get(row.id);
       return {
@@ -795,4 +867,12 @@ export async function adminSetVendorCapacity(payload) {
 
 export async function adminSetRiderCapacity(payload) {
   return invokeFunction("admin-set-rider-capacity", payload);
+}
+
+export async function reportOrderIssue(payload) {
+  return invokeFunction("report-order-issue", payload);
+}
+
+export async function adminUpdateOrderIssue(payload) {
+  return invokeFunction("admin-update-order-issue", payload);
 }

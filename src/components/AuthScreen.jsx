@@ -7,7 +7,7 @@ const ROLE_OPTIONS = [
   { id: "rider", label: "Rider", icon: Bike },
 ];
 
-export default function AuthScreen({ onSignIn, onSignUp, pending, error, message }) {
+export default function AuthScreen({ onSignIn, onSignUp, onOpenTerms, pending, error, message }) {
   const [mode, setMode] = useState("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -143,6 +143,14 @@ export default function AuthScreen({ onSignIn, onSignUp, pending, error, message
           </label>
 
           {mode === "signup" ? <p className="muted">Use 8+ characters, one number, and one symbol.</p> : null}
+
+          <p className="muted auth-terms-note">
+            By continuing, you agree to the ChopBox Terms & Conditions.
+            {" "}
+            <button type="button" className="link-button" onClick={onOpenTerms}>
+              Read terms
+            </button>
+          </p>
 
           <button type="submit" disabled={pending}>
             {pending

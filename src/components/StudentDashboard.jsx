@@ -5,6 +5,13 @@ import {
   formatDropoffMeta,
   formatDropoffTitle,
 } from "../lib/dropoff.js";
+import {
+  formatIssueStatus,
+  formatIssueType,
+  isActiveOrderIssue,
+  latestOrderIssueForOrder,
+  ORDER_ISSUE_TYPES,
+} from "../lib/issues.js";
 
 const MENU_FILTERS = ["all", "meals", "rice", "drinks", "snacks"];
 const HISTORY_STORAGE_KEY = "chopbox-cleared-history";
@@ -104,6 +111,10 @@ function isActiveStudentOrder(order) {
   return !["delivered", "cancelled", "rejected"].includes(order?.status);
 }
 
+function canReportIssue(order) {
+  return Boolean(order) && !["cancelled", "rejected"].includes(order?.status);
+}
+
 function orderStatusTone(status) {
   if (["delivered"].includes(status)) return "success";
   if (["cancelled", "rejected", "delivery_failed"].includes(status)) return "danger";
@@ -192,10 +203,12 @@ function filterMatches(item, searchTerm, category) {
 
 function StudentOrderCard({
   order,
+  issue,
   canCancel,
   hasActiveDeliveryPin,
   actionPending,
   onCancelScheduledOrder,
+  onReportIssue,
 }) {
   const dropoffTitle = formatDropoffTitle(order);
   const dropoffMeta = formatDropoffMeta(order, { includeCode: false });
@@ -226,6 +239,13 @@ function StudentOrderCard({
       {order.needs_admin_attention ? (
         <p className="message info">
           {order.admin_attention_note || "We're checking an issue with this order."}
+        </p>
+      ) : null}
+
+      {issue ? (
+        <p className="message info">
+          {formatIssueType(issue.issue_type)} issue {formatIssueStatus(issue.status).toLowerCase()}.
+          {issue.resolution_note ? ` ${issue.resolution_note}` : ""}
         </p>
       ) : null}
 
@@ -276,15 +296,29 @@ function StudentOrderCard({
         </div>
       ) : null}
 
-      {canCancel ? (
-        <button
-          type="button"
-          className="secondary cta-wide"
-          onClick={() => onCancelScheduledOrder(order.id)}
-          disabled={actionPending}
-        >
-          Cancel and release credits
-        </button>
+      {order ? (
+        <div className="actions">
+          {canReportIssue(order) ? (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => onReportIssue(order)}
+              disabled={actionPending || Boolean(issue && isActiveOrderIssue(issue))}
+            >
+              {issue && isActiveOrderIssue(issue) ? "Issue reported" : "Report issue"}
+            </button>
+          ) : null}
+          {canCancel ? (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => onCancelScheduledOrder(order.id)}
+              disabled={actionPending}
+            >
+              Cancel and release credits
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </article>
   );
@@ -294,6 +328,7 @@ export default function StudentDashboard({
   profileName,
   wallet,
   orders,
+  issues,
   topupRequests,
   topupAmountGhs,
   vendors,
@@ -317,6 +352,7 @@ export default function StudentDashboard({
   onQuantityChange,
   onPlaceOrder,
   onCancelScheduledOrder,
+  onReportIssue,
   onTopupAmountChange,
   onRequestTopup,
   actionPending,
@@ -328,6 +364,9 @@ export default function StudentDashboard({
   const [trackedOrderId, setTrackedOrderId] = useState("");
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [clearedHistoryIds, setClearedHistoryIds] = useState([]);
+  const [issueModalOrder, setIssueModalOrder] = useState(null);
+  const [issueType, setIssueType] = useState("missing_item");
+  const [issueDescription, setIssueDescription] = useState("");
   const currentOrder = orders[0] ?? null;
   const subtotalMc = menuItems.reduce((sum, item) => sum + (item.price_mc * (cart[item.id] ?? 0)), 0);
   const totalAmountMc = subtotalMc + (subtotalMc > 0 ? deliveryFeeMc : 0);
@@ -354,6 +393,18 @@ export default function StudentDashboard({
     () => Object.entries(groupHistoryOrders(visibleHistoryOrders)),
     [visibleHistoryOrders],
   );
+  const issueByOrderId = useMemo(() => {
+    const map = new Map();
+
+    for (const issue of issues ?? []) {
+      const current = map.get(issue.order_id);
+      if (!current || new Date(issue.created_at ?? 0).getTime() > new Date(current.created_at ?? 0).getTime()) {
+        map.set(issue.order_id, issue);
+      }
+    }
+
+    return map;
+  }, [issues]);
 
   useEffect(() => {
     setClearedHistoryIds(readClearedHistory());
@@ -364,6 +415,12 @@ export default function StudentDashboard({
       setTrackedOrderId(activeOrders[0].id);
     }
   }, [activeOrders, trackedOrderId]);
+
+  function openIssueModal(order) {
+    setIssueModalOrder(order);
+    setIssueType("missing_item");
+    setIssueDescription("");
+  }
 
   return (
     <section className="student-shell">
@@ -505,10 +562,12 @@ export default function StudentDashboard({
 
           <StudentOrderCard
             order={currentOrder}
+            issue={issueByOrderId.get(currentOrder?.id)}
             canCancel={currentOrderCanCancel}
             hasActiveDeliveryPin={currentOrderHasActiveDeliveryPin}
             actionPending={actionPending}
             onCancelScheduledOrder={onCancelScheduledOrder}
+            onReportIssue={openIssueModal}
           />
         </div>
       ) : null}
@@ -723,6 +782,11 @@ export default function StudentDashboard({
                           </span>
                         </div>
                         {order.scheduled_for ? <p className="muted">{formatDateTime(order.scheduled_for)}</p> : null}
+                        {issueByOrderId.get(order.id) ? (
+                          <p className="muted">
+                            {formatIssueType(issueByOrderId.get(order.id).issue_type)} issue {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
+                          </p>
+                        ) : null}
                       </div>
                       <div className="row-action-group">
                         <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
@@ -734,6 +798,16 @@ export default function StudentDashboard({
                           >
                             Track
                           </button>
+                          {canReportIssue(order) ? (
+                            <button
+                              type="button"
+                              className="secondary compact-button"
+                              onClick={() => openIssueModal(order)}
+                              disabled={actionPending || Boolean(issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)))}
+                            >
+                              {issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)) ? "Issue open" : "Report issue"}
+                            </button>
+                          ) : null}
                           {isScheduledOrderLocked(order) ? (
                             <button
                               type="button"
@@ -781,8 +855,25 @@ export default function StudentDashboard({
                                   </span>
                                 </div>
                                 <p className="muted">{formatDateTime(order.delivered_at ?? order.updated_at ?? order.placed_at)}</p>
+                                {issueByOrderId.get(order.id) ? (
+                                  <p className="muted">
+                                    {formatIssueType(issueByOrderId.get(order.id).issue_type)} issue {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
+                                  </p>
+                                ) : null}
                               </div>
-                              <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                              <div className="row-action-group">
+                                <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                                {canReportIssue(order) ? (
+                                  <button
+                                    type="button"
+                                    className="secondary compact-button"
+                                    onClick={() => openIssueModal(order)}
+                                    disabled={actionPending || Boolean(issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)))}
+                                  >
+                                    {issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)) ? "Issue open" : "Report issue"}
+                                  </button>
+                                ) : null}
+                              </div>
                             </div>
                           ))}
                         </div>
@@ -797,10 +888,12 @@ export default function StudentDashboard({
           {ordersView === "active" ? (
             <StudentOrderCard
               order={trackedOrder}
+              issue={issueByOrderId.get(trackedOrder?.id)}
               canCancel={isScheduledOrderLocked(trackedOrder)}
               hasActiveDeliveryPin={hasActiveDeliveryPin(trackedOrder)}
               actionPending={actionPending}
               onCancelScheduledOrder={onCancelScheduledOrder}
+              onReportIssue={openIssueModal}
             />
           ) : null}
 
@@ -850,6 +943,55 @@ export default function StudentDashboard({
                 className="secondary"
                 onClick={() => setHistoryModalOpen(false)}
               >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {issueModalOrder ? (
+        <div className="modal-overlay" onClick={() => setIssueModalOrder(null)}>
+          <div className="confirm-modal issue-report-modal" onClick={(event) => event.stopPropagation()}>
+            <h3>Report order issue</h3>
+            <p className="muted">{displayOrderCode(issueModalOrder)} · {formatDropoffTitle(issueModalOrder) || "Drop-off not set"}</p>
+            <div className="stack">
+              <label>
+                <span>Issue type</span>
+                <select value={issueType} onChange={(event) => setIssueType(event.target.value)}>
+                  {ORDER_ISSUE_TYPES.map((value) => (
+                    <option key={value} value={value}>
+                      {formatIssueType(value)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>Description (optional)</span>
+                <textarea
+                  rows={4}
+                  maxLength={500}
+                  value={issueDescription}
+                  onChange={(event) => setIssueDescription(event.target.value)}
+                  placeholder="Add a short note for admin review."
+                />
+              </label>
+            </div>
+            <div className="actions">
+              <button
+                type="button"
+                onClick={async () => {
+                  const result = await onReportIssue(issueModalOrder.id, issueType, issueDescription);
+                  if (!result) return;
+                  setIssueModalOrder(null);
+                  setIssueType("missing_item");
+                  setIssueDescription("");
+                }}
+                disabled={actionPending}
+              >
+                Submit issue
+              </button>
+              <button type="button" className="secondary" onClick={() => setIssueModalOrder(null)}>
                 Cancel
               </button>
             </div>

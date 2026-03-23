@@ -5,6 +5,11 @@ import {
   formatDropoffTitle,
   formatDropoffZone,
 } from "../lib/dropoff.js";
+import {
+  formatIssueStatus,
+  formatIssueType,
+  isActiveOrderIssue,
+} from "../lib/issues.js";
 
 const STUCK_THRESHOLDS_MINUTES = {
   placed: 15,
@@ -74,11 +79,14 @@ function orderStatusTimestamp(order) {
   return order.placed_at;
 }
 
-function problemReasons(order) {
+function problemReasons(order, activeIssueCount = 0) {
   const reasons = [];
   const threshold = STUCK_THRESHOLDS_MINUTES[order.status];
   const age = minutesSince(orderStatusTimestamp(order));
 
+  if (activeIssueCount > 0) {
+    reasons.push(activeIssueCount === 1 ? "Issue open" : `${activeIssueCount} issues open`);
+  }
   if (threshold != null && age != null && age > threshold) {
     reasons.push(`Delayed ${age} min`);
   }
@@ -115,14 +123,15 @@ function isReadyWithoutRider(order) {
   return order.status === "ready_for_pickup" && !order.rider_profile_id;
 }
 
-function orderPriority(order) {
-  if (order.needs_admin_attention) return "flagged";
+function orderPriority(order, activeIssueCount = 0) {
+  if (activeIssueCount > 0 || order.needs_admin_attention) return "flagged";
   if (isReadyWithoutRider(order)) return "pickup";
   if (isDelayedOrder(order)) return "delayed";
   return "normal";
 }
 
-function orderIssueLabel(order) {
+function orderIssueLabel(order, activeIssueCount = 0) {
+  if (activeIssueCount > 0) return activeIssueCount === 1 ? "Issue open" : `${activeIssueCount} open`;
   if (order.needs_admin_attention) return "Flagged";
   if (isReadyWithoutRider(order)) return "Needs rider";
   if (isDelayedOrder(order)) return "Delayed";
@@ -130,18 +139,25 @@ function orderIssueLabel(order) {
   return "Clear";
 }
 
-function issueTone(order) {
-  if (order.needs_admin_attention || order.status === "delivery_failed") return "danger";
+function issueTone(order, activeIssueCount = 0) {
+  if (activeIssueCount > 0 || order.needs_admin_attention || order.status === "delivery_failed") return "danger";
   if (isReadyWithoutRider(order) || isDelayedOrder(order)) return "accent";
   return "neutral";
 }
 
-function orderPriorityRank(order) {
-  const priority = orderPriority(order);
+function orderPriorityRank(order, activeIssueCount = 0) {
+  const priority = orderPriority(order, activeIssueCount);
   if (priority === "flagged") return 3;
   if (priority === "pickup") return 2;
   if (priority === "delayed") return 1;
   return 0;
+}
+
+function issueStatusTone(status) {
+  if (status === "resolved") return "success";
+  if (status === "rejected") return "danger";
+  if (status === "in_review") return "accent";
+  return "neutral";
 }
 
 function activeBatchRunSize(order, orders) {
@@ -202,6 +218,7 @@ export default function AdminDashboard({
   onSetVendorCapacity,
   onSetRiderVerification,
   onSetRiderCapacity,
+  onUpdateOrderIssue,
   onApprovePayout,
   onRejectPayout,
   onMarkPayoutPaid,
@@ -217,6 +234,10 @@ export default function AdminDashboard({
   const [adminNote, setAdminNote] = useState("");
   const [payoutReference, setPayoutReference] = useState("");
   const [capacityDraft, setCapacityDraft] = useState("");
+  const [issueStatusFilter, setIssueStatusFilter] = useState("all");
+  const [issueTypeFilter, setIssueTypeFilter] = useState("all");
+  const [issueVendorFilter, setIssueVendorFilter] = useState("all");
+  const [issueRiderFilter, setIssueRiderFilter] = useState("all");
   const activeViewLabel = NAV_ITEMS.find((item) => item.id === activeView)?.label || "Queue";
 
   const vendorMap = useMemo(() => new Map((snapshot.vendorApprovals ?? []).map((row) => [row.id, row])), [snapshot.vendorApprovals]);
@@ -241,12 +262,23 @@ export default function AdminDashboard({
 
     return map;
   }, [snapshot.latestOrders]);
+  const activeIssueCountByOrderId = useMemo(() => {
+    const map = new Map();
+
+    for (const issue of snapshot.orderIssues ?? []) {
+      if (!isActiveOrderIssue(issue)) continue;
+      map.set(issue.order_id, (map.get(issue.order_id) ?? 0) + 1);
+    }
+
+    return map;
+  }, [snapshot.orderIssues]);
 
   const vendorReviews = (snapshot.vendorApprovals ?? []).filter((row) => !row.is_approved);
   const riderReviews = (snapshot.riderVerifications ?? []).filter((row) => !row.is_verified);
   const problematicOrders = (snapshot.latestOrders ?? [])
-    .map((order) => ({ ...order, reasons: problemReasons(order) }))
+    .map((order) => ({ ...order, reasons: problemReasons(order, activeIssueCountByOrderId.get(order.id) ?? 0) }))
     .filter((order) => order.reasons.length > 0);
+  const activeReportedIssues = (snapshot.orderIssues ?? []).filter((issue) => isActiveOrderIssue(issue));
   const activeOrders = (snapshot.latestOrders ?? []).filter((order) => !["delivered", "cancelled", "rejected"].includes(order.status));
   const delayedOrders = (snapshot.latestOrders ?? []).filter((order) => isDelayedOrder(order));
   const flaggedOrders = (snapshot.latestOrders ?? []).filter((order) => order.needs_admin_attention);
@@ -298,10 +330,18 @@ export default function AdminDashboard({
       return matchesStatus && matchesSearch;
     })
     .sort((left, right) => {
-      const priorityDiff = orderPriorityRank(right) - orderPriorityRank(left);
+      const priorityDiff = orderPriorityRank(right, activeIssueCountByOrderId.get(right.id) ?? 0)
+        - orderPriorityRank(left, activeIssueCountByOrderId.get(left.id) ?? 0);
       if (priorityDiff !== 0) return priorityDiff;
       return new Date(right.placed_at ?? 0).getTime() - new Date(left.placed_at ?? 0).getTime();
     });
+  const filteredIssues = (snapshot.orderIssues ?? []).filter((issue) => {
+    const matchesStatus = issueStatusFilter === "all" || issue.status === issueStatusFilter;
+    const matchesType = issueTypeFilter === "all" || issue.issue_type === issueTypeFilter;
+    const matchesVendor = issueVendorFilter === "all" || issue.vendor_profile_id === issueVendorFilter;
+    const matchesRider = issueRiderFilter === "all" || issue.rider_profile_id === issueRiderFilter;
+    return matchesStatus && matchesType && matchesVendor && matchesRider;
+  });
 
   const filteredPayouts = (snapshot.payoutRequests ?? []).filter((row) => row.status === payoutTab);
 
@@ -334,6 +374,15 @@ export default function AdminDashboard({
       return;
     }
 
+    if (selectedDetail.type === "issue") {
+      const nextRow = (snapshot.orderIssues ?? []).find((row) => row.id === selectedDetail.data.id);
+      if (nextRow && nextRow !== selectedDetail.data) {
+        setSelectedDetail({ type: "issue", data: nextRow });
+        setAdminNote(nextRow.resolution_note || "");
+      }
+      return;
+    }
+
     if (selectedDetail.type === "payout") {
       const nextRow = (snapshot.payoutRequests ?? []).find((row) => row.id === selectedDetail.data.id);
       if (nextRow && nextRow !== selectedDetail.data) {
@@ -344,7 +393,7 @@ export default function AdminDashboard({
 
   function openDetail(type, data) {
     setSelectedDetail({ type, data });
-    setAdminNote(data?.admin_note || "");
+    setAdminNote(data?.admin_note || data?.resolution_note || "");
     setPayoutReference(data?.payout_reference || "");
     setCapacityDraft(type === "vendor" ? String(data?.max_active_orders ?? 6) : type === "rider" ? String(data?.max_active_orders ?? 2) : "");
   }
@@ -385,7 +434,7 @@ export default function AdminDashboard({
           <SummaryCard label="Active orders" value={String(activeOrders.length)} hint="Open operational flow" />
           <SummaryCard label="Delayed orders" value={String(delayedOrders.length)} hint="Past threshold" />
           <SummaryCard label="Pending payouts" value={String((snapshot.payoutRequests ?? []).filter((row) => ["requested", "approved"].includes(row.status)).length)} hint="Finance queue" />
-          <SummaryCard label="Open issues" value={String(problematicOrders.length)} hint="Flagged or delayed" />
+          <SummaryCard label="Open issues" value={String(activeReportedIssues.length)} hint="Student-reported exceptions" />
           <SummaryCard label="Vendor approvals" value={String(vendorReviews.length)} hint="Awaiting decision" />
           <SummaryCard label="Rider verifications" value={String(riderReviews.length)} hint="Awaiting decision" />
           <SummaryCard label="Today's platform revenue" value={`GHS ${formatAmount(todayRevenue)}`} hint="From delivered orders in view" />
@@ -546,7 +595,7 @@ export default function AdminDashboard({
             {filteredOrders.map((order) => (
               <div
                 key={order.id}
-                className={`admin-table-row admin-order-row priority-${orderPriority(order)}`}
+                className={`admin-table-row admin-order-row priority-${orderPriority(order, activeIssueCountByOrderId.get(order.id) ?? 0)}`}
                 style={{ gridTemplateColumns: orderTableColumns }}
                 role="button"
                 tabIndex={0}
@@ -572,7 +621,7 @@ export default function AdminDashboard({
                   <span className={`status-pill ${statusTone(order.status)}`}>{order.status}</span>
                 </span>
                 <span className="admin-amount-cell">GHS {formatAmount(order.total_amount_mc)}</span>
-                <span className={`status-pill ${issueTone(order)}`}>{orderIssueLabel(order)}</span>
+                <span className={`status-pill ${issueTone(order, activeIssueCountByOrderId.get(order.id) ?? 0)}`}>{orderIssueLabel(order, activeIssueCountByOrderId.get(order.id) ?? 0)}</span>
                 <button
                   type="button"
                   className="secondary compact-button admin-row-action"
@@ -694,20 +743,53 @@ export default function AdminDashboard({
       </div>
     );
   } else if (activeView === "issues") {
-    content = renderRows(
-      problematicOrders,
-      ["Issue", "Order", "Vendor", "Rider", "Created", "Status"],
-      (order) => (
-        <>
-          <span>{order.reasons.join(", ")}</span>
-          <span>{orderDisplayCode(order)}</span>
-          <span>{profileLabel(vendorMap.get(order.vendor_profile_id))}</span>
-          <span>{order.rider_username || profileLabel(riderMap.get(order.rider_profile_id))}</span>
-          <span>{formatWhen(order.placed_at)}</span>
-          <span><span className={`status-pill ${statusTone(order.status)}`}>{order.status}</span></span>
-        </>
-      ),
-      (order) => openDetail("order", order),
+    content = (
+      <div className="admin-content-stack">
+        <div className="admin-toolbar">
+          <select value={issueStatusFilter} onChange={(event) => setIssueStatusFilter(event.target.value)}>
+            <option value="all">All statuses</option>
+            <option value="open">Open</option>
+            <option value="in_review">In review</option>
+            <option value="resolved">Resolved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <select value={issueTypeFilter} onChange={(event) => setIssueTypeFilter(event.target.value)}>
+            <option value="all">All types</option>
+            <option value="wrong_item">Wrong item</option>
+            <option value="missing_item">Missing item</option>
+            <option value="not_delivered">Not delivered</option>
+            <option value="poor_quality">Poor quality</option>
+            <option value="other">Other</option>
+          </select>
+          <select value={issueVendorFilter} onChange={(event) => setIssueVendorFilter(event.target.value)}>
+            <option value="all">All vendors</option>
+            {(snapshot.vendorApprovals ?? []).map((row) => (
+              <option key={row.id} value={row.id}>{profileLabel(row)}</option>
+            ))}
+          </select>
+          <select value={issueRiderFilter} onChange={(event) => setIssueRiderFilter(event.target.value)}>
+            <option value="all">All riders</option>
+            {(snapshot.riderVerifications ?? []).map((row) => (
+              <option key={row.id} value={row.id}>{profileLabel(row)}</option>
+            ))}
+          </select>
+        </div>
+        {renderRows(
+          filteredIssues,
+          ["Issue", "Order", "Vendor", "Rider", "Created", "Status"],
+          (issue) => (
+            <>
+              <span>{formatIssueType(issue.issue_type)}</span>
+              <span>{issue.order?.order_code || shortId(issue.order_id)}</span>
+              <span>{profileLabel(vendorMap.get(issue.vendor_profile_id))}</span>
+              <span>{profileLabel(riderMap.get(issue.rider_profile_id))}</span>
+              <span>{formatWhen(issue.created_at)}</span>
+              <span><span className={`status-pill ${issueStatusTone(issue.status)}`}>{formatIssueStatus(issue.status)}</span></span>
+            </>
+          ),
+          (issue) => openDetail("issue", issue),
+        )}
+      </div>
     );
   } else if (activeView === "approvals") {
     const rows = approvalTab === "vendors" ? vendorReviews : riderReviews;
@@ -773,7 +855,8 @@ export default function AdminDashboard({
     const order = selectedDetail.data;
     const vendor = vendorMap.get(order.vendor_profile_id);
     const rider = riderMap.get(order.rider_profile_id);
-    const orderIssues = problemReasons(order);
+    const orderIssueRows = (snapshot.orderIssues ?? []).filter((issue) => issue.order_id === order.id);
+    const orderIssues = problemReasons(order, activeIssueCountByOrderId.get(order.id) ?? 0);
     const batchRunSize = activeBatchRunSize(order, snapshot.latestOrders);
     const dropoffTitle = formatDropoffTitle(order);
     const dropoffDisplayAddress = formatDropoffDisplayAddress(order);
@@ -792,7 +875,7 @@ export default function AdminDashboard({
             <DrawerRow label="Student" value={order.student_username || shortId(order.student_profile_id)} />
             <DrawerRow label="Vendor" value={profileLabel(vendor)} />
             <DrawerRow label="Rider" value={order.rider_username || profileLabel(rider)} />
-            <DrawerRow label="Issue state" value={orderIssueLabel(order)} />
+            <DrawerRow label="Issue state" value={orderIssueLabel(order, activeIssueCountByOrderId.get(order.id) ?? 0)} />
           </DrawerSection>
           <DrawerSection title="Fulfillment">
             <DrawerRow label="Drop-off" value={dropoffTitle || dropoffDisplayAddress || "Not set"} />
@@ -817,6 +900,22 @@ export default function AdminDashboard({
             <DrawerRow label="Vendor net" value={`GHS ${formatAmount(order.vendor_net_amount)}`} />
             <DrawerRow label="Rider earning" value={`GHS ${formatAmount(order.rider_earning_amount)}`} />
           </DrawerSection>
+          {orderIssueRows.length > 0 ? (
+            <DrawerSection title="Reported issues">
+              {orderIssueRows.map((issue) => (
+                <div className="compact-row" key={issue.id}>
+                  <div>
+                    <strong>{formatIssueType(issue.issue_type)}</strong>
+                    <p className="muted">{formatIssueStatus(issue.status)} · {formatWhen(issue.created_at)}</p>
+                    {issue.description ? <p className="muted">{issue.description}</p> : null}
+                  </div>
+                  <button type="button" className="secondary compact-button" onClick={() => openDetail("issue", issue)}>
+                    View issue
+                  </button>
+                </div>
+              ))}
+            </DrawerSection>
+          ) : null}
         </div>
         <div className="actions admin-drawer-actions">
           <button type="button" onClick={() => onFlagOrderAttention(order.id, !order.needs_admin_attention)} disabled={actionPending}>
@@ -835,6 +934,58 @@ export default function AdminDashboard({
           {canMarkEarningsAvailable(snapshot, order) ? (
             <button type="button" className="secondary" onClick={() => onMarkEarningsAvailable(order.id)} disabled={actionPending}>
               Mark earnings available
+            </button>
+          ) : null}
+        </div>
+      </>
+    );
+  }
+
+  if (selectedDetail?.type === "issue") {
+    const issue = selectedDetail.data;
+    const issueOrder = (snapshot.latestOrders ?? []).find((row) => row.id === issue.order_id) ?? null;
+    drawerContent = (
+      <>
+        <div className="drawer-header">
+          <div>
+            <p className="eyebrow-label">Issue review</p>
+            <h3>{formatIssueType(issue.issue_type)}</h3>
+            <p className="muted">{issue.order?.order_code || shortId(issue.order_id)}</p>
+          </div>
+          <span className={`status-pill ${issueStatusTone(issue.status)}`}>{formatIssueStatus(issue.status)}</span>
+        </div>
+        <div className="admin-drawer-content">
+          <DrawerSection title="Issue">
+            <DrawerRow label="Order" value={issue.order?.order_code || shortId(issue.order_id)} />
+            <DrawerRow label="Status" value={formatIssueStatus(issue.status)} />
+            <DrawerRow label="Reported" value={formatWhen(issue.created_at)} />
+            <DrawerRow label="Vendor" value={profileLabel(vendorMap.get(issue.vendor_profile_id))} />
+            <DrawerRow label="Rider" value={profileLabel(riderMap.get(issue.rider_profile_id))} />
+            {issue.description ? <DrawerRow label="Description" value={issue.description} /> : null}
+            {issueOrder?.dropoff_location_name || issueOrder?.dropoff_display_address ? (
+              <DrawerRow label="Drop-off" value={issueOrder?.dropoff_location_name || issueOrder?.dropoff_display_address} />
+            ) : null}
+          </DrawerSection>
+          <DrawerSection title="Resolution">
+            <label className="stack">
+              <span>Resolution note</span>
+              <textarea rows={4} value={adminNote} onChange={(event) => setAdminNote(event.target.value)} placeholder="Optional note for this decision" />
+            </label>
+          </DrawerSection>
+        </div>
+        <div className="actions admin-drawer-actions">
+          <button type="button" className="secondary" onClick={() => onUpdateOrderIssue(issue.id, "in_review", adminNote)} disabled={actionPending}>
+            Mark in review
+          </button>
+          <button type="button" onClick={() => onUpdateOrderIssue(issue.id, "resolved", adminNote)} disabled={actionPending}>
+            Resolve
+          </button>
+          <button type="button" className="secondary" onClick={() => onUpdateOrderIssue(issue.id, "rejected", adminNote)} disabled={actionPending}>
+            Reject
+          </button>
+          {issueOrder ? (
+            <button type="button" className="secondary" onClick={() => openDetail("order", issueOrder)} disabled={actionPending}>
+              Open order
             </button>
           ) : null}
         </div>

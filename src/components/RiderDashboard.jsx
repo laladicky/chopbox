@@ -4,6 +4,11 @@ import {
   formatDropoffMeta,
   formatDropoffTitle,
 } from "../lib/dropoff.js";
+import {
+  formatIssueStatus,
+  formatIssueType,
+  latestOrderIssueForOrder,
+} from "../lib/issues.js";
 
 const ACTIVE_DELIVERY_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
 const COMPLETED_DELIVERY_STATUSES = new Set(["delivered", "delivery_failed", "cancelled", "rejected"]);
@@ -207,6 +212,7 @@ function summaryCards({ earningsSummary, deliveriesCompleted, activeCount, incom
 
 function DeliveryCard({
   order,
+  issue,
   earning,
   batchSize,
   pickupCode,
@@ -263,6 +269,12 @@ function DeliveryCard({
       {order.needs_admin_attention ? (
         <p className="message info">
           {order.admin_attention_note || "This delivery has been flagged for admin attention."}
+        </p>
+      ) : null}
+
+      {issue ? (
+        <p className="message info">
+          Student reported {formatIssueType(issue.issue_type).toLowerCase()}. Status: {formatIssueStatus(issue.status).toLowerCase()}.
         </p>
       ) : null}
 
@@ -378,6 +390,7 @@ export default function RiderDashboard({
   maxActiveOrders = 2,
   orders,
   availableJobs,
+  issues,
   earnings,
   payoutRequests,
   payoutMinimumMc,
@@ -416,6 +429,8 @@ export default function RiderDashboard({
   const activeTabTitle = activeTab === "active" ? "Active deliveries" : activeTab === "completed" ? "Completed deliveries" : "Incoming orders";
   const activeBatchOrder = activeDeliveries.find((order) => BATCH_ELIGIBLE_ACTIVE_STATUSES.has(order.status)) ?? null;
   const canAddToRun = Boolean(activeBatchOrder) && activeDeliveries.length < riderCapacityLimit;
+  const issueByOrderId = new Map((issues ?? []).map((issue) => [issue.order_id, latestOrderIssueForOrder(issues, issue.order_id)]));
+  const visibleIssues = (issues ?? []).slice(0, 4);
 
   return (
     <section className="grid-role">
@@ -479,6 +494,29 @@ export default function RiderDashboard({
           <p className="muted">{isOnline ? "You can receive and claim incoming orders." : "Go online to receive orders."}</p>
         </article>
       )}
+
+      {visibleIssues.length > 0 ? (
+        <article className="card full-width">
+          <div className="section-title-row">
+            <div>
+              <p className="eyebrow-label">Issues</p>
+              <h2>Orders under review</h2>
+            </div>
+            <span className="status-pill neutral">{visibleIssues.length}</span>
+          </div>
+          <div className="compact-list">
+            {visibleIssues.map((issue) => (
+              <div className="compact-row" key={issue.id}>
+                <div>
+                  <strong>{issue.order?.order_code || displayOrderCode({ id: issue.order_id })}</strong>
+                  <p className="muted">{formatIssueType(issue.issue_type)} · {formatIssueStatus(issue.status)}</p>
+                </div>
+                <span className="muted">{formatDateTime(issue.created_at)}</span>
+              </div>
+            ))}
+          </div>
+        </article>
+      ) : null}
 
       <article className="card full-width">
         <div className="section-title-row">
@@ -621,6 +659,7 @@ export default function RiderDashboard({
                   <DeliveryCard
                     key={order.id}
                     order={order}
+                    issue={issueByOrderId.get(order.id)}
                     earning={earning}
                     batchSize={batchRunSize(order, orders)}
                     pickupCode={pickupCode}
@@ -686,6 +725,11 @@ export default function RiderDashboard({
                       ) : null}
                     </div>
                     {dropoffMeta ? <p className="muted">{dropoffMeta}</p> : null}
+                    {issueByOrderId.get(order.id) ? (
+                      <p className="message info">
+                        Student reported {formatIssueType(issueByOrderId.get(order.id).issue_type).toLowerCase()}. Status: {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
+                      </p>
+                    ) : null}
                   </div>
                 );
               })}

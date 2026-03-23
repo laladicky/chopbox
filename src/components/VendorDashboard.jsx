@@ -4,6 +4,11 @@ import {
   formatDropoffDisplayAddress,
   formatDropoffMeta,
 } from "../lib/dropoff.js";
+import {
+  formatIssueStatus,
+  formatIssueType,
+  latestOrderIssueForOrder,
+} from "../lib/issues.js";
 
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
@@ -215,7 +220,7 @@ function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPe
   );
 }
 
-function OrderCard({ order, actionPending, onTransition }) {
+function OrderCard({ order, issue, actionPending, onTransition }) {
   const dropoffAddress = formatDropoffDisplayAddress(order);
   const dropoffMeta = formatDropoffMeta(order);
 
@@ -270,6 +275,12 @@ function OrderCard({ order, actionPending, onTransition }) {
         </p>
       ) : null}
 
+      {issue ? (
+        <p className="message info">
+          Student reported {formatIssueType(issue.issue_type).toLowerCase()}. Status: {formatIssueStatus(issue.status).toLowerCase()}.
+        </p>
+      ) : null}
+
       <div className="actions">
         {order.status === "placed" ? (
           <button type="button" onClick={() => onTransition(order.id, "accepted")} disabled={actionPending}>
@@ -299,6 +310,7 @@ export default function VendorDashboard({
   isApproved,
   maxActiveOrders = 6,
   orders,
+  issues,
   earnings,
   onTransition,
   actionPending,
@@ -316,6 +328,8 @@ export default function VendorDashboard({
   const activeOrders = visibleOrders.filter((order) => !isOrderScheduledLater(order) && !["delivered", "cancelled", "rejected"].includes(order.status));
   const [drafts, setDrafts] = useState(() => getInitialDrafts(menuItems));
   const [orderView, setOrderView] = useState("all");
+  const issueByOrderId = new Map((issues ?? []).map((issue) => [issue.order_id, latestOrderIssueForOrder(issues, issue.order_id)]));
+  const visibleIssues = (issues ?? []).slice(0, 4);
 
   useEffect(() => {
     setDrafts(getInitialDrafts(menuItems));
@@ -432,6 +446,28 @@ export default function VendorDashboard({
             <p className="muted">No vendor orders yet. New student orders will appear here automatically.</p>
           ) : (
             <div className="stack">
+              {visibleIssues.length > 0 ? (
+                <div className="surface-strip">
+                  <div className="section-title-row">
+                    <div>
+                      <p className="eyebrow-label">Issues</p>
+                      <h3>Recent reported issues</h3>
+                    </div>
+                    <span className="status-pill neutral">{(issues ?? []).length}</span>
+                  </div>
+                  <div className="compact-list">
+                    {visibleIssues.map((issue) => (
+                      <div className="compact-row" key={issue.id}>
+                        <div>
+                          <strong>{issue.order?.order_code || displayOrderCode({ id: issue.order_id })}</strong>
+                          <p className="muted">{formatIssueType(issue.issue_type)} · {formatIssueStatus(issue.status)}</p>
+                        </div>
+                        <span className="muted">{formatDateTime(issue.created_at)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               {isAtCapacity ? (
                 <p className="message info">
                   Kitchen queue is full. New student orders are paused until one active order clears.
@@ -471,6 +507,7 @@ export default function VendorDashboard({
                       <OrderCard
                         key={order.id}
                         order={order}
+                        issue={issueByOrderId.get(order.id)}
                         actionPending={actionPending}
                         onTransition={onTransition}
                       />
@@ -516,6 +553,11 @@ export default function VendorDashboard({
                         ) : null}
                       </div>
                       {formatDropoffMeta(order) ? <p className="muted">{formatDropoffMeta(order)}</p> : null}
+                      {issueByOrderId.get(order.id) ? (
+                        <p className="message info">
+                          Student reported {formatIssueType(issueByOrderId.get(order.id).issue_type).toLowerCase()}. Status: {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
+                        </p>
+                      ) : null}
                       {vendorBatchRunSize(order, activeOrders) > 1 ? (
                         <p className="muted">Batched pickup run with {vendorBatchRunSize(order, activeOrders)} orders for {riderLabel(order)}.</p>
                       ) : null}
@@ -572,6 +614,11 @@ export default function VendorDashboard({
                         ) : null}
                       </div>
                       {formatDropoffMeta(order) ? <p className="muted">{formatDropoffMeta(order)}</p> : null}
+                      {issueByOrderId.get(order.id) ? (
+                        <p className="message info">
+                          Student reported {formatIssueType(issueByOrderId.get(order.id).issue_type).toLowerCase()}. Status: {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
+                        </p>
+                      ) : null}
                       {vendorBatchRunSize(order, activeOrders) > 1 ? (
                         <p className="muted">Batched delivery run with {vendorBatchRunSize(order, activeOrders)} orders for {riderLabel(order)}.</p>
                       ) : null}
@@ -590,7 +637,7 @@ export default function VendorDashboard({
                 ) : (
                   <div className="list cards">
                     {scheduledOrders.map((order) => (
-                      <div className="card nested operational-card" key={order.id}>
+                        <div className="card nested operational-card" key={order.id}>
                         <div className="card-topline">
                           <div>
                             <strong>{displayOrderCode(order)}</strong>
@@ -600,6 +647,11 @@ export default function VendorDashboard({
                         </div>
                         {formatDropoffDisplayAddress(order) ? <p className="muted">Delivery: {formatDropoffDisplayAddress(order)}</p> : null}
                         {formatDropoffMeta(order) ? <p className="muted">{formatDropoffMeta(order)}</p> : null}
+                        {issueByOrderId.get(order.id) ? (
+                          <p className="message info">
+                            Student reported {formatIssueType(issueByOrderId.get(order.id).issue_type).toLowerCase()}. Status: {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
+                          </p>
+                        ) : null}
                       </div>
                     ))}
                   </div>

@@ -3,6 +3,8 @@ import { Bell, ChevronDown, CircleUserRound, LogOut, RefreshCw, WalletMinimal, S
 import AuthScreen from "./components/AuthScreen.jsx";
 import AuthCallback from "./components/AuthCallback.jsx";
 import OnboardingScreen from "./components/OnboardingScreen.jsx";
+import TermsPage from "./components/TermsPage.jsx";
+import TermsAcceptanceGate from "./components/TermsAcceptanceGate.jsx";
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
 import StudentDashboard from "./components/StudentDashboard.jsx";
@@ -18,10 +20,12 @@ import {
   adminMarkPayoutPaid,
   adminRejectPayout,
   adminReleaseRiderClaim,
+  adminUpdateOrderIssue,
   adminSetRiderCapacity,
   adminSetRiderVerification,
   adminSetVendorCapacity,
   adminSetVendorApproval,
+  acceptCurrentTerms,
   claimRiderJob,
   confirmOrderPickup,
   confirmDelivery,
@@ -35,6 +39,7 @@ import {
   getMyProfile,
   getMyRiderEarnings,
   getMyVendorEarnings,
+  getVisibleOrderIssues,
   getMyWallet,
   getOrdersForRole,
   getRiderAvailableJobs,
@@ -46,6 +51,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
   requestRiderPayout,
+  reportOrderIssue,
   rejectManualTopup,
   initializePaystackTopup,
   completeOnboarding,
@@ -57,6 +63,7 @@ import {
   updateVendorMenuItem,
   verifyPaystackTopup,
 } from "./lib/api.js";
+import { hasAcceptedCurrentTerms } from "./lib/terms.js";
 
 const DEFAULT_DELIVERY_FEE_MC = 5;
 const ACTIVE_RIDER_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
@@ -159,6 +166,10 @@ function blockedActionMessage(message, fallback) {
     return "This vendor is handling the maximum number of active orders right now. Please try again shortly.";
   }
 
+  if (text.includes("active issue is already open")) {
+    return "An issue is already open for this order. Admin will review it from the existing report.";
+  }
+
   return message || fallback;
 }
 
@@ -226,6 +237,7 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   const [wallet, setWallet] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [orderIssues, setOrderIssues] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [dropoffLocations, setDropoffLocations] = useState([]);
   const [studentMenuItems, setStudentMenuItems] = useState([]);
@@ -267,6 +279,7 @@ export default function App() {
   const [handledPaystackReference, setHandledPaystackReference] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [termsAcceptedChecked, setTermsAcceptedChecked] = useState(false);
 
   function navigateTo(nextPath) {
     if (window.location.pathname === nextPath) return;
@@ -321,6 +334,7 @@ export default function App() {
       setProfile(null);
       setWallet(null);
       setOrders([]);
+      setOrderIssues([]);
       setVendors([]);
       setDropoffLocations([]);
       setStudentMenuItems([]);
@@ -353,6 +367,7 @@ export default function App() {
         entered: {},
       });
       setAuthMessage("");
+      setTermsAcceptedChecked(false);
       return;
     }
 
@@ -369,11 +384,12 @@ export default function App() {
         if (nextProfile.role === "student") {
           const nextOrders = await getOrdersForRole();
           if (ignore) return;
-          const [nextWallet, nextVendors, nextDropoffLocations, nextNotifications] = await Promise.all([
+          const [nextWallet, nextVendors, nextDropoffLocations, nextNotifications, nextIssues] = await Promise.all([
             getMyWallet(),
             getDirectoryOptions("vendors"),
             getDropoffLocations(),
             getMyNotifications(),
+            getVisibleOrderIssues(),
           ]);
           const nextTopupRequests = await getMyTopupTransactions();
 
@@ -385,6 +401,7 @@ export default function App() {
 
           if (ignore) return;
           setOrders(nextOrders);
+          setOrderIssues(nextIssues);
           setWallet(nextWallet);
           setVendors(nextVendors);
           setDropoffLocations(nextDropoffLocations);
@@ -402,10 +419,11 @@ export default function App() {
           setManualTopupRequests(nextTopupRequests);
           setAdminOps(null);
         } else if (nextProfile.role === "vendor") {
-          const [nextMenuItems, nextNotifications, nextVendorEarnings] = await Promise.all([
+          const [nextMenuItems, nextNotifications, nextVendorEarnings, nextIssues] = await Promise.all([
             getVendorMenuItems(nextProfile.id),
             getMyNotifications(),
             getMyVendorEarnings(),
+            getVisibleOrderIssues(),
           ]);
           if (ignore) return;
           const nextOrders = nextProfile.vendor_is_approved
@@ -413,6 +431,7 @@ export default function App() {
             : [];
           if (ignore) return;
           setOrders(nextOrders);
+          setOrderIssues(nextIssues);
           setWallet(null);
           setVendors([]);
           setDropoffLocations([]);
@@ -426,17 +445,19 @@ export default function App() {
           setManualTopupRequests([]);
           setAdminOps(null);
         } else if (nextProfile.role === "rider") {
-          const [nextOrders, nextRiderEarnings, nextPayoutRequests, nextNotifications] = await Promise.all([
+          const [nextOrders, nextRiderEarnings, nextPayoutRequests, nextNotifications, nextIssues] = await Promise.all([
             getOrdersForRole(),
             getMyRiderEarnings(),
             getMyPayoutRequests(),
             getMyNotifications(),
+            getVisibleOrderIssues(),
           ]);
           const nextAvailableJobs = nextProfile.rider_is_verified && nextProfile.rider_is_online
             ? await getRiderAvailableJobs()
             : [];
           if (ignore) return;
           setOrders(nextOrders);
+          setOrderIssues(nextIssues);
           setWallet(null);
           setVendors([]);
           setDropoffLocations([]);
@@ -454,6 +475,7 @@ export default function App() {
           if (ignore) return;
           setWallet(null);
           setOrders([]);
+          setOrderIssues([]);
           setVendors([]);
           setDropoffLocations([]);
           setStudentMenuItems([]);
@@ -494,17 +516,20 @@ export default function App() {
       nextDropoffLocations,
       nextNotifications,
       nextTopupRequests,
+      nextIssues,
     ] = await Promise.all([
       getMyWallet(),
       getDropoffLocations(),
       getMyNotifications(),
       getMyTopupTransactions(),
+      getVisibleOrderIssues(),
     ]);
     const nextMenuItems = studentForm.vendor_profile_id
       ? await getVendorMenuItems(studentForm.vendor_profile_id)
       : [];
 
     setOrders(nextOrders);
+    setOrderIssues(nextIssues);
     setWallet(nextWallet);
     setDropoffLocations(nextDropoffLocations);
     setStudentMenuItems(nextMenuItems.filter((item) => item.is_active));
@@ -525,13 +550,15 @@ export default function App() {
     if (!profileOverride) return;
 
     const nextOrders = profileOverride.vendor_is_approved ? await getOrdersForRole() : [];
-    const [nextMenuItems, nextNotifications, nextVendorEarnings] = await Promise.all([
+    const [nextMenuItems, nextNotifications, nextVendorEarnings, nextIssues] = await Promise.all([
       getVendorMenuItems(profileOverride.id),
       getMyNotifications(),
       getMyVendorEarnings(),
+      getVisibleOrderIssues(),
     ]);
 
     setOrders(nextOrders);
+    setOrderIssues(nextIssues);
     setDropoffLocations([]);
     setVendorMenuItems(nextMenuItems);
     setVendorEarnings(nextVendorEarnings);
@@ -562,17 +589,19 @@ export default function App() {
   }
 
   async function refreshRiderData(profileOverride = profile) {
-    const [nextOrders, nextRiderEarnings, nextPayoutRequests, nextNotifications] = await Promise.all([
+    const [nextOrders, nextRiderEarnings, nextPayoutRequests, nextNotifications, nextIssues] = await Promise.all([
       getOrdersForRole(),
       getMyRiderEarnings(),
       getMyPayoutRequests(),
       getMyNotifications(),
+      getVisibleOrderIssues(),
     ]);
     const nextAvailableJobs = profileOverride?.rider_is_verified && profileOverride?.rider_is_online
       ? await getRiderAvailableJobs()
       : [];
 
     setOrders(nextOrders);
+    setOrderIssues(nextIssues);
     setDropoffLocations([]);
     setVendorEarnings([]);
     setAvailableJobs(nextAvailableJobs);
@@ -608,6 +637,7 @@ export default function App() {
       const snapshot = await getAdminOpsSnapshot();
       setOrders([]);
       setWallet(null);
+      setOrderIssues([]);
       setDropoffLocations([]);
       setVendorEarnings([]);
       setAvailableJobs([]);
@@ -808,7 +838,7 @@ export default function App() {
   }, [session, profile?.id, profile?.role]);
 
   useEffect(() => {
-    if (profile?.role === "admin" && pathname !== "/admin") {
+    if (profile?.role === "admin" && pathname !== "/admin" && pathname !== "/terms") {
       navigateTo("/admin");
     }
   }, [profile?.role, pathname]);
@@ -845,6 +875,32 @@ export default function App() {
 
   async function handleSignOut() {
     await signOut();
+  }
+
+  async function handleAcceptTerms() {
+    try {
+      setActionPending(true);
+      const nextProfile = await acceptCurrentTerms();
+      setProfile((current) => ({
+        ...(current ?? {}),
+        ...nextProfile,
+      }));
+      setTermsAcceptedChecked(false);
+      setStatus({
+        type: "success",
+        message: "Terms accepted.",
+      });
+      if (pathname === "/terms") {
+        navigateTo(nextProfile.role === "admin" ? "/admin" : "/");
+      }
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Failed to accept terms",
+      });
+    } finally {
+      setActionPending(false);
+    }
   }
 
   async function runAction(work, successMessage) {
@@ -1468,6 +1524,36 @@ export default function App() {
     }
   }
 
+  async function handleReportOrderIssue(orderId, issueType, description) {
+    await runAction(
+      async () => reportOrderIssue({
+        order_id: orderId,
+        issue_type: issueType,
+        description: description || null,
+      }),
+      "Issue reported. Admin will review it.",
+    );
+  }
+
+  async function handleAdminUpdateOrderIssue(issueId, statusValue, resolutionNote) {
+    const nextStatusLabel = statusValue === "in_review"
+      ? "Issue marked in review."
+      : statusValue === "resolved"
+        ? "Issue resolved."
+        : statusValue === "rejected"
+          ? "Issue rejected."
+          : "Issue updated.";
+
+    await runAction(
+      async () => adminUpdateOrderIssue({
+        issue_id: issueId,
+        status: statusValue,
+        resolution_note: resolutionNote || null,
+      }),
+      nextStatusLabel,
+    );
+  }
+
   if (pathname === "/auth/callback") {
     return <AuthCallback onResolved={() => setPathname(window.location.pathname)} />;
   }
@@ -1476,11 +1562,31 @@ export default function App() {
     return <main className="auth-shell"><p>Loading...</p></main>;
   }
 
+  if (pathname === "/terms") {
+    if (session && (loadingApp || !profile)) {
+      return <main className="auth-shell"><p>Loading terms...</p></main>;
+    }
+
+    return (
+      <TermsPage
+        isAuthenticated={Boolean(session)}
+        canAccept={Boolean(profile) && !hasAcceptedCurrentTerms(profile)}
+        accepted={Boolean(profile) && hasAcceptedCurrentTerms(profile)}
+        pending={actionPending}
+        acceptanceChecked={termsAcceptedChecked}
+        onAcceptanceCheckedChange={setTermsAcceptedChecked}
+        onAccept={handleAcceptTerms}
+        onBack={() => navigateTo(session ? (profile?.role === "admin" ? "/admin" : "/") : "/")}
+      />
+    );
+  }
+
   if (!session) {
     return (
       <AuthScreen
         onSignIn={handleSignIn}
         onSignUp={handleSignUp}
+        onOpenTerms={() => navigateTo("/terms")}
         pending={authPending}
         error={authError}
         message={authMessage}
@@ -1499,6 +1605,18 @@ export default function App() {
         pending={onboardingPending}
         error={authError}
         onComplete={handleCompleteOnboarding}
+      />
+    );
+  }
+
+  if (!hasAcceptedCurrentTerms(profile)) {
+    return (
+      <TermsAcceptanceGate
+        checked={termsAcceptedChecked}
+        pending={actionPending}
+        onCheckedChange={setTermsAcceptedChecked}
+        onAccept={handleAcceptTerms}
+        onOpenTerms={() => navigateTo("/terms")}
       />
     );
   }
@@ -1590,6 +1708,16 @@ export default function App() {
                   className="profile-menu-item"
                   onClick={() => {
                     setProfileMenuOpen(false);
+                    navigateTo("/terms");
+                  }}
+                >
+                  Terms & Conditions
+                </button>
+                <button
+                  type="button"
+                  className="profile-menu-item"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
                     handleSignOut();
                   }}
                 >
@@ -1625,6 +1753,7 @@ export default function App() {
           profileName={profile?.full_name ?? ""}
           wallet={wallet}
           orders={orders}
+          issues={orderIssues}
           topupRequests={manualTopupRequests}
           topupAmountGhs={manualTopupForm.amount_ghs}
           vendors={vendors}
@@ -1695,6 +1824,7 @@ export default function App() {
           }}
           onPlaceOrder={handlePlaceOrder}
           onCancelScheduledOrder={handleCancelScheduledOrder}
+          onReportIssue={handleReportOrderIssue}
           onTopupAmountChange={(value) => {
             setManualTopupForm({ amount_ghs: value });
           }}
@@ -1710,6 +1840,7 @@ export default function App() {
           isApproved={Boolean(profile.vendor_is_approved)}
           maxActiveOrders={profile.vendor_max_active_orders ?? 6}
           orders={orders}
+          issues={orderIssues}
           earnings={vendorEarnings}
           onTransition={handleTransition}
           actionPending={actionPending}
@@ -1734,6 +1865,7 @@ export default function App() {
           maxActiveOrders={profile.rider_max_active_orders ?? 2}
           orders={orders}
           availableJobs={availableJobs}
+          issues={orderIssues}
           activeJobs={riderActiveJobs}
           earnings={riderEarnings}
           payoutRequests={payoutRequests}
@@ -1768,6 +1900,7 @@ export default function App() {
           riderEarnings: [],
           payoutRequests: [],
           adminAuditLogs: [],
+          orderIssues: [],
           vendorApprovals: [],
           riderVerifications: [],
         }}
@@ -1781,6 +1914,7 @@ export default function App() {
           onSetVendorCapacity={handleAdminSetVendorCapacity}
           onSetRiderVerification={handleAdminSetRiderVerification}
           onSetRiderCapacity={handleAdminSetRiderCapacity}
+          onUpdateOrderIssue={handleAdminUpdateOrderIssue}
           onApprovePayout={handleAdminApprovePayout}
           onRejectPayout={handleAdminRejectPayout}
           onMarkPayoutPaid={handleAdminMarkPayoutPaid}
