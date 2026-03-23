@@ -788,3 +788,11 @@ export async function adminSetVendorApproval(payload) {
 export async function adminSetRiderVerification(payload) {
   return invokeFunction("admin-set-rider-verification", payload);
 }
+
+export async function adminSetVendorCapacity(payload) {
+  return invokeFunction("admin-set-vendor-capacity", payload);
+}
+
+export async function adminSetRiderCapacity(payload) {
+  return invokeFunction("admin-set-rider-capacity", payload);
+}

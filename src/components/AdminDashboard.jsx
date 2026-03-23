@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import {
   formatDropoffDisplayAddress,
@@ -199,7 +199,9 @@ export default function AdminDashboard({
   onReleaseRiderClaim,
   onCancelOrder,
   onSetVendorApproval,
+  onSetVendorCapacity,
   onSetRiderVerification,
+  onSetRiderCapacity,
   onApprovePayout,
   onRejectPayout,
   onMarkPayoutPaid,
@@ -214,6 +216,7 @@ export default function AdminDashboard({
   const [activityTab, setActivityTab] = useState("audit");
   const [adminNote, setAdminNote] = useState("");
   const [payoutReference, setPayoutReference] = useState("");
+  const [capacityDraft, setCapacityDraft] = useState("");
   const activeViewLabel = NAV_ITEMS.find((item) => item.id === activeView)?.label || "Queue";
 
   const vendorMap = useMemo(() => new Map((snapshot.vendorApprovals ?? []).map((row) => [row.id, row])), [snapshot.vendorApprovals]);
@@ -302,10 +305,48 @@ export default function AdminDashboard({
 
   const filteredPayouts = (snapshot.payoutRequests ?? []).filter((row) => row.status === payoutTab);
 
+  useEffect(() => {
+    if (!selectedDetail) return;
+
+    if (selectedDetail.type === "vendor") {
+      const nextRow = (snapshot.vendorApprovals ?? []).find((row) => row.id === selectedDetail.data.id);
+      if (nextRow && nextRow !== selectedDetail.data) {
+        setSelectedDetail({ type: "vendor", data: nextRow });
+        setCapacityDraft(String(nextRow.max_active_orders ?? 6));
+      }
+      return;
+    }
+
+    if (selectedDetail.type === "rider") {
+      const nextRow = (snapshot.riderVerifications ?? []).find((row) => row.id === selectedDetail.data.id);
+      if (nextRow && nextRow !== selectedDetail.data) {
+        setSelectedDetail({ type: "rider", data: nextRow });
+        setCapacityDraft(String(nextRow.max_active_orders ?? 2));
+      }
+      return;
+    }
+
+    if (selectedDetail.type === "order") {
+      const nextRow = (snapshot.latestOrders ?? []).find((row) => row.id === selectedDetail.data.id);
+      if (nextRow && nextRow !== selectedDetail.data) {
+        setSelectedDetail({ type: "order", data: nextRow });
+      }
+      return;
+    }
+
+    if (selectedDetail.type === "payout") {
+      const nextRow = (snapshot.payoutRequests ?? []).find((row) => row.id === selectedDetail.data.id);
+      if (nextRow && nextRow !== selectedDetail.data) {
+        setSelectedDetail({ type: "payout", data: nextRow });
+      }
+    }
+  }, [selectedDetail, snapshot]);
+
   function openDetail(type, data) {
     setSelectedDetail({ type, data });
     setAdminNote(data?.admin_note || "");
     setPayoutReference(data?.payout_reference || "");
+    setCapacityDraft(type === "vendor" ? String(data?.max_active_orders ?? 6) : type === "rider" ? String(data?.max_active_orders ?? 2) : "");
   }
 
   function jumpToDetail(view, type, data) {
@@ -804,6 +845,13 @@ export default function AdminDashboard({
   if (selectedDetail?.type === "vendor" || selectedDetail?.type === "rider") {
     const row = selectedDetail.data;
     const isVendor = selectedDetail.type === "vendor";
+    const currentLoad = isVendor ? (vendorCapacityLoadById.get(row.id) ?? 0) : (riderCapacityLoadById.get(row.id) ?? 0);
+    const minCapacity = isVendor ? 2 : 1;
+    const maxCapacity = isVendor ? 20 : 2;
+    const currentCapacity = Number(row.max_active_orders ?? (isVendor ? 6 : 2));
+    const parsedCapacityDraft = Number(capacityDraft);
+    const capacityChanged = capacityDraft !== "" && parsedCapacityDraft !== currentCapacity;
+    const capacityValid = Number.isInteger(parsedCapacityDraft) && parsedCapacityDraft >= minCapacity && parsedCapacityDraft <= maxCapacity;
     drawerContent = (
       <>
         <div className="drawer-header">
@@ -818,6 +866,48 @@ export default function AdminDashboard({
           <DrawerRow label="Phone" value={row.phone || "Not set"} />
           <DrawerRow label="Created" value={formatWhen(row.created_at)} />
           {!isVendor ? <DrawerRow label="Online" value={row.is_online ? "Online" : "Offline"} /> : null}
+        </div>
+        <div className="stack">
+          <label className="stack">
+            <span>Max active orders</span>
+            <input
+              type="number"
+              min={minCapacity}
+              max={maxCapacity}
+              step="1"
+              value={capacityDraft}
+              onChange={(event) => setCapacityDraft(event.target.value)}
+            />
+          </label>
+          <p className="muted">Current load {currentLoad} / {currentCapacity}</p>
+          {!capacityValid ? (
+            <p className="muted">
+              {isVendor ? "Set a vendor cap between 2 and 20." : "Set a rider cap between 1 and 2 while max-2 batching remains in effect."}
+            </p>
+          ) : null}
+          <div className="actions">
+            <button
+              type="button"
+              onClick={() => {
+                if (isVendor) {
+                  onSetVendorCapacity(row.id, parsedCapacityDraft);
+                } else {
+                  onSetRiderCapacity(row.id, parsedCapacityDraft);
+                }
+              }}
+              disabled={actionPending || !capacityChanged || !capacityValid}
+            >
+              Save capacity
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setCapacityDraft(String(currentCapacity))}
+              disabled={actionPending || !capacityChanged}
+            >
+              Cancel
+            </button>
+          </div>
         </div>
         <div className="actions">
           {isVendor ? (

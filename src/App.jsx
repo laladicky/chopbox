@@ -18,7 +18,9 @@ import {
   adminMarkPayoutPaid,
   adminRejectPayout,
   adminReleaseRiderClaim,
+  adminSetRiderCapacity,
   adminSetRiderVerification,
+  adminSetVendorCapacity,
   adminSetVendorApproval,
   claimRiderJob,
   confirmOrderPickup,
@@ -1271,6 +1273,26 @@ export default function App() {
     );
   }
 
+  async function handleAdminSetVendorCapacity(vendorProfileId, maxActiveOrders) {
+    await runAction(
+      async () => adminSetVendorCapacity({
+        vendor_profile_id: vendorProfileId,
+        max_active_orders: maxActiveOrders,
+      }),
+      "Vendor capacity updated.",
+    );
+  }
+
+  async function handleAdminSetRiderCapacity(riderProfileId, maxActiveOrders) {
+    await runAction(
+      async () => adminSetRiderCapacity({
+        rider_profile_id: riderProfileId,
+        max_active_orders: maxActiveOrders,
+      }),
+      "Rider capacity updated.",
+    );
+  }
+
   async function handleAdminApprovePayout(payoutRequestId, adminNote) {
     await runAction(
       async () => adminApprovePayout({
@@ -1756,7 +1778,9 @@ export default function App() {
           onReleaseRiderClaim={handleAdminReleaseRiderClaim}
           onCancelOrder={handleAdminCancelStuckOrder}
           onSetVendorApproval={handleAdminSetVendorApproval}
+          onSetVendorCapacity={handleAdminSetVendorCapacity}
           onSetRiderVerification={handleAdminSetRiderVerification}
+          onSetRiderCapacity={handleAdminSetRiderCapacity}
           onApprovePayout={handleAdminApprovePayout}
           onRejectPayout={handleAdminRejectPayout}
           onMarkPayoutPaid={handleAdminMarkPayoutPaid}
