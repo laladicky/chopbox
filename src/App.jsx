@@ -1648,7 +1648,7 @@ export default function App() {
   const unreadNotificationCount = notifications.filter((notification) => !notification.is_read).length;
 
   return (
-    <main className="app-shell">
+    <main className={`app-shell role-${profile?.role ?? "guest"}`}>
       <header className="app-header">
         <div className="brand-lockup">
           <div className="brand-mark">
@@ -1837,6 +1837,22 @@ export default function App() {
           actionPending={actionPending}
           orderConfirmation={studentOrderConfirmation}
           onDismissOrderConfirmation={() => setStudentOrderConfirmation(null)}
+          unreadNotificationCount={unreadNotificationCount}
+          notificationsOpen={notificationsOpen}
+          onToggleNotifications={() => {
+            setNotificationsOpen((current) => !current);
+            setProfileMenuOpen(false);
+          }}
+          onRefresh={() => {
+            setProfileMenuOpen(false);
+            refreshRoleData();
+          }}
+          refreshPending={loadingApp || actionPending}
+          onOpenTerms={() => navigateTo("/terms")}
+          onSignOut={() => {
+            setProfileMenuOpen(false);
+            handleSignOut();
+          }}
         />
       ) : null}
 

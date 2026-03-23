@@ -1,5 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
-import { CreditCard, ReceiptText, Search, ShoppingBag, Store, WalletMinimal } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Bell,
+  ChevronDown,
+  CircleUserRound,
+  CreditCard,
+  ReceiptText,
+  RefreshCw,
+  Search,
+  ShoppingBag,
+  Store,
+  WalletMinimal,
+} from "lucide-react";
 import DropoffLocationPicker from "./DropoffLocationPicker.jsx";
 import {
   formatDropoffMeta,
@@ -358,6 +369,13 @@ export default function StudentDashboard({
   actionPending,
   orderConfirmation,
   onDismissOrderConfirmation,
+  unreadNotificationCount,
+  notificationsOpen,
+  onToggleNotifications,
+  onRefresh,
+  refreshPending,
+  onOpenTerms,
+  onSignOut,
 }) {
   const [activeView, setActiveView] = useState("home");
   const [ordersView, setOrdersView] = useState("active");
@@ -369,6 +387,8 @@ export default function StudentDashboard({
   const [issueModalOrder, setIssueModalOrder] = useState(null);
   const [issueType, setIssueType] = useState("missing_item");
   const [issueDescription, setIssueDescription] = useState("");
+  const [mobileProfileMenuOpen, setMobileProfileMenuOpen] = useState(false);
+  const mobileProfileMenuRef = useRef(null);
   const currentOrder = orders[0] ?? null;
   const subtotalMc = menuItems.reduce((sum, item) => sum + (item.price_mc * (cart[item.id] ?? 0)), 0);
   const totalAmountMc = subtotalMc + (subtotalMc > 0 ? deliveryFeeMc : 0);
@@ -425,6 +445,27 @@ export default function StudentDashboard({
     }
   }, [activeOrders, trackedOrderId]);
 
+  useEffect(() => {
+    if (!mobileProfileMenuOpen) return undefined;
+
+    function handlePointerDown(event) {
+      if (!mobileProfileMenuRef.current?.contains(event.target)) {
+        setMobileProfileMenuOpen(false);
+      }
+    }
+
+    window.addEventListener("pointerdown", handlePointerDown);
+
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [mobileProfileMenuOpen]);
+
+  useEffect(() => {
+    if (!notificationsOpen) return;
+    setMobileProfileMenuOpen(false);
+  }, [notificationsOpen]);
+
   function openIssueModal(order) {
     setIssueModalOrder(order);
     setIssueType("missing_item");
@@ -433,22 +474,109 @@ export default function StudentDashboard({
 
   return (
     <section className="student-shell">
-      <nav className="mobile-tabs" aria-label="Student navigation">
-        {[
-          { id: "home", label: "Home" },
-          { id: "menu", label: "Menu" },
-          { id: "orders", label: "Orders" },
-        ].map((view) => (
-          <button
-            key={view.id}
-            type="button"
-            className={activeView === view.id ? "tab-chip active" : "tab-chip"}
-            onClick={() => setActiveView(view.id)}
-          >
-            {view.label}
-          </button>
-        ))}
-      </nav>
+      <div className={mobileProfileMenuOpen ? "student-mobile-shell menu-open" : "student-mobile-shell"}>
+        <div className="student-mobile-header">
+          <div className="student-mobile-brand">
+            <div className="student-mobile-brand-mark">
+              <Store size={17} strokeWidth={2} />
+            </div>
+            <div className="student-mobile-brand-copy">
+              <p className="student-mobile-brand-label">ChopBox</p>
+              <h1>Student</h1>
+            </div>
+          </div>
+
+          <div className="student-mobile-actions" aria-label="Student utilities">
+            <button
+              type="button"
+              className={notificationsOpen ? "student-mobile-action active" : "student-mobile-action"}
+              title="Notifications"
+              onClick={() => {
+                setMobileProfileMenuOpen(false);
+                onToggleNotifications();
+              }}
+            >
+              <Bell size={18} strokeWidth={1.9} />
+              {unreadNotificationCount > 0 ? (
+                <span className="notification-count">{unreadNotificationCount}</span>
+              ) : null}
+            </button>
+            <button
+              type="button"
+              className="student-mobile-action"
+              title="Refresh"
+              onClick={() => {
+                setMobileProfileMenuOpen(false);
+                onRefresh();
+              }}
+              disabled={refreshPending}
+            >
+              <RefreshCw size={18} strokeWidth={1.9} />
+            </button>
+            <div
+              className={mobileProfileMenuOpen ? "student-mobile-profile open" : "student-mobile-profile"}
+              ref={mobileProfileMenuRef}
+            >
+              <button
+                type="button"
+                className={mobileProfileMenuOpen ? "student-mobile-action active student-mobile-profile-trigger" : "student-mobile-action student-mobile-profile-trigger"}
+                title="Profile"
+                onClick={() => setMobileProfileMenuOpen((current) => !current)}
+              >
+                <CircleUserRound size={18} strokeWidth={1.9} />
+                <ChevronDown size={15} strokeWidth={2} />
+              </button>
+              {mobileProfileMenuOpen ? (
+                <div className="student-mobile-profile-menu">
+                  <button
+                    type="button"
+                    className="student-mobile-profile-item"
+                    onClick={() => {
+                      setMobileProfileMenuOpen(false);
+                      onOpenTerms();
+                    }}
+                  >
+                    Terms & Conditions
+                  </button>
+                  <button
+                    type="button"
+                    className="student-mobile-profile-item danger"
+                    onClick={() => {
+                      setMobileProfileMenuOpen(false);
+                      onSignOut();
+                    }}
+                  >
+                    Sign out
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        <nav
+          className={mobileProfileMenuOpen ? "mobile-tabs student-mobile-tabs menu-dimmed" : "mobile-tabs student-mobile-tabs"}
+          aria-label="Student navigation"
+        >
+          {[
+            { id: "home", label: "Home" },
+            { id: "menu", label: "Menu" },
+            { id: "orders", label: "Orders" },
+          ].map((view) => (
+            <button
+              key={view.id}
+              type="button"
+              className={activeView === view.id ? "tab-chip active" : "tab-chip"}
+              onClick={() => {
+                setMobileProfileMenuOpen(false);
+                setActiveView(view.id);
+              }}
+            >
+              {view.label}
+            </button>
+          ))}
+        </nav>
+      </div>
 
       {activeView === "home" ? (
         <div className="mobile-stack">
