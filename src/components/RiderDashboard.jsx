@@ -31,6 +31,21 @@ function sortByNewest(items, fieldNames) {
   });
 }
 
+function sortIncomingJobs(items) {
+  return [...items].sort((left, right) => {
+    const priorityDiff = Number(left.priority_rank ?? 1) - Number(right.priority_rank ?? 1);
+    if (priorityDiff !== 0) return priorityDiff;
+
+    const batchDeltaDiff = Number(left.batch_window_delta_minutes ?? Number.MAX_SAFE_INTEGER)
+      - Number(right.batch_window_delta_minutes ?? Number.MAX_SAFE_INTEGER);
+    if (batchDeltaDiff !== 0) return batchDeltaDiff;
+
+    const leftValue = [left.ready_at, left.placed_at].map((value) => new Date(value ?? 0).getTime()).find((value) => value > 0) ?? 0;
+    const rightValue = [right.ready_at, right.placed_at].map((value) => new Date(value ?? 0).getTime()).find((value) => value > 0) ?? 0;
+    return rightValue - leftValue;
+  });
+}
+
 function payoutStatusLabel(status) {
   if (status === "requested") return "Pending";
   if (status === "approved") return "Approved";
@@ -86,6 +101,46 @@ function nextRiderStep(order) {
   if (order.status === "delivery_failed") return "Wait for admin follow-up.";
   if (order.status === "delivered") return "Completed.";
   return "No rider action.";
+}
+
+function runTaskLabel(order) {
+  if (order.status === "rider_assigned") return "Pickup next";
+  if (order.status === "picked_up") return "Deliver next";
+  if (order.status === "in_transit") return "Need PIN";
+  return "Active";
+}
+
+function runTaskTone(order) {
+  if (order.status === "in_transit") return "accent";
+  if (order.status === "picked_up") return "neutral";
+  return "neutral";
+}
+
+function runTaskSummary(orders) {
+  const pickupCount = orders.filter((order) => order.status === "rider_assigned").length;
+  const deliveryCount = orders.filter((order) => order.status === "picked_up").length;
+  const pinCount = orders.filter((order) => order.status === "in_transit").length;
+  const parts = [];
+
+  if (pickupCount > 0) {
+    parts.push(`${pickupCount} pickup${pickupCount === 1 ? "" : "s"} left`);
+  }
+
+  if (deliveryCount > 0) {
+    parts.push(`${deliveryCount} delivering`);
+  }
+
+  if (pinCount > 0) {
+    parts.push(`${pinCount} awaiting PIN`);
+  }
+
+  return parts.join(" | ") || "No active run tasks.";
+}
+
+function runVendorLabel(orders) {
+  const labels = [...new Set(orders.map((order) => vendorName(order)).filter(Boolean))];
+  if (labels.length === 1) return labels[0];
+  return `${orders.length} active orders`;
 }
 
 function getEarningsSummary(earnings) {
@@ -276,11 +331,51 @@ function DeliveryCard({
   );
 }
 
+function CurrentRunCard({ orders, activeTab, canAddToRun }) {
+  return (
+    <div className="surface-strip run-summary-card">
+      <div className="section-title-row">
+        <div>
+          <p className="eyebrow-label">Current run</p>
+          <h3>{runVendorLabel(orders)}</h3>
+        </div>
+        <span className="status-pill neutral">
+          {orders.length === 1 ? "1 order" : `${orders.length} orders`}
+        </span>
+      </div>
+      <p className="muted">{runTaskSummary(orders)}</p>
+      {activeTab === "incoming" && canAddToRun ? (
+        <p className="muted">Compatible add-to-run jobs are shown first below.</p>
+      ) : null}
+      <div className="compact-list run-summary-list">
+        {orders.map((order) => {
+          const destination = formatDropoffTitle(order);
+          const dropoffMeta = formatDropoffMeta(order, { includeCode: false });
+
+          return (
+            <div className="compact-row run-summary-row" key={order.id}>
+              <div className="run-summary-copy">
+                <div className="row-inline">
+                  <strong>{destination || "Drop-off not set"}</strong>
+                  <span className="muted">{displayOrderCode(order)}</span>
+                </div>
+                {dropoffMeta ? <p className="muted">{dropoffMeta}</p> : null}
+              </div>
+              <span className={`status-pill ${runTaskTone(order)}`}>{runTaskLabel(order)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function RiderDashboard({
   verificationStatus,
   verificationNote,
   isVerified,
   isOnline,
+  maxActiveOrders = 2,
   orders,
   availableJobs,
   earnings,
@@ -298,9 +393,10 @@ export default function RiderDashboard({
 }) {
   const [pickupCodes, setPickupCodes] = useState({});
   const [activeTab, setActiveTab] = useState("incoming");
-  const sortedIncomingOrders = sortByNewest(availableJobs, ["ready_at", "placed_at"]);
+  const sortedIncomingOrders = sortIncomingJobs(availableJobs);
   const activeDeliveries = sortByNewest((orders ?? []).filter((order) => ACTIVE_DELIVERY_STATUSES.has(order.status)), ["picked_up_at", "ready_at", "placed_at"]);
   const completedDeliveries = sortByNewest((orders ?? []).filter((order) => COMPLETED_DELIVERY_STATUSES.has(order.status)), ["delivered_at", "cancelled_at", "rejected_at", "placed_at"]);
+  const riderCapacityLimit = Math.max(1, Number(maxActiveOrders ?? 2));
   const earningsSummary = getEarningsSummary(earnings);
   const deliveriesCompleted = (orders ?? []).filter((order) => order.status === "delivered").length;
   const payoutShortfall = Math.max(0, payoutMinimumMc - earningsSummary.available);
@@ -319,7 +415,7 @@ export default function RiderDashboard({
   });
   const activeTabTitle = activeTab === "active" ? "Active deliveries" : activeTab === "completed" ? "Completed deliveries" : "Incoming orders";
   const activeBatchOrder = activeDeliveries.find((order) => BATCH_ELIGIBLE_ACTIVE_STATUSES.has(order.status)) ?? null;
-  const canAddToRun = Boolean(activeBatchOrder) && activeDeliveries.length < 2;
+  const canAddToRun = Boolean(activeBatchOrder) && activeDeliveries.length < riderCapacityLimit;
 
   return (
     <section className="grid-role">
@@ -333,7 +429,7 @@ export default function RiderDashboard({
           <div className="pill-row">
             <span className="pill">{statusLabel}</span>
             <span className="pill">{isOnline ? "Online" : "Offline"}</span>
-            <span className="pill">{activeDeliveries.length} active</span>
+            <span className="pill">{activeDeliveries.length}/{riderCapacityLimit} active</span>
             <span className="pill">{sortedIncomingOrders.length} incoming</span>
           </div>
         </div>
@@ -422,13 +518,17 @@ export default function RiderDashboard({
           </button>
         </div>
 
+        {activeDeliveries.length > 0 ? (
+          <CurrentRunCard orders={activeDeliveries} activeTab={activeTab} canAddToRun={canAddToRun} />
+        ) : null}
+
         {activeTab === "incoming" ? (
           !isVerified ? (
             <p className="muted">Verification is still pending.</p>
           ) : !isOnline ? (
             <p className="muted">Go online to receive incoming orders.</p>
-          ) : activeDeliveries.length >= 2 ? (
-            <p className="muted">Batch cap reached. Finish one active delivery before claiming another order.</p>
+          ) : activeDeliveries.length >= riderCapacityLimit ? (
+            <p className="muted">Workload cap reached. Finish one active delivery before claiming another order.</p>
           ) : activeDeliveries.length > 0 && !canAddToRun ? (
             <p className="muted">Finish the current delivery leg before adding another order.</p>
           ) : sortedIncomingOrders.length === 0 ? (
@@ -445,7 +545,10 @@ export default function RiderDashboard({
                   const dropoffMeta = formatDropoffMeta(order, { includeCode: false });
 
                   return (
-                    <div className="card nested operational-card" key={order.id}>
+                    <div
+                      className={order.batch_mode === "add_to_run" ? "card nested operational-card batch-compatible-card" : "card nested operational-card"}
+                      key={order.id}
+                    >
                       <div className="card-topline">
                         <div>
                           <div className="row-inline">
@@ -453,8 +556,8 @@ export default function RiderDashboard({
                             <strong>{displayOrderCode(order)}</strong>
                           </div>
                           <p className="muted">
-                            {order.batch_mode === "add_to_run" && order.batched_with_order_code
-                              ? `Same vendor as ${order.batched_with_order_code}. Ready ${formatTime(order.ready_at)}`
+                            {order.batch_mode === "add_to_run"
+                              ? `Matches current run. Ready ${formatTime(order.ready_at)}`
                               : `Ready ${formatTime(order.ready_at)}`}
                           </p>
                         </div>
@@ -486,14 +589,14 @@ export default function RiderDashboard({
                       <button
                         type="button"
                         onClick={() => onClaimJob(order.id)}
-                        disabled={actionPending || activeDeliveries.length >= 2}
+                        disabled={actionPending || activeDeliveries.length >= riderCapacityLimit}
                       >
-                        {order.batch_mode === "add_to_run" ? "Add to pickup run" : "Claim order"}
+                        {order.batch_mode === "add_to_run" ? "Add to current run" : "Claim order"}
                       </button>
                       {order.batch_mode === "add_to_run" ? (
-                        <p className="muted">Same vendor. Same pickup window. Keep package codes separate.</p>
+                        <p className="muted">Same vendor. Same window. Keep package codes separate.</p>
                       ) : null}
-                      {activeDeliveries.length >= 2 ? (
+                      {activeDeliveries.length >= riderCapacityLimit ? (
                         <p className="muted">Finish one active delivery before claiming another.</p>
                       ) : null}
                     </div>

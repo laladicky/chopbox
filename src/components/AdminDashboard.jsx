@@ -16,6 +16,9 @@ const STUCK_THRESHOLDS_MINUTES = {
   in_transit: 45,
 };
 
+const VENDOR_CAPACITY_STATUSES = new Set(["placed", "accepted", "preparing", "ready_for_pickup", "rider_assigned"]);
+const RIDER_CAPACITY_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
+
 const NAV_ITEMS = [
   { id: "overview", label: "Overview" },
   { id: "orders", label: "Orders" },
@@ -151,6 +154,10 @@ function activeBatchRunSize(order, orders) {
   )).length;
 }
 
+function isActionableScheduledOrder(order) {
+  return !order?.scheduled_for || new Date(order.scheduled_for).getTime() <= Date.now();
+}
+
 function SummaryCard({ label, value, hint }) {
   return (
     <div className="nested summary-tile">
@@ -211,6 +218,26 @@ export default function AdminDashboard({
 
   const vendorMap = useMemo(() => new Map((snapshot.vendorApprovals ?? []).map((row) => [row.id, row])), [snapshot.vendorApprovals]);
   const riderMap = useMemo(() => new Map((snapshot.riderVerifications ?? []).map((row) => [row.id, row])), [snapshot.riderVerifications]);
+  const vendorCapacityLoadById = useMemo(() => {
+    const map = new Map();
+
+    for (const order of snapshot.latestOrders ?? []) {
+      if (!order?.vendor_profile_id || !VENDOR_CAPACITY_STATUSES.has(order.status) || !isActionableScheduledOrder(order)) continue;
+      map.set(order.vendor_profile_id, (map.get(order.vendor_profile_id) ?? 0) + 1);
+    }
+
+    return map;
+  }, [snapshot.latestOrders]);
+  const riderCapacityLoadById = useMemo(() => {
+    const map = new Map();
+
+    for (const order of snapshot.latestOrders ?? []) {
+      if (!order?.rider_profile_id || !RIDER_CAPACITY_STATUSES.has(order.status)) continue;
+      map.set(order.rider_profile_id, (map.get(order.rider_profile_id) ?? 0) + 1);
+    }
+
+    return map;
+  }, [snapshot.latestOrders]);
 
   const vendorReviews = (snapshot.vendorApprovals ?? []).filter((row) => !row.is_approved);
   const riderReviews = (snapshot.riderVerifications ?? []).filter((row) => !row.is_verified);
@@ -222,6 +249,12 @@ export default function AdminDashboard({
   const flaggedOrders = (snapshot.latestOrders ?? []).filter((order) => order.needs_admin_attention);
   const readyForPickupOrders = (snapshot.latestOrders ?? []).filter((order) => order.status === "ready_for_pickup");
   const readyWithoutRiderOrders = readyForPickupOrders.filter((order) => !order.rider_profile_id);
+  const vendorsAtCapacity = (snapshot.vendorApprovals ?? []).filter((row) => (
+    row.is_approved && (vendorCapacityLoadById.get(row.id) ?? 0) >= Number(row.max_active_orders ?? 6)
+  ));
+  const ridersAtCapacity = (snapshot.riderVerifications ?? []).filter((row) => (
+    row.is_verified && (riderCapacityLoadById.get(row.id) ?? 0) >= Number(row.max_active_orders ?? 2)
+  ));
 
   const vendorAvailable = (snapshot.vendorEarnings ?? [])
     .filter((row) => row.settlement_status === "available")
@@ -521,22 +554,25 @@ export default function AdminDashboard({
       <div className="admin-content-stack">
         <div className="admin-summary-grid">
           <SummaryCard label="Active vendors" value={String((snapshot.vendorApprovals ?? []).filter((row) => row.is_approved).length)} hint="Approved partners" />
+          <SummaryCard label="At capacity" value={String(vendorsAtCapacity.length)} hint="Queues are full" />
           <SummaryCard label="Pending approvals" value={String(vendorReviews.length)} hint="Awaiting review" />
           <SummaryCard label="Rejected vendors" value={String((snapshot.vendorApprovals ?? []).filter((row) => row.rejected_at).length)} hint="Need correction" />
           <SummaryCard label="Available earnings" value={`GHS ${formatAmount(vendorAvailable)}`} hint="Visible in snapshot" />
         </div>
         {renderRows(
           snapshot.vendorApprovals ?? [],
-          ["Vendor", "Status", "Campus", "Available", "On hold", "Last active"],
+          ["Vendor", "Status", "Campus", "Load", "Available", "On hold", "Last active"],
           (row) => {
             const earningsRows = (snapshot.vendorEarnings ?? []).filter((earning) => earning.vendor_profile_id === row.id);
             const available = earningsRows.filter((earning) => earning.settlement_status === "available").reduce((sum, earning) => sum + Number(earning.net_amount_mc ?? 0), 0);
             const onHold = earningsRows.filter((earning) => ["on_hold", "pending"].includes(earning.settlement_status)).reduce((sum, earning) => sum + Number(earning.net_amount_mc ?? 0), 0);
+            const activeLoad = vendorCapacityLoadById.get(row.id) ?? 0;
             return (
               <>
                 <span>{row.business_name || row.full_name || "Vendor"}</span>
                 <span><span className={`status-pill ${statusTone(row.status)}`}>{row.status}</span></span>
                 <span>{row.campus || "Not set"}</span>
+                <span>{activeLoad}/{row.max_active_orders ?? 6}</span>
                 <span>GHS {formatAmount(available)}</span>
                 <span>GHS {formatAmount(onHold)}</span>
                 <span>{formatWhen(row.approved_at || row.created_at)}</span>
@@ -552,15 +588,16 @@ export default function AdminDashboard({
       <div className="admin-content-stack">
         <div className="admin-summary-grid">
           <SummaryCard label="Online riders" value={String((snapshot.riderVerifications ?? []).filter((row) => row.is_online).length)} hint="Live right now" />
+          <SummaryCard label="At active limit" value={String(ridersAtCapacity.length)} hint="Cannot take more now" />
           <SummaryCard label="Active deliveries" value={String((snapshot.latestOrders ?? []).filter((row) => ["rider_assigned", "picked_up", "in_transit"].includes(row.status)).length)} hint="Current rider load" />
           <SummaryCard label="Pending verification" value={String(riderReviews.length)} hint="Awaiting review" />
           <SummaryCard label="Available earnings" value={`GHS ${formatAmount(riderAvailable)}`} hint="Visible in snapshot" />
         </div>
         {renderRows(
           snapshot.riderVerifications ?? [],
-          ["Rider", "Verification", "Online", "Active jobs", "Completed", "Available earnings"],
+          ["Rider", "Verification", "Online", "Load", "Completed", "Available earnings"],
           (row) => {
-            const activeJobs = (snapshot.latestOrders ?? []).filter((order) => order.rider_profile_id === row.id && ["rider_assigned", "picked_up", "in_transit"].includes(order.status)).length;
+            const activeJobs = riderCapacityLoadById.get(row.id) ?? 0;
             const completed = (snapshot.latestOrders ?? []).filter((order) => order.rider_profile_id === row.id && order.status === "delivered").length;
             const available = (snapshot.riderEarnings ?? []).filter((earning) => earning.rider_profile_id === row.id && earning.settlement_status === "available").reduce((sum, earning) => sum + Number(earning.net_amount_mc ?? 0), 0);
             return (
@@ -568,7 +605,7 @@ export default function AdminDashboard({
                 <span>{row.username || row.full_name || "Rider"}</span>
                 <span><span className={`status-pill ${statusTone(row.status)}`}>{row.status}</span></span>
                 <span>{row.is_online ? "Online" : "Offline"}</span>
-                <span>{activeJobs}</span>
+                <span>{activeJobs}/{row.max_active_orders ?? 2}</span>
                 <span>{completed}</span>
                 <span>GHS {formatAmount(available)}</span>
               </>

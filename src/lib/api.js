@@ -158,7 +158,7 @@ export async function getMyProfile() {
   if (data.role === "vendor") {
     const { data: vendorStatus, error: vendorError } = await supabase
       .from("vendors")
-      .select("is_approved, approved_at, rejected_at, review_note")
+      .select("is_approved, approved_at, rejected_at, review_note, max_active_orders")
       .eq("profile_id", userId)
       .maybeSingle();
 
@@ -172,6 +172,7 @@ export async function getMyProfile() {
       vendor_approved_at: vendorStatus?.approved_at ?? null,
       vendor_rejected_at: vendorStatus?.rejected_at ?? null,
       vendor_review_note: vendorStatus?.review_note ?? null,
+      vendor_max_active_orders: Number(vendorStatus?.max_active_orders ?? 6),
       vendor_status: approvalStatusLabel(vendorStatus?.is_approved, vendorStatus?.rejected_at),
     };
   }
@@ -179,7 +180,7 @@ export async function getMyProfile() {
   if (data.role === "rider") {
     const { data: riderStatus, error: riderError } = await supabase
       .from("riders")
-      .select("is_verified, is_online, verified_at, rejected_at, review_note")
+      .select("is_verified, is_online, verified_at, rejected_at, review_note, max_active_orders")
       .eq("profile_id", userId)
       .maybeSingle();
 
@@ -194,6 +195,7 @@ export async function getMyProfile() {
       rider_verified_at: riderStatus?.verified_at ?? null,
       rider_rejected_at: riderStatus?.rejected_at ?? null,
       rider_review_note: riderStatus?.review_note ?? null,
+      rider_max_active_orders: Number(riderStatus?.max_active_orders ?? 2),
       rider_status: approvalStatusLabel(riderStatus?.is_verified, riderStatus?.rejected_at),
     };
   }
@@ -501,7 +503,7 @@ export async function getAdminOpsSnapshot() {
       .limit(25),
     supabase
       .from("vendors")
-      .select("profile_id, is_approved, approved_at, rejected_at, review_note, updated_at")
+      .select("profile_id, is_approved, approved_at, rejected_at, review_note, max_active_orders, updated_at")
       .order("updated_at", { ascending: false })
       .limit(25),
     supabase
@@ -512,7 +514,7 @@ export async function getAdminOpsSnapshot() {
       .limit(25),
     supabase
       .from("riders")
-      .select("profile_id, is_verified, is_online, verified_at, rejected_at, review_note, updated_at")
+      .select("profile_id, is_verified, is_online, verified_at, rejected_at, review_note, max_active_orders, updated_at")
       .order("updated_at", { ascending: false })
       .limit(25),
   ]);
@@ -558,6 +560,7 @@ export async function getAdminOpsSnapshot() {
         approved_at: status?.approved_at ?? null,
         rejected_at: status?.rejected_at ?? null,
         review_note: status?.review_note ?? null,
+        max_active_orders: Number(status?.max_active_orders ?? 6),
         status: approvalStatusLabel(status?.is_approved, status?.rejected_at),
       };
     }),
@@ -570,6 +573,7 @@ export async function getAdminOpsSnapshot() {
         verified_at: status?.verified_at ?? null,
         rejected_at: status?.rejected_at ?? null,
         review_note: status?.review_note ?? null,
+        max_active_orders: Number(status?.max_active_orders ?? 2),
         status: approvalStatusLabel(status?.is_verified, status?.rejected_at),
       };
     }),

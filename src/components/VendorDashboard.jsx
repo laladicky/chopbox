@@ -99,6 +99,16 @@ function vendorBatchRunSize(order, orders) {
   )).length;
 }
 
+function isVendorCapacityOrder(order) {
+  return !isOrderScheduledLater(order) && ["placed", "accepted", "preparing", "ready_for_pickup", "rider_assigned"].includes(order.status);
+}
+
+function vendorCapacityLabel(currentLoad, maxActiveOrders) {
+  if (currentLoad >= maxActiveOrders) return "At capacity";
+  if (currentLoad >= Math.max(1, maxActiveOrders - 1)) return "Near capacity";
+  return "Capacity available";
+}
+
 function getInitialDrafts(menuItems) {
   return menuItems.reduce((drafts, item) => {
     drafts[item.id] = {
@@ -287,6 +297,7 @@ export default function VendorDashboard({
   approvalStatus,
   approvalNote,
   isApproved,
+  maxActiveOrders = 6,
   orders,
   earnings,
   onTransition,
@@ -300,6 +311,7 @@ export default function VendorDashboard({
   onToggleMenuItem,
 }) {
   const visibleOrders = sortVendorOrders(orders);
+  const vendorCapacityLimit = Math.max(1, Number(maxActiveOrders ?? 6));
   const scheduledOrders = visibleOrders.filter((order) => isOrderScheduledLater(order));
   const activeOrders = visibleOrders.filter((order) => !isOrderScheduledLater(order) && !["delivered", "cancelled", "rejected"].includes(order.status));
   const [drafts, setDrafts] = useState(() => getInitialDrafts(menuItems));
@@ -327,6 +339,9 @@ export default function VendorDashboard({
   const showPickup = orderView === "all" || orderView === "pickup";
   const showDelivery = orderView === "all" || orderView === "delivery";
   const showScheduled = orderView === "all" || orderView === "scheduled";
+  const currentQueueLoad = visibleOrders.filter((order) => isVendorCapacityOrder(order)).length;
+  const isAtCapacity = currentQueueLoad >= vendorCapacityLimit;
+  const isNearCapacity = !isAtCapacity && currentQueueLoad >= Math.max(1, vendorCapacityLimit - 1);
 
   return (
     <section className="grid-role">
@@ -339,6 +354,7 @@ export default function VendorDashboard({
           </div>
           <div className="pill-row">
             <span className="pill">{statusLabel}</span>
+            <span className="pill">{currentQueueLoad}/{vendorCapacityLimit} active</span>
             <span className="pill">{scheduledOrders.length} scheduled</span>
             <span className="pill">{activeMenuItems.length} active items</span>
           </div>
@@ -368,6 +384,11 @@ export default function VendorDashboard({
           <span className="eyebrow-label">On hold</span>
           <strong>GHS {formatAmount(earningsSummary.onHold)}</strong>
           <span className="muted">Pending release window</span>
+        </div>
+        <div className="nested summary-tile">
+          <span className="eyebrow-label">Queue load</span>
+          <strong>{currentQueueLoad} / {vendorCapacityLimit}</strong>
+          <span className="muted">{vendorCapacityLabel(currentQueueLoad, vendorCapacityLimit)}</span>
         </div>
         <div className="nested summary-tile">
           <span className="eyebrow-label">Settled</span>
@@ -411,6 +432,16 @@ export default function VendorDashboard({
             <p className="muted">No vendor orders yet. New student orders will appear here automatically.</p>
           ) : (
             <div className="stack">
+              {isAtCapacity ? (
+                <p className="message info">
+                  Kitchen queue is full. New student orders are paused until one active order clears.
+                </p>
+              ) : null}
+              {isNearCapacity ? (
+                <p className="message info">
+                  Kitchen queue is near capacity. Clear an active order soon to avoid overload.
+                </p>
+              ) : null}
               <div className="sub-tabs">
                 <button type="button" className={`tab-chip ${orderView === "all" ? "active" : ""}`} onClick={() => setOrderView("all")}>
                   All queues

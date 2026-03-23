@@ -3,7 +3,7 @@ import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createServiceRoleClient } from "../_shared/service-role.ts";
 import { requireAvailableRider } from "../_shared/approval.ts";
 
-const BATCH_LIMIT = 2;
+const DEFAULT_BATCH_LIMIT = 2;
 const BATCH_WINDOW_MS = 10 * 60 * 1000;
 const ACTIVE_BATCH_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
 const BATCH_COMPATIBLE_ACTIVE_STATUSES = new Set(["rider_assigned", "picked_up"]);
@@ -14,6 +14,42 @@ function batchReferenceTime(order: { ready_at?: string | null; placed_at?: strin
   const parsed = new Date(raw);
   if (Number.isNaN(parsed.getTime())) return null;
   return parsed;
+}
+
+function batchWindowDeltaMinutes(
+  candidate: { ready_at?: string | null; placed_at?: string | null },
+  anchorTime: Date | null,
+) {
+  const candidateTime = batchReferenceTime(candidate);
+  if (!candidateTime || !anchorTime) return null;
+
+  return Math.round(Math.abs(candidateTime.getTime() - anchorTime.getTime()) / 60000);
+}
+
+function compareAvailableJobs(
+  left: {
+    priority_rank?: number | null;
+    batch_window_delta_minutes?: number | null;
+    ready_at?: string | null;
+    placed_at?: string | null;
+  },
+  right: {
+    priority_rank?: number | null;
+    batch_window_delta_minutes?: number | null;
+    ready_at?: string | null;
+    placed_at?: string | null;
+  },
+) {
+  const priorityDiff = Number(left.priority_rank ?? 1) - Number(right.priority_rank ?? 1);
+  if (priorityDiff !== 0) return priorityDiff;
+
+  const deltaDiff = Number(left.batch_window_delta_minutes ?? Number.MAX_SAFE_INTEGER)
+    - Number(right.batch_window_delta_minutes ?? Number.MAX_SAFE_INTEGER);
+  if (deltaDiff !== 0) return deltaDiff;
+
+  const leftTime = batchReferenceTime(left)?.getTime() ?? 0;
+  const rightTime = batchReferenceTime(right)?.getTime() ?? 0;
+  return rightTime - leftTime;
 }
 
 Deno.serve(async (request) => {
@@ -41,6 +77,18 @@ Deno.serve(async (request) => {
 
     await requireAvailableRider(user.id);
 
+    const { data: riderSettings, error: riderSettingsError } = await supabase
+      .from("riders")
+      .select("max_active_orders")
+      .eq("profile_id", user.id)
+      .maybeSingle();
+
+    if (riderSettingsError) {
+      throw new Error(riderSettingsError.message);
+    }
+
+    const batchLimit = Number(riderSettings?.max_active_orders ?? DEFAULT_BATCH_LIMIT);
+
     const { data: activeOrders, error: activeOrdersError } = await supabase
       .from("orders")
       .select("id, order_code, vendor_profile_id, status, ready_at, placed_at")
@@ -54,7 +102,7 @@ Deno.serve(async (request) => {
 
     const riderActiveOrders = activeOrders ?? [];
 
-    if (riderActiveOrders.length >= BATCH_LIMIT) {
+    if (riderActiveOrders.length >= batchLimit) {
       return jsonResponse({ data: [] });
     }
 
@@ -141,10 +189,13 @@ Deno.serve(async (request) => {
       .map((order) => ({
         ...order,
         batch_mode: batchMode,
+        priority_rank: batchMode === "add_to_run" ? 0 : 1,
         batch_window_minutes: 10,
-        batch_limit: BATCH_LIMIT,
+        batch_window_delta_minutes: batchMode === "add_to_run" ? batchWindowDeltaMinutes(order, anchorTime) : null,
+        batch_limit: batchLimit,
         batched_with_order_code: batchMode === "add_to_run" ? anchorOrderCode : null,
-      }));
+      }))
+      .sort(compareAvailableJobs);
 
     return jsonResponse({ data: visibleJobs });
   } catch (error) {

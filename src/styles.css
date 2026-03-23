@@ -880,12 +880,36 @@ h3 {
   gap: 0.7rem;
 }
 
+.batch-compatible-card {
+  border-left: 3px solid rgba(23, 107, 77, 0.4);
+}
+
 .rider-grid {
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
 }
 
 .compact-tabs {
   margin-bottom: 0.9rem;
+}
+
+.run-summary-card {
+  margin-bottom: 0.9rem;
+}
+
+.run-summary-list {
+  margin-top: 0;
+}
+
+.run-summary-row {
+  align-items: center;
+}
+
+.run-summary-copy {
+  min-width: 0;
+}
+
+.run-summary-copy p {
+  margin-bottom: 0;
 }
 
 .back-button {

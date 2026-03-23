@@ -133,6 +133,10 @@ function blockedActionMessage(message, fallback) {
     return "Batch limit reached. Complete one active delivery before adding another.";
   }
 
+  if (text.includes("active orders") && text.includes("complete one before adding another")) {
+    return "You are at your active delivery limit. Complete one before taking another job.";
+  }
+
   if (text.includes("same vendor")) {
     return "Only orders from the same vendor can be added to this pickup run.";
   }
@@ -147,6 +151,10 @@ function blockedActionMessage(message, fallback) {
 
   if (text.includes("dropoff_location_id is required") || text.includes("drop-off location")) {
     return "Choose a campus drop-off point before placing this order.";
+  }
+
+  if (text.includes("maximum number of active orders right now")) {
+    return "This vendor is handling the maximum number of active orders right now. Please try again shortly.";
   }
 
   return message || fallback;
@@ -969,7 +977,7 @@ export default function App() {
       } else {
         setStatus({
           type: "error",
-          message,
+          message: blockedActionMessage(message, "Could not place this order right now."),
         });
       }
     } finally {
@@ -1678,6 +1686,7 @@ export default function App() {
           approvalStatus={profile.vendor_status}
           approvalNote={profile.vendor_review_note}
           isApproved={Boolean(profile.vendor_is_approved)}
+          maxActiveOrders={profile.vendor_max_active_orders ?? 6}
           orders={orders}
           earnings={vendorEarnings}
           onTransition={handleTransition}
@@ -1700,6 +1709,7 @@ export default function App() {
           verificationNote={profile.rider_review_note}
           isVerified={Boolean(profile.rider_is_verified)}
           isOnline={Boolean(profile.rider_is_online)}
+          maxActiveOrders={profile.rider_max_active_orders ?? 2}
           orders={orders}
           availableJobs={availableJobs}
           activeJobs={riderActiveJobs}
