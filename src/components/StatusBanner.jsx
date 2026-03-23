@@ -4,7 +4,7 @@ export default function StatusBanner({ status }) {
   }
 
   return (
-    <div className={`message ${status.type ?? "info"}`}>
+    <div className={`message status-banner ${status.type ?? "info"}`}>
       {status.message}
     </div>
   );

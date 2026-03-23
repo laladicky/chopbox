@@ -425,6 +425,13 @@ h3 {
   border: 1px solid transparent;
 }
 
+.status-banner {
+  padding: 0.48rem 0.68rem;
+  margin-bottom: 0.7rem;
+  font-size: 0.93rem;
+  line-height: 1.35;
+}
+
 .message.success {
   background: rgba(31, 138, 91, 0.12);
   color: #165339;
@@ -953,10 +960,11 @@ h3 {
   grid-template-columns: 220px minmax(0, 1fr);
   gap: 0.8rem;
   align-items: start;
+  position: relative;
 }
 
 .admin-shell.drawer-open {
-  grid-template-columns: 220px minmax(0, 1fr) 340px;
+  grid-template-columns: 220px minmax(0, 1fr);
 }
 
 .admin-sidebar,
@@ -1042,6 +1050,8 @@ h3 {
 .admin-list-table {
   display: grid;
   gap: 0.45rem;
+  overflow-x: auto;
+  padding-bottom: 0.1rem;
 }
 
 .admin-table-head,
@@ -1050,6 +1060,7 @@ h3 {
   grid-template-columns: repeat(7, minmax(0, 1fr)) 92px;
   gap: 0.75rem;
   align-items: center;
+  min-width: 760px;
 }
 
 .admin-table-head {
@@ -1103,6 +1114,14 @@ h3 {
   white-space: nowrap;
 }
 
+.admin-table-head > span,
+.admin-table-row > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .admin-code-cell,
 .admin-amount-cell {
   font-weight: 700;
@@ -1148,6 +1167,14 @@ h3 {
   gap: 0.85rem;
   min-height: 24rem;
   align-content: start;
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  width: min(360px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  z-index: 15;
+  box-shadow: 0 22px 40px rgba(18, 41, 32, 0.16);
 }
 
 .admin-back-button {
