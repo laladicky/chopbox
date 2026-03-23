@@ -356,6 +356,8 @@ export default function StudentDashboard({
   onTopupAmountChange,
   onRequestTopup,
   actionPending,
+  orderConfirmation,
+  onDismissOrderConfirmation,
 }) {
   const [activeView, setActiveView] = useState("home");
   const [ordersView, setOrdersView] = useState("active");
@@ -375,6 +377,7 @@ export default function StudentDashboard({
   const currentOrderHasActiveDeliveryPin = hasActiveDeliveryPin(currentOrder);
   const reservationOrders = orders.filter((order) => isOrderHoldingReservation(order));
   const vendorPreview = vendors.slice(0, 4);
+  const selectedVendor = vendors.find((vendor) => vendor.id === vendorProfileId) ?? null;
 
   const filteredMenuItems = useMemo(
     () => menuItems.filter((item) => filterMatches(item, searchTerm, categoryFilter)),
@@ -392,6 +395,12 @@ export default function StudentDashboard({
   const historyGroups = useMemo(
     () => Object.entries(groupHistoryOrders(visibleHistoryOrders)),
     [visibleHistoryOrders],
+  );
+  const confirmationOrder = useMemo(
+    () => (orderConfirmation?.orderId
+      ? orders.find((order) => order.id === orderConfirmation.orderId) ?? null
+      : null),
+    [orderConfirmation, orders],
   );
   const issueByOrderId = useMemo(() => {
     const map = new Map();
@@ -574,7 +583,7 @@ export default function StudentDashboard({
 
       {activeView === "menu" ? (
         <div className="mobile-stack">
-          <article className="mobile-card">
+          <article className="mobile-card student-menu-shell">
             <div className="search-shell">
               <Search size={16} strokeWidth={1.8} className="search-icon" />
               <input
@@ -585,30 +594,46 @@ export default function StudentDashboard({
               />
             </div>
 
-            <div className="filter-row">
-              {MENU_FILTERS.map((filter) => (
-                <button
-                  key={filter}
-                  type="button"
-                  className={categoryFilter === filter ? "filter-chip active" : "filter-chip"}
-                  onClick={() => setCategoryFilter(filter)}
-                >
-                  {filter === "all" ? "All" : filter[0].toUpperCase() + filter.slice(1)}
-                </button>
-              ))}
+            <div className="student-chip-group">
+              <div className="student-chip-group-header">
+                <span className="eyebrow-label">Categories</span>
+                <span className="muted">Filter menu</span>
+              </div>
+              <div className="filter-row">
+                {MENU_FILTERS.map((filter) => (
+                  <button
+                    key={filter}
+                    type="button"
+                    className={categoryFilter === filter ? "filter-chip active" : "filter-chip"}
+                    onClick={() => setCategoryFilter(filter)}
+                  >
+                    {filter === "all" ? "All" : filter[0].toUpperCase() + filter.slice(1)}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="vendor-chip-row">
-              {vendors.map((vendor) => (
-                <button
-                  key={vendor.id}
-                  type="button"
-                  className={vendor.id === vendorProfileId ? "vendor-chip active" : "vendor-chip"}
-                  onClick={() => onVendorChange(vendor.id)}
-                >
-                  {vendor.business_name || vendor.full_name || `Vendor ${shortOrderId(vendor.id)}`}
-                </button>
-              ))}
+            <div className="student-chip-group">
+              <div className="student-chip-group-header">
+                <span className="eyebrow-label">Vendor</span>
+                <span className="muted">
+                  {selectedVendor
+                    ? selectedVendor.business_name || selectedVendor.full_name || `Vendor ${shortOrderId(selectedVendor.id)}`
+                    : "Choose one"}
+                </span>
+              </div>
+              <div className="vendor-chip-row">
+                {vendors.map((vendor) => (
+                  <button
+                    key={vendor.id}
+                    type="button"
+                    className={vendor.id === vendorProfileId ? "vendor-chip active" : "vendor-chip"}
+                    onClick={() => onVendorChange(vendor.id)}
+                  >
+                    {vendor.business_name || vendor.full_name || `Vendor ${shortOrderId(vendor.id)}`}
+                  </button>
+                ))}
+              </div>
             </div>
           </article>
 
@@ -665,10 +690,21 @@ export default function StudentDashboard({
             )}
           </article>
 
-          <article className="mobile-card checkout-card">
-            <div className="section-title-row">
-              <h3>Checkout</h3>
-              <ReceiptText size={18} strokeWidth={1.9} className="section-icon" />
+          <article className="mobile-card checkout-card student-checkout-card">
+            <div className="student-checkout-summary">
+              <div>
+                <span className="eyebrow-label">Ready to place</span>
+                <h3>Checkout</h3>
+                <p className="muted">
+                  {selectedVendor
+                    ? `Ordering from ${selectedVendor.business_name || selectedVendor.full_name || "your vendor"}`
+                    : "Choose a vendor and drop-off point to continue."}
+                </p>
+              </div>
+              <div className="student-checkout-total">
+                <span>Total</span>
+                <strong>GHS {formatAmount(totalAmountMc)}</strong>
+              </div>
             </div>
             <div className="detail-list">
               <div className="detail-row">
@@ -993,6 +1029,55 @@ export default function StudentDashboard({
               </button>
               <button type="button" className="secondary" onClick={() => setIssueModalOrder(null)}>
                 Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {orderConfirmation ? (
+        <div className="modal-overlay" onClick={onDismissOrderConfirmation}>
+          <div className="confirm-modal order-success-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="order-success-badge">Order placed</div>
+            <h3>{orderConfirmation.scheduled ? "Scheduled order placed" : "Order placed"}</h3>
+            <p className="muted">
+              {orderConfirmation.scheduled
+                ? "The vendor can act on this order after the scheduled time. Your credits are reserved now until delivery or cancellation."
+                : "The vendor can now accept your order, and your credits are reserved until delivery or cancellation."}
+            </p>
+            {confirmationOrder ? (
+              <div className="surface-strip order-success-summary">
+                <div className="detail-row">
+                  <span>Order</span>
+                  <strong>{displayOrderCode(confirmationOrder)}</strong>
+                </div>
+                <div className="detail-row">
+                  <span>Total</span>
+                  <strong>GHS {formatAmount(confirmationOrder.total_amount_mc)}</strong>
+                </div>
+              </div>
+            ) : null}
+            <div className="actions order-success-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  setTrackedOrderId(orderConfirmation.orderId || activeOrders[0]?.id || "");
+                  setOrdersView("active");
+                  setActiveView("orders");
+                  onDismissOrderConfirmation();
+                }}
+              >
+                Track order
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setActiveView("menu");
+                  onDismissOrderConfirmation();
+                }}
+              >
+                Back to menu
               </button>
             </div>
           </div>

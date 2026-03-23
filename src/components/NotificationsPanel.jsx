@@ -13,15 +13,16 @@ function shortOrderId(orderId) {
 export default function NotificationsPanel({ notifications, unreadCount, onMarkRead, onMarkAllRead, onBack, actionPending }) {
   return (
     <article className="notification-panel">
+      <div className="notification-panel-handle" aria-hidden="true" />
       <div className="notification-panel-header">
         <div className="notification-panel-header-main">
           <button type="button" className="secondary compact-button back-button" onClick={onBack}>
             <ArrowLeft size={15} strokeWidth={1.9} />
             Back
           </button>
-          <div>
+          <div className="notification-panel-heading">
             <h2>Updates</h2>
-            <p className="muted">{unreadCount} unread</p>
+            <span className="notification-panel-count">{unreadCount} unread</span>
           </div>
         </div>
         <button
@@ -39,7 +40,7 @@ export default function NotificationsPanel({ notifications, unreadCount, onMarkR
           <p className="muted">No updates yet.</p>
         </div>
       ) : (
-        <div className="list">
+        <div className="list notification-list">
           {notifications.map((notification) => (
             <div className="notification-item" key={notification.id}>
               <div className="notification-copy">

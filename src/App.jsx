@@ -279,6 +279,7 @@ export default function App() {
   const [handledPaystackReference, setHandledPaystackReference] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [studentOrderConfirmation, setStudentOrderConfirmation] = useState(null);
   const [termsAcceptedChecked, setTermsAcceptedChecked] = useState(false);
 
   function navigateTo(nextPath) {
@@ -359,6 +360,7 @@ export default function App() {
         dropoff_room_note: "",
       });
       setStudentCart({});
+      setStudentOrderConfirmation(null);
       setManualTopupForm({
         amount_ghs: "20",
       });
@@ -419,6 +421,7 @@ export default function App() {
           setManualTopupRequests(nextTopupRequests);
           setAdminOps(null);
         } else if (nextProfile.role === "vendor") {
+          setStudentOrderConfirmation(null);
           const [nextMenuItems, nextNotifications, nextVendorEarnings, nextIssues] = await Promise.all([
             getVendorMenuItems(nextProfile.id),
             getMyNotifications(),
@@ -445,6 +448,7 @@ export default function App() {
           setManualTopupRequests([]);
           setAdminOps(null);
         } else if (nextProfile.role === "rider") {
+          setStudentOrderConfirmation(null);
           const [nextOrders, nextRiderEarnings, nextPayoutRequests, nextNotifications, nextIssues] = await Promise.all([
             getOrdersForRole(),
             getMyRiderEarnings(),
@@ -471,6 +475,7 @@ export default function App() {
           setManualTopupRequests([]);
           setAdminOps(null);
         } else {
+          setStudentOrderConfirmation(null);
           const snapshot = await getAdminOpsSnapshot();
           if (ignore) return;
           setWallet(null);
@@ -1018,11 +1023,10 @@ export default function App() {
         dropoff_room_note: studentForm.dropoff_room_note.trim() || null,
       });
       await refreshRoleData();
-      setStatus({
-        type: "success",
-        message: scheduledForIso
-          ? "Scheduled order placed. Your credits are reserved now, and the vendor can act on it after the scheduled time."
-          : "Order placed. The vendor can now accept it, and your credits are reserved until delivery or cancellation.",
+      setStatus(null);
+      setStudentOrderConfirmation({
+        orderId: result?.id ?? null,
+        scheduled: Boolean(scheduledForIso),
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Action failed";
@@ -1650,7 +1654,7 @@ export default function App() {
           <div className="brand-mark">
             <Store size={18} strokeWidth={2} />
           </div>
-          <div>
+          <div className="brand-copy">
             <p className="eyebrow">ChopBox</p>
             <h1>{roleTitle(profile?.role)}</h1>
           </div>
@@ -1831,6 +1835,8 @@ export default function App() {
           }}
           onRequestTopup={handleRequestManualTopup}
           actionPending={actionPending}
+          orderConfirmation={studentOrderConfirmation}
+          onDismissOrderConfirmation={() => setStudentOrderConfirmation(null)}
         />
       ) : null}
 
