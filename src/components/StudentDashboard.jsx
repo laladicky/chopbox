@@ -236,15 +236,21 @@ function StudentOrderCard({
   }
 
   return (
-    <article className="mobile-card">
-      <div className="card-topline">
-        <div>
-          <span className={`status-pill ${orderStatusTone(order.status)}`}>
+    <article className="mobile-card student-order-card">
+      <div className="student-order-card-header">
+        <div className="student-order-card-identity">
+          <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
             {studentOrderStatusHint(order)}
           </span>
-          <h3>{displayOrderCode(order)}</h3>
+          <div className="student-order-card-code">
+            <h3>{displayOrderCode(order)}</h3>
+            <p className="muted">Order reference</p>
+          </div>
         </div>
-        <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+        <div className="student-order-card-amount">
+          <span className="eyebrow-label">Total</span>
+          <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+        </div>
       </div>
 
       {order.needs_admin_attention ? (
@@ -264,7 +270,7 @@ function StudentOrderCard({
         <p className="muted">We're having trouble finding a rider.</p>
       ) : null}
 
-      <div className="detail-list compact">
+      <div className="detail-list compact student-order-detail-list">
         <div className="detail-row">
           <span>Now</span>
           <strong>{studentOrderStatusHint(order)}</strong>
@@ -308,11 +314,11 @@ function StudentOrderCard({
       ) : null}
 
       {order ? (
-        <div className="actions">
+        <div className="actions student-order-actions">
           {canReportIssue(order) ? (
             <button
               type="button"
-              className="secondary"
+              className="subtle"
               onClick={() => onReportIssue(order)}
               disabled={actionPending || Boolean(issue && isActiveOrderIssue(issue))}
             >
@@ -322,7 +328,7 @@ function StudentOrderCard({
           {canCancel ? (
             <button
               type="button"
-              className="secondary"
+              className="ghost"
               onClick={() => onCancelScheduledOrder(order.id)}
               disabled={actionPending}
             >
@@ -938,12 +944,15 @@ export default function StudentDashboard({
                 <div className="compact-list">
                   {activeOrders.map((order) => (
                     <div className="compact-row order-history-row" key={order.id}>
-                      <div>
-                        <div className="row-inline">
-                          <strong>{displayOrderCode(order)}</strong>
-                          <span className={`status-pill ${orderStatusTone(order.status)}`}>
+                      <div className="student-order-listing-main">
+                        <div className="student-order-listing-topline">
+                          <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
                             {studentOrderStatusHint(order)}
                           </span>
+                          <strong className="student-order-listing-code">{displayOrderCode(order)}</strong>
+                        </div>
+                        <div className="student-order-listing-copy">
+                          <p className="muted">Order reference</p>
                         </div>
                         {order.scheduled_for ? <p className="muted">{formatDateTime(order.scheduled_for)}</p> : null}
                         {issueByOrderId.get(order.id) ? (
@@ -952,12 +961,15 @@ export default function StudentDashboard({
                           </p>
                         ) : null}
                       </div>
-                      <div className="row-action-group">
-                        <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
-                        <div className="row-inline">
+                      <div className="row-action-group student-order-listing-side">
+                        <div className="student-order-listing-amount">
+                          <span className="eyebrow-label">Total</span>
+                          <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                        </div>
+                        <div className="row-inline student-order-listing-actions">
                           <button
                             type="button"
-                            className="secondary compact-button"
+                            className="compact-button"
                             onClick={() => setTrackedOrderId(order.id)}
                           >
                             Track
@@ -965,7 +977,7 @@ export default function StudentDashboard({
                           {canReportIssue(order) ? (
                             <button
                               type="button"
-                              className="secondary compact-button"
+                              className="subtle compact-button"
                               onClick={() => openIssueModal(order)}
                               disabled={actionPending || Boolean(issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)))}
                             >
@@ -975,7 +987,7 @@ export default function StudentDashboard({
                           {isScheduledOrderLocked(order) ? (
                             <button
                               type="button"
-                              className="secondary compact-button"
+                              className="ghost compact-button"
                               onClick={() => onCancelScheduledOrder(order.id)}
                               disabled={actionPending}
                             >
@@ -1011,12 +1023,12 @@ export default function StudentDashboard({
                         <div className="compact-list">
                           {dateOrders.map((order) => (
                             <div className="compact-row order-history-row" key={order.id}>
-                              <div>
-                                <div className="row-inline">
-                                  <strong>{displayOrderCode(order)}</strong>
-                                  <span className={`status-pill ${orderStatusTone(order.status)}`}>
+                              <div className="student-order-listing-main">
+                                <div className="student-order-listing-topline">
+                                  <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
                                     {studentOrderStatusHint(order)}
                                   </span>
+                                  <strong className="student-order-listing-code">{displayOrderCode(order)}</strong>
                                 </div>
                                 <p className="muted">{formatDateTime(order.delivered_at ?? order.updated_at ?? order.placed_at)}</p>
                                 {issueByOrderId.get(order.id) ? (
@@ -1025,12 +1037,15 @@ export default function StudentDashboard({
                                   </p>
                                 ) : null}
                               </div>
-                              <div className="row-action-group">
-                                <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                              <div className="row-action-group student-order-listing-side">
+                                <div className="student-order-listing-amount">
+                                  <span className="eyebrow-label">Total</span>
+                                  <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                                </div>
                                 {canReportIssue(order) ? (
                                   <button
                                     type="button"
-                                    className="secondary compact-button"
+                                    className="subtle compact-button"
                                     onClick={() => openIssueModal(order)}
                                     disabled={actionPending || Boolean(issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)))}
                                   >

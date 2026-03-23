@@ -1192,6 +1192,144 @@ h3 {
   line-height: 1;
 }
 
+.student-order-card {
+  gap: 0.95rem;
+}
+
+.student-order-card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.student-order-card-header > * {
+  min-width: 0;
+}
+
+.student-order-card-identity {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.student-order-card-code {
+  display: grid;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.student-order-card-code h3,
+.student-order-card-code p {
+  margin-bottom: 0;
+}
+
+.student-order-card-amount,
+.student-order-listing-amount {
+  display: grid;
+  justify-items: end;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.student-order-card-amount strong,
+.student-order-listing-amount strong {
+  font-size: 1rem;
+  line-height: 1.1;
+}
+
+.student-order-detail-list {
+  gap: 0.45rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: rgba(20, 49, 39, 0.03);
+}
+
+.student-order-actions {
+  justify-content: flex-start;
+}
+
+.student-status-pill {
+  padding: 0.42rem 0.78rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.student-status-pill.neutral {
+  background: rgba(20, 49, 39, 0.08);
+  color: var(--text-secondary);
+}
+
+.student-status-pill.accent {
+  background: rgba(23, 107, 77, 0.16);
+  color: var(--accent-strong);
+}
+
+.student-status-pill.success {
+  background: rgba(31, 138, 91, 0.16);
+  color: var(--success-strong);
+}
+
+.student-status-pill.danger {
+  background: rgba(217, 78, 52, 0.14);
+  color: var(--danger-strong);
+}
+
+.order-history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.9rem;
+  padding: 0.95rem;
+  border-top: 0;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.04);
+}
+
+.student-order-listing-main {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.student-order-listing-topline {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.student-order-listing-code {
+  font-size: 0.92rem;
+  line-height: 1.2;
+  color: var(--text-secondary);
+}
+
+.student-order-listing-copy {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.student-order-listing-copy p {
+  margin-bottom: 0;
+}
+
+.student-order-listing-side {
+  justify-items: end;
+  align-content: space-between;
+  gap: 0.65rem;
+}
+
+.student-order-listing-actions {
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.student-order-listing-actions .compact-button {
+  min-width: fit-content;
+}
+
 .mobile-hero,
 .mobile-card {
   background: rgba(255, 255, 255, 0.88);
@@ -2554,6 +2692,26 @@ textarea:focus {
   .student-checkout-total {
     width: 100%;
     min-width: 0;
+  }
+
+  .student-order-card-header,
+  .order-history-row,
+  .student-order-listing-topline {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .student-order-card-amount,
+  .student-order-listing-side,
+  .student-order-listing-amount {
+    justify-items: start;
+    width: 100%;
+  }
+
+  .student-order-listing-actions {
+    justify-content: flex-start;
+    width: 100%;
   }
 
   .row-action-group {
