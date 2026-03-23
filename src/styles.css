@@ -486,6 +486,11 @@ h3 {
   padding-bottom: 0;
 }
 
+.student-product-card {
+  padding: 0.92rem 0;
+  gap: 1rem;
+}
+
 .menu-item-info {
   min-width: 0;
 }
@@ -501,6 +506,30 @@ h3 {
   margin-bottom: 0;
 }
 
+.student-product-copy {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.student-product-topline {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.9rem;
+  align-items: flex-start;
+}
+
+.student-product-topline strong {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.student-product-meta {
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
 .menu-item-actions {
   display: grid;
   justify-items: end;
@@ -508,8 +537,25 @@ h3 {
   min-width: 120px;
 }
 
+.student-product-actions {
+  align-self: stretch;
+}
+
 .menu-item-price {
   text-align: right;
+}
+
+.student-product-price {
+  display: grid;
+  gap: 0.14rem;
+  justify-items: end;
+  color: var(--text-secondary);
+}
+
+.student-product-price strong {
+  font-size: 0.98rem;
+  line-height: 1.1;
+  color: var(--text-primary);
 }
 
 .quantity-row {
@@ -519,6 +565,14 @@ h3 {
   gap: 0.5rem;
 }
 
+.student-quantity-row {
+  gap: 0.42rem;
+  padding: 0.22rem;
+  border-radius: 999px;
+  background: rgba(20, 49, 39, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.04);
+}
+
 .quantity-row button {
   min-width: 2.35rem;
   padding: 0.5rem 0.7rem;
@@ -526,10 +580,29 @@ h3 {
   min-height: var(--control-height-compact);
 }
 
+.student-quantity-row button {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.72rem;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+.student-quantity-row .ghost {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(20, 49, 39, 0.05);
+}
+
 .quantity-value {
   min-width: 1.5rem;
   text-align: center;
   font-weight: 600;
+}
+
+.student-quantity-row .quantity-value {
+  min-width: 1.9rem;
+  font-size: 0.98rem;
+  font-weight: 700;
 }
 
 .grid-role {
@@ -1136,9 +1209,43 @@ h3 {
   gap: 0.9rem;
 }
 
+.student-menu-toolbar,
+.student-menu-search,
+.student-product-list,
+.student-checkout-section,
+.student-checkout-footer {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.student-menu-toolbar {
+  gap: 0.9rem;
+}
+
+.student-menu-search {
+  padding: 0.85rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(20, 49, 39, 0.03), rgba(255, 255, 255, 0.82));
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.04);
+}
+
+.student-menu-search-header,
+.student-checkout-section-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.student-menu-search-header > *,
+.student-checkout-section-header > * {
+  min-width: 0;
+}
+
 .student-chip-group {
   display: grid;
   gap: 0.45rem;
+  padding-top: 0.15rem;
 }
 
 .student-chip-group-header,
@@ -1190,6 +1297,30 @@ h3 {
 .student-checkout-total strong {
   font-size: 1.4rem;
   line-height: 1;
+}
+
+.student-checkout-totals {
+  gap: 0.2rem;
+  padding: 0.82rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.68);
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.04);
+}
+
+.student-checkout-totals .detail-row {
+  padding: 0.38rem 0;
+}
+
+.student-checkout-note {
+  margin-bottom: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.student-checkout-submit {
+  min-height: 3.1rem;
+  font-size: 1rem;
+  box-shadow: 0 18px 30px rgba(255, 122, 67, 0.24);
 }
 
 .student-order-card {
@@ -2255,7 +2386,11 @@ h3 {
 }
 
 .dropoff-selection-card {
-  gap: 0.25rem;
+  gap: 0.3rem;
+  padding: 0.92rem 1rem;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(246, 249, 247, 0.98));
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.05);
 }
 
 button:hover:not(:disabled),
@@ -2685,7 +2820,10 @@ textarea:focus {
   }
 
   .student-chip-group-header,
-  .student-checkout-summary {
+  .student-checkout-summary,
+  .student-menu-search-header,
+  .student-checkout-section-header,
+  .student-product-topline {
     flex-direction: column;
   }
 
@@ -2711,6 +2849,17 @@ textarea:focus {
 
   .student-order-listing-actions {
     justify-content: flex-start;
+    width: 100%;
+  }
+
+  .student-product-actions {
+    justify-items: stretch;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .student-quantity-row {
+    justify-content: space-between;
     width: 100%;
   }
 

@@ -718,55 +718,63 @@ export default function StudentDashboard({
       {activeView === "menu" ? (
         <div className="mobile-stack">
           <article className="mobile-card student-menu-shell">
-            <div className="search-shell">
-              <Search size={16} strokeWidth={1.8} className="search-icon" />
-              <input
-                type="search"
-                placeholder="Search menu"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-              />
-            </div>
+            <div className="student-menu-toolbar">
+              <div className="student-menu-search">
+                <div className="student-menu-search-header">
+                  <span className="eyebrow-label">Search</span>
+                  <span className="muted">Find what you want faster</span>
+                </div>
+                <div className="search-shell">
+                  <Search size={16} strokeWidth={1.8} className="search-icon" />
+                  <input
+                    type="search"
+                    placeholder="Search menu"
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                  />
+                </div>
+              </div>
 
-            <div className="student-chip-group">
-              <div className="student-chip-group-header">
-                <span className="eyebrow-label">Categories</span>
-                <span className="muted">Filter menu</span>
+              <div className="student-chip-group">
+                <div className="student-chip-group-header">
+                  <span className="eyebrow-label">Categories</span>
+                  <span className="muted">Filter menu</span>
+                </div>
+                <div className="filter-row">
+                  {MENU_FILTERS.map((filter) => (
+                    <button
+                      key={filter}
+                      type="button"
+                      className={categoryFilter === filter ? "filter-chip active" : "filter-chip"}
+                      onClick={() => setCategoryFilter(filter)}
+                    >
+                      {filter === "all" ? "All" : filter[0].toUpperCase() + filter.slice(1)}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="filter-row">
-                {MENU_FILTERS.map((filter) => (
-                  <button
-                    key={filter}
-                    type="button"
-                    className={categoryFilter === filter ? "filter-chip active" : "filter-chip"}
-                    onClick={() => setCategoryFilter(filter)}
-                  >
-                    {filter === "all" ? "All" : filter[0].toUpperCase() + filter.slice(1)}
-                  </button>
-                ))}
-              </div>
-            </div>
 
-            <div className="student-chip-group">
-              <div className="student-chip-group-header">
-                <span className="eyebrow-label">Vendor</span>
-                <span className="muted">
-                  {selectedVendor
-                    ? selectedVendor.business_name || selectedVendor.full_name || `Vendor ${shortOrderId(selectedVendor.id)}`
-                    : "Choose one"}
-                </span>
-              </div>
-              <div className="vendor-chip-row">
-                {vendors.map((vendor) => (
-                  <button
-                    key={vendor.id}
-                    type="button"
-                    className={vendor.id === vendorProfileId ? "vendor-chip active" : "vendor-chip"}
-                    onClick={() => onVendorChange(vendor.id)}
-                  >
-                    {vendor.business_name || vendor.full_name || `Vendor ${shortOrderId(vendor.id)}`}
-                  </button>
-                ))}
+              <div className="student-chip-group">
+                <div className="student-chip-group-header">
+                  <span className="eyebrow-label">Vendor</span>
+                  <span className="muted">
+                    {selectedVendor
+                      ? selectedVendor.business_name || selectedVendor.full_name || `Vendor ${shortOrderId(selectedVendor.id)}`
+                      : "Choose one"}
+                  </span>
+                </div>
+                <div className="vendor-chip-row">
+                  {vendors.map((vendor) => (
+                    <button
+                      key={vendor.id}
+                      type="button"
+                      className={vendor.id === vendorProfileId ? "vendor-chip active" : "vendor-chip"}
+                      onClick={() => onVendorChange(vendor.id)}
+                    >
+                      {vendor.business_name || vendor.full_name || `Vendor ${shortOrderId(vendor.id)}`}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           </article>
@@ -781,28 +789,30 @@ export default function StudentDashboard({
             ) : filteredMenuItems.length === 0 ? (
               <p className="muted">No matching items</p>
             ) : (
-              <div className="compact-list">
+              <div className="compact-list student-product-list">
                 {filteredMenuItems.map((item) => (
-                  <div className="menu-item-row" key={item.id}>
+                  <div className="menu-item-row student-product-card" key={item.id}>
                     <div className="menu-item-info">
                       <div className="menu-item-identity">
                         <span className={`food-thumb tone-${(visualSeed(item.id) % 4) + 1}`}>
                           {initials(item.name)}
                         </span>
-                        <div>
-                          <strong>{item.name}</strong>
-                          {item.description ? <p className="muted">{item.description}</p> : null}
+                        <div className="student-product-copy">
+                          <div className="student-product-topline">
+                            <strong>{item.name}</strong>
+                            <div className="menu-item-price student-product-price">
+                              <strong>GHS {formatAmount(item.price_mc)}</strong>
+                            </div>
+                          </div>
+                          {item.description ? <p className="muted student-product-meta">{item.description}</p> : null}
                         </div>
                       </div>
                     </div>
-                    <div className="menu-item-actions">
-                      <div className="menu-item-price">
-                        <strong>GHS {formatAmount(item.price_mc)}</strong>
-                      </div>
-                      <div className="quantity-row">
+                    <div className="menu-item-actions student-product-actions">
+                      <div className="quantity-row student-quantity-row">
                         <button
                           type="button"
-                          className="secondary"
+                          className="ghost"
                           onClick={() => onQuantityChange(item.id, Math.max(0, (cart[item.id] ?? 0) - 1))}
                           disabled={actionPending || (cart[item.id] ?? 0) === 0}
                         >
@@ -840,7 +850,7 @@ export default function StudentDashboard({
                 <strong>GHS {formatAmount(totalAmountMc)}</strong>
               </div>
             </div>
-            <div className="detail-list">
+            <div className="detail-list student-checkout-totals">
               <div className="detail-row">
                 <span>Subtotal</span>
                 <strong>GHS {formatAmount(subtotalMc)}</strong>
@@ -855,36 +865,50 @@ export default function StudentDashboard({
               </div>
             </div>
 
-            <DropoffLocationPicker
-              locations={dropoffLocations}
-              selectedLocationId={selectedDropoffLocationId}
-              roomNote={dropoffRoomNote}
-              onLocationChange={onDropoffLocationChange}
-              onRoomNoteChange={onDropoffRoomNoteChange}
-              actionPending={actionPending}
-            />
+            <div className="student-checkout-section">
+              <div className="student-checkout-section-header">
+                <span className="eyebrow-label">Drop-off</span>
+                <span className="muted">
+                  {selectedDropoffLocationId ? "Saved for this order" : "Required before placing"}
+                </span>
+              </div>
+              <DropoffLocationPicker
+                locations={dropoffLocations}
+                selectedLocationId={selectedDropoffLocationId}
+                roomNote={dropoffRoomNote}
+                onLocationChange={onDropoffLocationChange}
+                onRoomNoteChange={onDropoffRoomNoteChange}
+                actionPending={actionPending}
+              />
+            </div>
 
-            <div className="filter-row timing-row">
-              <button
-                type="button"
-                className={scheduleMode === "now" ? "filter-chip active" : "filter-chip"}
-                onClick={() => onScheduleModeChange("now")}
-                disabled={actionPending}
-              >
-                Order now
-              </button>
-              <button
-                type="button"
-                className={scheduleMode === "later" ? "filter-chip active" : "filter-chip"}
-                onClick={() => onScheduleModeChange("later")}
-                disabled={actionPending}
-              >
-                Schedule
-              </button>
+            <div className="student-checkout-section">
+              <div className="student-checkout-section-header">
+                <span className="eyebrow-label">Timing</span>
+                <span className="muted">{scheduleMode === "later" ? "Schedule for later" : "As soon as possible"}</span>
+              </div>
+              <div className="filter-row timing-row student-timing-row">
+                <button
+                  type="button"
+                  className={scheduleMode === "now" ? "filter-chip active" : "filter-chip"}
+                  onClick={() => onScheduleModeChange("now")}
+                  disabled={actionPending}
+                >
+                  Order now
+                </button>
+                <button
+                  type="button"
+                  className={scheduleMode === "later" ? "filter-chip active" : "filter-chip"}
+                  onClick={() => onScheduleModeChange("later")}
+                  disabled={actionPending}
+                >
+                  Schedule
+                </button>
+              </div>
             </div>
 
             {scheduleMode === "later" ? (
-              <label>
+              <label className="student-checkout-schedule">
                 <span>Time</span>
                 <input
                   type="datetime-local"
@@ -902,14 +926,19 @@ export default function StudentDashboard({
               </p>
             ) : null}
 
-            <button
-              type="button"
-              className="cta-wide"
-              onClick={onPlaceOrder}
-              disabled={actionPending || !vendorProfileId || subtotalMc <= 0 || insufficientBalance || !selectedDropoffLocationId}
-            >
-              {actionPending ? "Placing..." : insufficientBalance ? "Top Up to Order" : "Place Order"}
-            </button>
+            <div className="student-checkout-footer">
+              <p className="muted student-checkout-note">
+                Place your order to reserve credits and send it straight to the vendor for action.
+              </p>
+              <button
+                type="button"
+                className="cta-wide student-checkout-submit"
+                onClick={onPlaceOrder}
+                disabled={actionPending || !vendorProfileId || subtotalMc <= 0 || insufficientBalance || !selectedDropoffLocationId}
+              >
+                {actionPending ? "Placing..." : insufficientBalance ? "Top Up to Order" : "Place Order"}
+              </button>
+            </div>
           </article>
         </div>
       ) : null}
