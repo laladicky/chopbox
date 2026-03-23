@@ -238,6 +238,7 @@ export default function AdminDashboard({
   const [issueTypeFilter, setIssueTypeFilter] = useState("all");
   const [issueVendorFilter, setIssueVendorFilter] = useState("all");
   const [issueRiderFilter, setIssueRiderFilter] = useState("all");
+  const [issueActionPending, setIssueActionPending] = useState(false);
   const activeViewLabel = NAV_ITEMS.find((item) => item.id === activeView)?.label || "Queue";
 
   const vendorMap = useMemo(() => new Map((snapshot.vendorApprovals ?? []).map((row) => [row.id, row])), [snapshot.vendorApprovals]);
@@ -396,6 +397,7 @@ export default function AdminDashboard({
     setAdminNote(data?.admin_note || data?.resolution_note || "");
     setPayoutReference(data?.payout_reference || "");
     setCapacityDraft(type === "vendor" ? String(data?.max_active_orders ?? 6) : type === "rider" ? String(data?.max_active_orders ?? 2) : "");
+    setIssueActionPending(false);
   }
 
   function jumpToDetail(view, type, data) {
@@ -944,6 +946,14 @@ export default function AdminDashboard({
   if (selectedDetail?.type === "issue") {
     const issue = selectedDetail.data;
     const issueOrder = (snapshot.latestOrders ?? []).find((row) => row.id === issue.order_id) ?? null;
+    async function handleIssueAction(nextStatus) {
+      setIssueActionPending(true);
+      try {
+        await onUpdateOrderIssue(issue.id, nextStatus, adminNote);
+      } finally {
+        setIssueActionPending(false);
+      }
+    }
     drawerContent = (
       <>
         <div className="drawer-header">
@@ -974,17 +984,31 @@ export default function AdminDashboard({
           </DrawerSection>
         </div>
         <div className="actions admin-drawer-actions">
-          <button type="button" className="secondary" onClick={() => onUpdateOrderIssue(issue.id, "in_review", adminNote)} disabled={actionPending}>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => handleIssueAction("in_review")}
+            disabled={actionPending || issueActionPending || issue.status === "in_review"}
+          >
             Mark in review
           </button>
-          <button type="button" onClick={() => onUpdateOrderIssue(issue.id, "resolved", adminNote)} disabled={actionPending}>
+          <button
+            type="button"
+            onClick={() => handleIssueAction("resolved")}
+            disabled={actionPending || issueActionPending || issue.status === "resolved"}
+          >
             Resolve
           </button>
-          <button type="button" className="secondary" onClick={() => onUpdateOrderIssue(issue.id, "rejected", adminNote)} disabled={actionPending}>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => handleIssueAction("rejected")}
+            disabled={actionPending || issueActionPending || issue.status === "rejected"}
+          >
             Reject
           </button>
           {issueOrder ? (
-            <button type="button" className="secondary" onClick={() => openDetail("order", issueOrder)} disabled={actionPending}>
+            <button type="button" className="secondary" onClick={() => openDetail("order", issueOrder)} disabled={actionPending || issueActionPending}>
               Open order
             </button>
           ) : null}
@@ -1003,6 +1027,7 @@ export default function AdminDashboard({
     const parsedCapacityDraft = Number(capacityDraft);
     const capacityChanged = capacityDraft !== "" && parsedCapacityDraft !== currentCapacity;
     const capacityValid = Number.isInteger(parsedCapacityDraft) && parsedCapacityDraft >= minCapacity && parsedCapacityDraft <= maxCapacity;
+    const vendorApprovalActionable = isVendor && row.status === "pending";
     drawerContent = (
       <>
         <div className="drawer-header">
@@ -1062,10 +1087,14 @@ export default function AdminDashboard({
         </div>
         <div className="actions">
           {isVendor ? (
-            <>
-              <button type="button" onClick={() => onSetVendorApproval(row.id, true)} disabled={actionPending}>Approve</button>
-              <button type="button" className="secondary" onClick={() => onSetVendorApproval(row.id, false)} disabled={actionPending}>Reject</button>
-            </>
+            vendorApprovalActionable ? (
+              <>
+                <button type="button" onClick={() => onSetVendorApproval(row.id, true)} disabled={actionPending}>Approve</button>
+                <button type="button" className="secondary" onClick={() => onSetVendorApproval(row.id, false)} disabled={actionPending}>Reject</button>
+              </>
+            ) : (
+              <p className="muted">Approval is already finalized for this vendor.</p>
+            )
           ) : (
             <>
               <button type="button" onClick={() => onSetRiderVerification(row.id, true)} disabled={actionPending}>Verify</button>

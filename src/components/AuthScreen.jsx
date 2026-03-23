@@ -14,6 +14,7 @@ export default function AuthScreen({ onSignIn, onSignUp, onOpenTerms, pending, e
   const [role, setRole] = useState("student");
   const [name, setName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [formError, setFormError] = useState("");
 
   function passwordValidationMessage(value) {
@@ -31,6 +32,11 @@ export default function AuthScreen({ onSignIn, onSignUp, onOpenTerms, pending, e
       const passwordError = passwordValidationMessage(password);
       if (passwordError) {
         setFormError(passwordError);
+        return;
+      }
+
+      if (!acceptedTerms) {
+        setFormError("Accept the ChopBox Terms & Conditions before creating an account.");
         return;
       }
 
@@ -144,13 +150,22 @@ export default function AuthScreen({ onSignIn, onSignUp, onOpenTerms, pending, e
 
           {mode === "signup" ? <p className="muted">Use 8+ characters, one number, and one symbol.</p> : null}
 
-          <p className="muted auth-terms-note">
-            By continuing, you agree to the ChopBox Terms & Conditions.
-            {" "}
-            <button type="button" className="link-button" onClick={onOpenTerms}>
-              Read terms
-            </button>
-          </p>
+          {mode === "signup" ? (
+            <label className="terms-checkbox auth-terms-note">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(event) => setAcceptedTerms(event.target.checked)}
+              />
+              <span>
+                I agree to the ChopBox Terms & Conditions.
+                {" "}
+                <button type="button" className="link-button" onClick={onOpenTerms}>
+                  Read terms
+                </button>
+              </span>
+            </label>
+          ) : null}
 
           <button type="submit" disabled={pending}>
             {pending

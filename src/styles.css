@@ -186,6 +186,10 @@ label span {
   margin-bottom: 0;
 }
 
+.auth-terms-note .link-button {
+  display: inline;
+}
+
 .header-balance {
   display: inline-flex;
   align-items: center;
@@ -725,6 +729,11 @@ h3 {
   justify-content: space-between;
   gap: 0.8rem;
   margin-bottom: 0.8rem;
+}
+
+.notification-panel-header-main {
+  display: grid;
+  gap: 0.6rem;
 }
 
 .notification-item {

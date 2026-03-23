@@ -1,3 +1,5 @@
+import { ArrowLeft } from "lucide-react";
+
 function formatDateTime(value) {
   if (!value) return "n/a";
   return new Date(value).toLocaleString();
@@ -8,13 +10,19 @@ function shortOrderId(orderId) {
   return String(orderId).replace(/-/g, "").slice(0, 8).toUpperCase();
 }
 
-export default function NotificationsPanel({ notifications, unreadCount, onMarkRead, onMarkAllRead, actionPending }) {
+export default function NotificationsPanel({ notifications, unreadCount, onMarkRead, onMarkAllRead, onBack, actionPending }) {
   return (
     <article className="notification-panel">
       <div className="notification-panel-header">
-        <div>
-          <h2>Updates</h2>
-          <p className="muted">{unreadCount} unread</p>
+        <div className="notification-panel-header-main">
+          <button type="button" className="secondary compact-button back-button" onClick={onBack}>
+            <ArrowLeft size={15} strokeWidth={1.9} />
+            Back
+          </button>
+          <div>
+            <h2>Updates</h2>
+            <p className="muted">{unreadCount} unread</p>
+          </div>
         </div>
         <button
           type="button"

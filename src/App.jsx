@@ -1525,7 +1525,7 @@ export default function App() {
   }
 
   async function handleReportOrderIssue(orderId, issueType, description) {
-    await runAction(
+    return runAction(
       async () => reportOrderIssue({
         order_id: orderId,
         issue_type: issueType,
@@ -1544,7 +1544,7 @@ export default function App() {
           ? "Issue rejected."
           : "Issue updated.";
 
-    await runAction(
+    return runAction(
       async () => adminUpdateOrderIssue({
         issue_id: issueId,
         status: statusValue,
@@ -1740,6 +1740,7 @@ export default function App() {
               unreadCount={unreadNotificationCount}
               onMarkRead={handleMarkNotificationRead}
               onMarkAllRead={handleMarkAllNotificationsRead}
+              onBack={() => setNotificationsOpen(false)}
               actionPending={actionPending}
             />
           </div>
