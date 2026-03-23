@@ -1692,7 +1692,7 @@ export default function App() {
           >
             <RefreshCw size={18} strokeWidth={1.9} />
           </button>
-          <div className="profile-menu-wrap">
+          <div className={profileMenuOpen ? "profile-menu-wrap open" : "profile-menu-wrap"}>
             <button
               type="button"
               className="secondary profile-trigger"

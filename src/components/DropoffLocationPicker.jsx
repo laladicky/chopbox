@@ -10,6 +10,20 @@ function zoneFilters(locations) {
   return ["all", ...uniqueZones];
 }
 
+function groupLocationsByZone(locations) {
+  const groups = new Map();
+
+  for (const location of locations ?? []) {
+    const zone = location.zone || "campus";
+    if (!groups.has(zone)) {
+      groups.set(zone, []);
+    }
+    groups.get(zone).push(location);
+  }
+
+  return [...groups.entries()];
+}
+
 export default function DropoffLocationPicker({
   locations,
   selectedLocationId,
@@ -36,6 +50,10 @@ export default function DropoffLocationPicker({
       return String(location.search_text ?? "").toLowerCase().includes(search);
     });
   }, [locations, searchTerm, zoneFilter]);
+  const groupedLocations = useMemo(
+    () => groupLocationsByZone(visibleLocations),
+    [visibleLocations],
+  );
 
   return (
     <>
@@ -111,21 +129,42 @@ export default function DropoffLocationPicker({
               {visibleLocations.length === 0 ? (
                 <p className="muted">No matching drop-off points.</p>
               ) : (
-                visibleLocations.map((location) => (
-                  <button
-                    key={location.id}
-                    type="button"
-                    className={location.id === selectedLocationId ? "vendor-chip active location-option" : "vendor-chip location-option"}
-                    onClick={() => {
-                      onLocationChange(location.id);
-                      setIsOpen(false);
-                    }}
-                  >
-                    <div className="location-option-copy">
-                      <strong>{location.name}</strong>
-                      <span>{formatDropoffMeta(location, { includeCode: false, includeRoomNote: false })}</span>
+                groupedLocations.map(([zone, zoneLocations]) => (
+                  <div className="location-group" key={zone}>
+                    {groupedLocations.length > 1 ? (
+                      <p className="location-group-label">{formatDropoffZone(zone)}</p>
+                    ) : null}
+                    <div className="location-group-list">
+                      {zoneLocations.map((location) => {
+                        const locationMeta = formatDropoffMeta(location, {
+                          includeZone: false,
+                          includeRoomNote: false,
+                        });
+
+                        return (
+                          <button
+                            key={location.id}
+                            type="button"
+                            className={location.id === selectedLocationId ? "vendor-chip active location-option" : "vendor-chip location-option"}
+                            onClick={() => {
+                              onLocationChange(location.id);
+                              setIsOpen(false);
+                            }}
+                          >
+                            <div className="location-option-copy">
+                              <div className="location-option-topline">
+                                <strong>{location.name}</strong>
+                                {location.zone ? (
+                                  <span className="location-option-zone">{formatDropoffZone(location.zone)}</span>
+                                ) : null}
+                              </div>
+                              {locationMeta ? <span className="location-option-meta">{locationMeta}</span> : null}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
-                  </button>
+                  </div>
                 ))
               )}
             </div>
