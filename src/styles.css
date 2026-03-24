@@ -971,6 +971,17 @@ label span {
   margin-bottom: 1rem;
 }
 
+.auth-mode-note,
+.reset-password-note {
+  margin-bottom: 0;
+}
+
+.auth-helper-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.85rem;
+}
+
 .role-picker {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }

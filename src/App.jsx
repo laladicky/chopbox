@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, LifeBuoy, LogOut, ReceiptText, RefreshCw, Settings, WalletMinimal, Store } from "lucide-react";
 import AuthScreen from "./components/AuthScreen.jsx";
 import AuthCallback from "./components/AuthCallback.jsx";
+import ResetPasswordPage from "./components/ResetPasswordPage.jsx";
 import OnboardingScreen from "./components/OnboardingScreen.jsx";
 import TermsPage from "./components/TermsPage.jsx";
 import TermsAcceptanceGate from "./components/TermsAcceptanceGate.jsx";
@@ -54,6 +55,7 @@ import {
   placeOrder,
   markAllNotificationsRead,
   markNotificationRead,
+  requestPasswordReset,
   requestRiderPayout,
   reportOrderIssue,
   rejectManualTopup,
@@ -944,8 +946,49 @@ export default function App() {
     }
   }
 
+  async function handleRequestPasswordReset(email) {
+    try {
+      setAuthPending(true);
+      setAuthError("");
+      setAuthMessage("");
+      await requestPasswordReset(email);
+      setAuthMessage("If an account exists for that email, we have sent a password reset link.");
+      return true;
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Could not send a password reset link");
+      return false;
+    } finally {
+      setAuthPending(false);
+    }
+  }
+
   async function handleSignOut() {
     await signOut();
+  }
+
+  async function handleResetPassword(password) {
+    try {
+      setAuthPending(true);
+      setAuthError("");
+      await updateMyPassword(password);
+      return true;
+    } catch (error) {
+      throw (error instanceof Error ? error : new Error("Failed to update password"));
+    } finally {
+      setAuthPending(false);
+    }
+  }
+
+  async function handleReturnToSignIn() {
+    try {
+      if (session) {
+        await signOut();
+      }
+    } finally {
+      setAuthError("");
+      setAuthMessage("");
+      navigateTo("/");
+    }
   }
 
   async function handleAcceptTerms() {
@@ -1744,6 +1787,16 @@ export default function App() {
     return <AuthCallback onResolved={() => setPathname(window.location.pathname)} />;
   }
 
+  if (pathname === "/reset-password") {
+    return (
+      <ResetPasswordPage
+        pending={authPending}
+        onResetPassword={handleResetPassword}
+        onReturnToSignIn={handleReturnToSignIn}
+      />
+    );
+  }
+
   if (loadingApp && !session) {
     return <main className="auth-shell"><p>Loading...</p></main>;
   }
@@ -1772,6 +1825,7 @@ export default function App() {
       <AuthScreen
         onSignIn={handleSignIn}
         onSignUp={handleSignUp}
+        onRequestPasswordReset={handleRequestPasswordReset}
         onOpenTerms={() => navigateTo("/terms")}
         pending={authPending}
         error={authError}

@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { validatePassword } from "./passwords.js";
 import { CURRENT_TERMS_VERSION } from "./terms.js";
 
 const ADMIN_DELAY_THRESHOLDS_MINUTES = {
@@ -206,9 +207,10 @@ export async function signInWithPassword(email, password) {
 }
 
 export async function signUp({ email, password, role, full_name, business_name }) {
+  const nextPassword = validatePassword(password);
   const { data, error } = await supabase.auth.signUp({
     email,
-    password,
+    password: nextPassword,
     options: {
       data: {
         role,
@@ -230,6 +232,24 @@ export async function signUpWithPassword(payload) {
   return signUp(payload);
 }
 
+export async function requestPasswordReset(email) {
+  const normalizedEmail = String(email ?? "").trim().toLowerCase();
+
+  if (!normalizedEmail) {
+    throw new Error("Email is required.");
+  }
+
+  const { data, error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+    redirectTo: `${getAppUrl()}/reset-password`,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
 export async function signOut() {
   const { error } = await supabase.auth.signOut();
 
@@ -249,11 +269,7 @@ export async function getSession() {
 }
 
 export async function updateMyPassword(password) {
-  const nextPassword = String(password ?? "");
-
-  if (nextPassword.length < 6) {
-    throw new Error("Password must be at least 6 characters.");
-  }
+  const nextPassword = validatePassword(password);
 
   const { data, error } = await supabase.auth.updateUser({
     password: nextPassword,

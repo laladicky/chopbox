@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Bike, Eye, EyeOff, GraduationCap, Store } from "lucide-react";
+import { passwordValidationMessage } from "../lib/passwords.js";
 
 const ROLE_OPTIONS = [
   { id: "student", label: "Student", icon: GraduationCap },
@@ -7,7 +8,15 @@ const ROLE_OPTIONS = [
   { id: "rider", label: "Rider", icon: Bike },
 ];
 
-export default function AuthScreen({ onSignIn, onSignUp, onOpenTerms, pending, error, message }) {
+export default function AuthScreen({
+  onSignIn,
+  onSignUp,
+  onRequestPasswordReset,
+  onOpenTerms,
+  pending,
+  error,
+  message,
+}) {
   const [mode, setMode] = useState("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -17,16 +26,34 @@ export default function AuthScreen({ onSignIn, onSignUp, onOpenTerms, pending, e
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [formError, setFormError] = useState("");
 
-  function passwordValidationMessage(value) {
-    if (value.length < 8) return "Password must be at least 8 characters.";
-    if (!/\d/.test(value)) return "Password must include at least one number.";
-    if (!/[^A-Za-z0-9]/.test(value)) return "Password must include at least one symbol.";
-    return "";
+  function switchMode(nextMode) {
+    setMode(nextMode);
+    setFormError("");
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
     setFormError("");
+
+    if (mode === "forgot") {
+      const normalizedEmail = String(email ?? "").trim().toLowerCase();
+
+      if (!normalizedEmail) {
+        setFormError("Email is required.");
+        return;
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        setFormError("Enter a valid email address.");
+        return;
+      }
+
+      const sent = await onRequestPasswordReset?.(normalizedEmail);
+      if (sent) {
+        switchMode("signin");
+      }
+      return;
+    }
 
     if (mode === "signup") {
       const passwordError = passwordValidationMessage(password);
@@ -62,26 +89,36 @@ export default function AuthScreen({ onSignIn, onSignUp, onOpenTerms, pending, e
           </div>
           <div>
             <p className="eyebrow">ChopBox</p>
-            <h1>{mode === "signin" ? "Sign in" : "Create account"}</h1>
+            <h1>
+              {mode === "signin"
+                ? "Sign in"
+                : mode === "signup"
+                  ? "Create account"
+                  : "Reset password"}
+            </h1>
           </div>
         </div>
 
-        <div className="auth-switch">
-          <button
-            type="button"
-            className={mode === "signin" ? "filter-chip active" : "filter-chip"}
-            onClick={() => setMode("signin")}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            className={mode === "signup" ? "filter-chip active" : "filter-chip"}
-            onClick={() => setMode("signup")}
-          >
-            Create account
-          </button>
-        </div>
+        {mode !== "forgot" ? (
+          <div className="auth-switch">
+            <button
+              type="button"
+              className={mode === "signin" ? "filter-chip active" : "filter-chip"}
+              onClick={() => switchMode("signin")}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              className={mode === "signup" ? "filter-chip active" : "filter-chip"}
+              onClick={() => switchMode("signup")}
+            >
+              Create account
+            </button>
+          </div>
+        ) : (
+          <p className="muted auth-mode-note">Enter your email and we will send you a secure password reset link.</p>
+        )}
 
         <form className="stack" onSubmit={handleSubmit}>
           {mode === "signup" ? (
@@ -126,29 +163,32 @@ export default function AuthScreen({ onSignIn, onSignUp, onOpenTerms, pending, e
             />
           </label>
 
-          <label>
-            <span>Password</span>
-            <div className="input-with-action">
-              <input
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="Password"
-                required
-                minLength={8}
-              />
-              <button
-                type="button"
-                className="secondary field-action"
-                onClick={() => setShowPassword((current) => !current)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? <EyeOff size={16} strokeWidth={1.9} /> : <Eye size={16} strokeWidth={1.9} />}
-              </button>
-            </div>
-          </label>
+          {mode !== "forgot" ? (
+            <label>
+              <span>Password</span>
+              <div className="input-with-action">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Password"
+                  required
+                  minLength={8}
+                />
+                <button
+                  type="button"
+                  className="secondary field-action"
+                  onClick={() => setShowPassword((current) => !current)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff size={16} strokeWidth={1.9} /> : <Eye size={16} strokeWidth={1.9} />}
+                </button>
+              </div>
+            </label>
+          ) : null}
 
           {mode === "signup" ? <p className="muted">Use 8+ characters, one number, and one symbol.</p> : null}
+          {mode === "forgot" ? <p className="muted">Use the same email address linked to your ChopBox account.</p> : null}
 
           {mode === "signup" ? (
             <label className="terms-checkbox auth-terms-note">
@@ -169,10 +209,34 @@ export default function AuthScreen({ onSignIn, onSignUp, onOpenTerms, pending, e
 
           <button type="submit" disabled={pending}>
             {pending
-              ? mode === "signin" ? "Signing in..." : "Creating..."
-              : mode === "signin" ? "Sign in" : "Continue"}
+              ? mode === "signin"
+                ? "Signing in..."
+                : mode === "signup"
+                  ? "Creating..."
+                  : "Sending link..."
+              : mode === "signin"
+                ? "Sign in"
+                : mode === "signup"
+                  ? "Continue"
+                  : "Send reset link"}
           </button>
         </form>
+
+        {mode === "signin" ? (
+          <div className="auth-helper-row">
+            <button type="button" className="link-button" onClick={() => switchMode("forgot")}>
+              Forgot password?
+            </button>
+          </div>
+        ) : null}
+
+        {mode === "forgot" ? (
+          <div className="auth-helper-row">
+            <button type="button" className="link-button" onClick={() => switchMode("signin")}>
+              Back to sign in
+            </button>
+          </div>
+        ) : null}
 
         {formError ? <p className="message error">{formError}</p> : null}
         {message ? <p className="message info">{message}</p> : null}

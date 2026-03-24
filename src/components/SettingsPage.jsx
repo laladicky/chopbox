@@ -11,6 +11,7 @@ import {
   WalletMinimal,
 } from "lucide-react";
 import ProfileAvatar from "./ProfileAvatar.jsx";
+import { passwordValidationMessage } from "../lib/passwords.js";
 
 const DEFAULT_NOTIFICATION_PREFERENCES = {
   order_updates: true,
@@ -67,9 +68,10 @@ export default function SettingsPage({
     event.preventDefault();
     const nextPassword = String(passwordForm.password ?? "");
     const confirmPassword = String(passwordForm.confirm ?? "");
+    const validationMessage = passwordValidationMessage(nextPassword);
 
-    if (nextPassword.length < 6) {
-      setFormError("Password must be at least 6 characters.");
+    if (validationMessage) {
+      setFormError(validationMessage);
       return;
     }
 
@@ -172,7 +174,7 @@ export default function SettingsPage({
                   type="password"
                   value={passwordForm.password}
                   onChange={(event) => setPasswordForm((current) => ({ ...current, password: event.target.value }))}
-                  placeholder="At least 6 characters"
+                  placeholder="8+ characters, one number, one symbol"
                   autoComplete="new-password"
                 />
               </label>
