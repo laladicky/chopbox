@@ -186,7 +186,7 @@ export default function SettingsPage({
                   autoComplete="new-password"
                 />
               </label>
-              <button type="submit" disabled={pending}>
+              <button type="submit" aria-busy={pending} disabled={pending}>
                 {pending ? "Updating..." : "Update password"}
               </button>
             </form>
@@ -248,6 +248,7 @@ export default function SettingsPage({
               type="button"
               className="secondary"
               onClick={() => onSaveNotificationPreferences(preferences)}
+              aria-busy={pending}
               disabled={pending || !preferencesChanged}
             >
               <BellRing size={16} strokeWidth={1.9} />

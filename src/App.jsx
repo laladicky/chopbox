@@ -376,6 +376,27 @@ export default function App() {
   }, [profileMenuOpen]);
 
   useEffect(() => {
+    if (!status?.message || status.persist) {
+      return undefined;
+    }
+
+    const timeoutMs = status.type === "error" ? 6400 : 4200;
+    const timer = window.setTimeout(() => {
+      setStatus((current) => {
+        if (!current?.message) return null;
+        if (current.message !== status.message || current.type !== status.type) {
+          return current;
+        }
+        return null;
+      });
+    }, timeoutMs);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [status]);
+
+  useEffect(() => {
     if (!session) {
       setProfile(null);
       setWallet(null);

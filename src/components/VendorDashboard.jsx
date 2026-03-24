@@ -203,13 +203,14 @@ function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPe
         {trimmedName && !isPriceValid ? <p className="muted">Price must be greater than zero.</p> : null}
 
         <div className="actions">
-          <button type="submit" disabled={!canSave}>
+          <button type="submit" aria-busy={actionPending} disabled={!canSave}>
             {actionPending ? "Saving..." : "Save changes"}
           </button>
           <button
             type="button"
             className="secondary"
             onClick={onToggle}
+            aria-busy={actionPending}
             disabled={actionPending}
           >
             {item.is_active ? "Mark inactive" : "Mark active"}
@@ -283,21 +284,21 @@ function OrderCard({ order, issue, actionPending, onTransition }) {
 
       <div className="actions">
         {order.status === "placed" ? (
-          <button type="button" onClick={() => onTransition(order.id, "accepted")} disabled={actionPending}>
+          <button type="button" onClick={() => onTransition(order.id, "accepted")} aria-busy={actionPending} disabled={actionPending}>
             <ReceiptText size={15} strokeWidth={1.9} />
             {actionPending ? "Updating..." : "Accept order"}
           </button>
         ) : null}
 
         {order.status === "accepted" ? (
-          <button type="button" onClick={() => onTransition(order.id, "preparing")} disabled={actionPending}>
+          <button type="button" onClick={() => onTransition(order.id, "preparing")} aria-busy={actionPending} disabled={actionPending}>
             <UtensilsCrossed size={15} strokeWidth={1.9} />
             {actionPending ? "Updating..." : "Mark preparing"}
           </button>
         ) : null}
 
         {order.status === "preparing" ? (
-          <button type="button" onClick={() => onTransition(order.id, "ready_for_pickup")} disabled={actionPending}>
+          <button type="button" onClick={() => onTransition(order.id, "ready_for_pickup")} aria-busy={actionPending} disabled={actionPending}>
             <Store size={15} strokeWidth={1.9} />
             {actionPending ? "Updating..." : "Mark ready"}
           </button>
@@ -767,7 +768,7 @@ export default function VendorDashboard({
             />
           </label>
 
-          <button type="submit" disabled={actionPending || !menuForm.name.trim() || !createPriceValid}>
+          <button type="submit" aria-busy={actionPending} disabled={actionPending || !menuForm.name.trim() || !createPriceValid}>
             {actionPending ? "Saving..." : "Add menu item"}
           </button>
           {!menuForm.name.trim() ? <p className="muted">Name is required.</p> : null}

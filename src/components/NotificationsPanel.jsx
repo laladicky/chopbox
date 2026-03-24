@@ -62,6 +62,7 @@ export default function NotificationsPanel({ notifications, unreadCount, onMarkR
           type="button"
           className="secondary"
           onClick={onMarkAllRead}
+          aria-busy={actionPending}
           disabled={actionPending || unreadCount === 0}
         >
           {actionPending ? "Updating..." : "Mark all as read"}
@@ -103,6 +104,7 @@ export default function NotificationsPanel({ notifications, unreadCount, onMarkR
                       type="button"
                       className="secondary"
                       onClick={() => onMarkRead(notification.id)}
+                      aria-busy={actionPending}
                       disabled={actionPending}
                     >
                       {actionPending ? "Updating..." : "Mark read"}

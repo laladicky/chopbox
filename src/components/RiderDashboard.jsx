@@ -297,6 +297,7 @@ function DeliveryCard({
           <button
             type="button"
             onClick={() => onConfirmPickup(order.id, pickupCode)}
+            aria-busy={actionPending}
             disabled={actionPending || !pickupCode.trim()}
           >
             <CheckCircle2 size={15} strokeWidth={1.9} />
@@ -309,6 +310,7 @@ function DeliveryCard({
         <button
           type="button"
           onClick={() => onTransition(order.id, "in_transit")}
+          aria-busy={actionPending}
           disabled={actionPending}
         >
           <Truck size={15} strokeWidth={1.9} />
@@ -335,6 +337,7 @@ function DeliveryCard({
           <button
             type="button"
             onClick={() => onConfirmDelivery(order.id)}
+            aria-busy={actionPending}
             disabled={actionPending || !pinValue.trim()}
           >
             <CheckCircle2 size={15} strokeWidth={1.9} />
@@ -490,7 +493,7 @@ export default function RiderDashboard({
               <p className="eyebrow-label">Availability</p>
               <h2>{isOnline ? "Online for jobs" : "Offline"}</h2>
             </div>
-            <button type="button" onClick={onToggleOnline} disabled={actionPending}>
+            <button type="button" onClick={onToggleOnline} aria-busy={actionPending} disabled={actionPending}>
               {actionPending ? "Updating..." : isOnline ? "Go offline" : "Go online"}
             </button>
           </div>
@@ -647,6 +650,7 @@ export default function RiderDashboard({
                       <button
                         type="button"
                         onClick={() => onClaimJob(order.id)}
+                        aria-busy={actionPending}
                         disabled={actionPending || activeDeliveries.length >= riderCapacityLimit}
                       >
                         <Bike size={15} strokeWidth={1.9} />
@@ -777,6 +781,7 @@ export default function RiderDashboard({
           <button
             type="button"
             onClick={() => onRequestPayout(earningsSummary.available)}
+            aria-busy={actionPending}
             disabled={actionPending || !isPayoutEligible}
           >
             <HandCoins size={15} strokeWidth={1.9} />

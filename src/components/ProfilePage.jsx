@@ -103,6 +103,7 @@ export default function ProfilePage({
               type="button"
               className="secondary"
               onClick={() => inputRef.current?.click()}
+              aria-busy={pending}
               disabled={pending}
             >
               <Camera size={16} strokeWidth={1.9} />
@@ -112,6 +113,7 @@ export default function ProfilePage({
               type="button"
               className="ghost"
               onClick={onRemoveAvatar}
+              aria-busy={pending}
               disabled={pending || !profile?.avatar_url}
             >
               <Trash2 size={16} strokeWidth={1.9} />
@@ -169,7 +171,7 @@ export default function ProfilePage({
               Use 3 to 20 lowercase letters, numbers, or underscores. People will see this on your account.
             </p>
 
-            <button type="submit" disabled={pending || !usernameChanged}>
+            <button type="submit" aria-busy={pending} disabled={pending || !usernameChanged}>
               {pending ? "Saving..." : "Save username"}
             </button>
           </form>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bell,
+  CheckCircle2,
   ChevronDown,
   Clock3,
   CreditCard,
@@ -408,8 +409,10 @@ export default function StudentDashboard({
   const [issueModalOrder, setIssueModalOrder] = useState(null);
   const [issueType, setIssueType] = useState("missing_item");
   const [issueDescription, setIssueDescription] = useState("");
+  const [quantityFeedbackItemId, setQuantityFeedbackItemId] = useState("");
   const [mobileProfileMenuOpen, setMobileProfileMenuOpen] = useState(false);
   const mobileProfileMenuRef = useRef(null);
+  const quantityFeedbackTimeoutRef = useRef(null);
   const currentOrder = orders[0] ?? null;
   const subtotalMc = menuItems.reduce((sum, item) => sum + (item.price_mc * (cart[item.id] ?? 0)), 0);
   const totalAmountMc = subtotalMc + (subtotalMc > 0 ? deliveryFeeMc : 0);
@@ -487,10 +490,29 @@ export default function StudentDashboard({
     setMobileProfileMenuOpen(false);
   }, [notificationsOpen]);
 
+  useEffect(() => () => {
+    if (quantityFeedbackTimeoutRef.current) {
+      window.clearTimeout(quantityFeedbackTimeoutRef.current);
+    }
+  }, []);
+
   function openIssueModal(order) {
     setIssueModalOrder(order);
     setIssueType("missing_item");
     setIssueDescription("");
+  }
+
+  function handleQuantityAdjust(itemId, nextQuantity) {
+    onQuantityChange(itemId, nextQuantity);
+    setQuantityFeedbackItemId(itemId);
+
+    if (quantityFeedbackTimeoutRef.current) {
+      window.clearTimeout(quantityFeedbackTimeoutRef.current);
+    }
+
+    quantityFeedbackTimeoutRef.current = window.setTimeout(() => {
+      setQuantityFeedbackItemId("");
+    }, 260);
   }
 
   return (
@@ -885,19 +907,19 @@ export default function StudentDashboard({
                       </div>
                     </div>
                     <div className="menu-item-actions student-product-actions">
-                      <div className="quantity-row student-quantity-row">
+                      <div className={quantityFeedbackItemId === item.id ? "quantity-row student-quantity-row quantity-feedback" : "quantity-row student-quantity-row"}>
                         <button
                           type="button"
                           className="ghost"
-                          onClick={() => onQuantityChange(item.id, Math.max(0, (cart[item.id] ?? 0) - 1))}
+                          onClick={() => handleQuantityAdjust(item.id, Math.max(0, (cart[item.id] ?? 0) - 1))}
                           disabled={actionPending || (cart[item.id] ?? 0) === 0}
                         >
                           -
                         </button>
-                        <span className="quantity-value">{cart[item.id] ?? 0}</span>
+                        <span className={quantityFeedbackItemId === item.id ? "quantity-value quantity-feedback" : "quantity-value"}>{cart[item.id] ?? 0}</span>
                         <button
                           type="button"
-                          onClick={() => onQuantityChange(item.id, (cart[item.id] ?? 0) + 1)}
+                          onClick={() => handleQuantityAdjust(item.id, (cart[item.id] ?? 0) + 1)}
                           disabled={actionPending}
                         >
                           +
@@ -1021,6 +1043,7 @@ export default function StudentDashboard({
                 type="button"
                 className="cta-wide student-checkout-submit"
                 onClick={onPlaceOrder}
+                aria-busy={actionPending}
                 disabled={actionPending || !vendorProfileId || subtotalMc <= 0 || insufficientBalance || !selectedDropoffLocationId}
               >
                 <ShoppingBag size={16} strokeWidth={1.9} />
@@ -1310,6 +1333,7 @@ export default function StudentDashboard({
                   setIssueType("missing_item");
                   setIssueDescription("");
                 }}
+                aria-busy={actionPending}
                 disabled={actionPending}
               >
                 {actionPending ? "Submitting..." : "Submit issue"}
@@ -1330,6 +1354,9 @@ export default function StudentDashboard({
       {orderConfirmation ? (
         <div className="modal-overlay" onClick={onDismissOrderConfirmation}>
           <div className="confirm-modal order-success-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="order-success-emblem" aria-hidden="true">
+              <CheckCircle2 size={24} strokeWidth={2} />
+            </div>
             <div className="order-success-badge">Order placed</div>
             <h3>{orderConfirmation.scheduled ? "Scheduled order placed" : "Order placed"}</h3>
             <p className="muted">
