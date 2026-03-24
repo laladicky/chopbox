@@ -64,6 +64,10 @@ const ORDER_ISSUE_SELECT = `
   )
 `;
 
+const MY_PROFILE_SELECT = "id, role, full_name, username, avatar_url, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at, terms_accepted_at, terms_version";
+const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
+const AVATAR_FILE_SIZE_LIMIT_BYTES = 5 * 1024 * 1024;
+
 function getAppUrl() {
   const configured = import.meta.env.VITE_APP_URL?.trim();
   if (configured) {
@@ -84,6 +88,35 @@ function normalizePhone(value) {
 function normalizeUsername(value) {
   const normalized = String(value ?? "").trim().toLowerCase();
   return normalized || null;
+}
+
+function normalizeAvatarUrl(value) {
+  const normalized = String(value ?? "").trim();
+  return normalized || null;
+}
+
+function validateUsername(value) {
+  const normalized = normalizeUsername(value);
+
+  if (!normalized) {
+    throw new Error("Username is required.");
+  }
+
+  if (!USERNAME_PATTERN.test(normalized)) {
+    throw new Error("Username can only use letters, numbers, and underscores, with 3 to 20 characters.");
+  }
+
+  return normalized;
+}
+
+function avatarExtension(file) {
+  const fileName = String(file?.name ?? "").toLowerCase();
+  if (fileName.endsWith(".png")) return "png";
+  if (fileName.endsWith(".webp")) return "webp";
+  if (fileName.endsWith(".jpg") || fileName.endsWith(".jpeg")) return "jpg";
+  if (file?.type === "image/png") return "png";
+  if (file?.type === "image/webp") return "webp";
+  return "jpg";
 }
 
 function approvalStatusLabel(isApproved, rejectedAt) {
@@ -211,7 +244,7 @@ export async function getMyProfile() {
   const userId = await requireCurrentUserId();
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, role, full_name, username, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at, terms_accepted_at, terms_version")
+    .select(MY_PROFILE_SELECT)
     .eq("id", userId)
     .single();
 
@@ -273,6 +306,7 @@ export async function completeOnboarding(values) {
     ...values,
     phone: normalizePhone(values.phone),
     username: normalizeUsername(values.username),
+    avatar_url: normalizeAvatarUrl(values.avatar_url),
     updated_at: new Date().toISOString(),
     onboarding_completed_at: values.onboarding_completed_at ?? new Date().toISOString(),
   };
@@ -281,7 +315,7 @@ export async function completeOnboarding(values) {
     .from("profiles")
     .update(payload)
     .eq("id", userId)
-    .select("id, role, full_name, username, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at, terms_accepted_at, terms_version")
+    .select(MY_PROFILE_SELECT)
     .single();
 
   if (error) {
@@ -292,7 +326,74 @@ export async function completeOnboarding(values) {
 }
 
 export async function updateMyProfile(values) {
-  return completeOnboarding(values);
+  const userId = await requireCurrentUserId();
+  const payload = {
+    updated_at: new Date().toISOString(),
+  };
+
+  if (Object.prototype.hasOwnProperty.call(values, "username")) {
+    payload.username = validateUsername(values.username);
+  }
+
+  if (Object.prototype.hasOwnProperty.call(values, "avatar_url")) {
+    payload.avatar_url = normalizeAvatarUrl(values.avatar_url);
+  }
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .update(payload)
+    .eq("id", userId)
+    .select(MY_PROFILE_SELECT)
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
+export async function uploadMyAvatar(file) {
+  const userId = await requireCurrentUserId();
+
+  if (!file) {
+    throw new Error("Choose an image to upload.");
+  }
+
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Profile photos must be JPG, PNG, or WebP.");
+  }
+
+  if (file.size > AVATAR_FILE_SIZE_LIMIT_BYTES) {
+    throw new Error("Profile photos must be 5MB or smaller.");
+  }
+
+  const extension = avatarExtension(file);
+  const filePath = `${userId}/avatar-${Date.now()}.${extension}`;
+  const { error: uploadError } = await supabase.storage
+    .from("avatars")
+    .upload(filePath, file, {
+      cacheControl: "3600",
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw new Error(uploadError.message);
+  }
+
+  const { data } = supabase.storage
+    .from("avatars")
+    .getPublicUrl(filePath);
+
+  if (!data?.publicUrl) {
+    throw new Error("Profile photo uploaded, but its public URL could not be created.");
+  }
+
+  return {
+    path: filePath,
+    publicUrl: data.publicUrl,
+  };
 }
 
 export async function acceptCurrentTerms() {
@@ -306,7 +407,7 @@ export async function acceptCurrentTerms() {
       updated_at: acceptedAt,
     })
     .eq("id", userId)
-    .select("id, role, full_name, username, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at, terms_accepted_at, terms_version")
+    .select(MY_PROFILE_SELECT)
     .single();
 
   if (error) {

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bell,
   ChevronDown,
-  CircleUserRound,
   CreditCard,
   ReceiptText,
   RefreshCw,
@@ -23,6 +22,7 @@ import {
   latestOrderIssueForOrder,
   ORDER_ISSUE_TYPES,
 } from "../lib/issues.js";
+import ProfileAvatar from "./ProfileAvatar.jsx";
 
 const MENU_FILTERS = ["all", "meals", "rice", "drinks", "snacks"];
 const HISTORY_STORAGE_KEY = "chopbox-cleared-history";
@@ -380,6 +380,9 @@ export default function StudentDashboard({
   onToggleNotifications,
   onRefresh,
   refreshPending,
+  profileUsername,
+  profileAvatarUrl,
+  onOpenProfile,
   onOpenTerms,
   onSignOut,
 }) {
@@ -529,11 +532,25 @@ export default function StudentDashboard({
                 title="Profile"
                 onClick={() => setMobileProfileMenuOpen((current) => !current)}
               >
-                <CircleUserRound size={18} strokeWidth={1.9} />
+                <ProfileAvatar
+                  src={profileAvatarUrl}
+                  name={profileUsername || profileName}
+                  size="sm"
+                />
                 <ChevronDown size={15} strokeWidth={2} />
               </button>
               {mobileProfileMenuOpen ? (
                 <div className="student-mobile-profile-menu">
+                  <button
+                    type="button"
+                    className="student-mobile-profile-item"
+                    onClick={() => {
+                      setMobileProfileMenuOpen(false);
+                      onOpenProfile();
+                    }}
+                  >
+                    Profile
+                  </button>
                   <button
                     type="button"
                     className="student-mobile-profile-item"

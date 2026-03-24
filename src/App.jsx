@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Bell, ChevronDown, CircleUserRound, LogOut, RefreshCw, WalletMinimal, Store } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bell, ChevronDown, LogOut, RefreshCw, WalletMinimal, Store } from "lucide-react";
 import AuthScreen from "./components/AuthScreen.jsx";
 import AuthCallback from "./components/AuthCallback.jsx";
 import OnboardingScreen from "./components/OnboardingScreen.jsx";
@@ -7,6 +7,8 @@ import TermsPage from "./components/TermsPage.jsx";
 import TermsAcceptanceGate from "./components/TermsAcceptanceGate.jsx";
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
+import ProfileAvatar from "./components/ProfileAvatar.jsx";
+import ProfilePage from "./components/ProfilePage.jsx";
 import StudentDashboard from "./components/StudentDashboard.jsx";
 import VendorDashboard from "./components/VendorDashboard.jsx";
 import RiderDashboard from "./components/RiderDashboard.jsx";
@@ -60,7 +62,9 @@ import {
   signInWithPassword,
   signOut,
   transitionOrder,
+  updateMyProfile,
   updateVendorMenuItem,
+  uploadMyAvatar,
   verifyPaystackTopup,
 } from "./lib/api.js";
 import { hasAcceptedCurrentTerms } from "./lib/terms.js";
@@ -75,6 +79,10 @@ function roleTitle(role) {
   if (role === "vendor") return "Vendor";
   if (role === "rider") return "Rider";
   return "Admin";
+}
+
+function profileDisplayName(profile) {
+  return profile?.business_name || profile?.full_name || profile?.username || roleTitle(profile?.role);
 }
 
 function getStudentOrderTotal(menuItems, cart, deliveryFeeMc) {
@@ -253,6 +261,7 @@ export default function App() {
   const [authPending, setAuthPending] = useState(false);
   const [onboardingPending, setOnboardingPending] = useState(false);
   const [actionPending, setActionPending] = useState(false);
+  const [profilePending, setProfilePending] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const [status, setStatus] = useState(null);
@@ -281,6 +290,7 @@ export default function App() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [studentOrderConfirmation, setStudentOrderConfirmation] = useState(null);
   const [termsAcceptedChecked, setTermsAcceptedChecked] = useState(false);
+  const profileMenuRef = useRef(null);
 
   function navigateTo(nextPath) {
     if (window.location.pathname === nextPath) return;
@@ -329,6 +339,22 @@ export default function App() {
       subscription.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return undefined;
+
+    function handlePointerDown(event) {
+      if (!profileMenuRef.current?.contains(event.target)) {
+        setProfileMenuOpen(false);
+      }
+    }
+
+    window.addEventListener("pointerdown", handlePointerDown);
+
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [profileMenuOpen]);
 
   useEffect(() => {
     if (!session) {
@@ -843,7 +869,7 @@ export default function App() {
   }, [session, profile?.id, profile?.role]);
 
   useEffect(() => {
-    if (profile?.role === "admin" && pathname !== "/admin" && pathname !== "/terms") {
+    if (profile?.role === "admin" && pathname !== "/admin" && pathname !== "/terms" && pathname !== "/profile") {
       navigateTo("/admin");
     }
   }, [profile?.role, pathname]);
@@ -1528,6 +1554,70 @@ export default function App() {
     }
   }
 
+  async function refreshProfileSnapshot() {
+    const nextProfile = await getMyProfile();
+    setProfile(nextProfile);
+    return nextProfile;
+  }
+
+  async function handleSaveProfileUsername(username) {
+    try {
+      setProfilePending(true);
+      await updateMyProfile({ username });
+      await refreshProfileSnapshot();
+      setStatus({
+        type: "success",
+        message: "Username updated.",
+      });
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: identityErrorMessage(error) || "Failed to update username",
+      });
+    } finally {
+      setProfilePending(false);
+    }
+  }
+
+  async function handleUploadProfileAvatar(file) {
+    try {
+      setProfilePending(true);
+      const result = await uploadMyAvatar(file);
+      await updateMyProfile({ avatar_url: result.publicUrl });
+      await refreshProfileSnapshot();
+      setStatus({
+        type: "success",
+        message: "Profile photo updated.",
+      });
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Failed to update profile photo",
+      });
+    } finally {
+      setProfilePending(false);
+    }
+  }
+
+  async function handleRemoveProfileAvatar() {
+    try {
+      setProfilePending(true);
+      await updateMyProfile({ avatar_url: null });
+      await refreshProfileSnapshot();
+      setStatus({
+        type: "success",
+        message: "Profile photo removed.",
+      });
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Failed to remove profile photo",
+      });
+    } finally {
+      setProfilePending(false);
+    }
+  }
+
   async function handleReportOrderIssue(orderId, issueType, description) {
     return runAction(
       async () => reportOrderIssue({
@@ -1646,9 +1736,10 @@ export default function App() {
     && studentOrderTotalMc > 0
     && Number(wallet?.available_balance_mc ?? 0) < studentOrderTotalMc;
   const unreadNotificationCount = notifications.filter((notification) => !notification.is_read).length;
+  const dashboardPath = profile?.role === "admin" ? "/admin" : "/";
 
   return (
-    <main className={`app-shell role-${profile?.role ?? "guest"}`}>
+    <main className={`app-shell role-${profile?.role ?? "guest"} ${pathname === "/profile" ? "page-profile" : "page-dashboard"}`}>
       <header className="app-header">
         <div className="brand-lockup">
           <div className="brand-mark">
@@ -1687,12 +1778,18 @@ export default function App() {
             type="button"
             className="secondary icon-button"
             title="Refresh"
-            onClick={refreshRoleData}
+            onClick={() => {
+              setProfileMenuOpen(false);
+              refreshRoleData();
+            }}
             disabled={loadingApp || actionPending}
           >
             <RefreshCw size={18} strokeWidth={1.9} />
           </button>
-          <div className={profileMenuOpen ? "profile-menu-wrap open" : "profile-menu-wrap"}>
+          <div
+            className={profileMenuOpen ? "profile-menu-wrap open" : "profile-menu-wrap"}
+            ref={profileMenuRef}
+          >
             <button
               type="button"
               className="secondary profile-trigger"
@@ -1702,11 +1799,25 @@ export default function App() {
                 setNotificationsOpen(false);
               }}
             >
-              <CircleUserRound size={18} strokeWidth={1.9} />
+              <ProfileAvatar
+                src={profile?.avatar_url}
+                name={profileDisplayName(profile)}
+                size="sm"
+              />
               <ChevronDown size={16} strokeWidth={1.9} />
             </button>
             {profileMenuOpen ? (
               <div className="profile-menu">
+                <button
+                  type="button"
+                  className="profile-menu-item"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    navigateTo("/profile");
+                  }}
+                >
+                  Profile
+                </button>
                 <button
                   type="button"
                   className="profile-menu-item"
@@ -1753,7 +1864,20 @@ export default function App() {
 
       {loadingApp ? <p>Refreshing data...</p> : null}
 
-      {profile?.role === "student" ? (
+      {pathname === "/profile" ? (
+        <ProfilePage
+          profile={profile}
+          email={session?.user?.email ?? ""}
+          roleLabel={roleTitle(profile?.role)}
+          pending={profilePending}
+          onBack={() => navigateTo(dashboardPath)}
+          onSaveUsername={handleSaveProfileUsername}
+          onUploadAvatar={handleUploadProfileAvatar}
+          onRemoveAvatar={handleRemoveProfileAvatar}
+        />
+      ) : null}
+
+      {pathname !== "/profile" && profile?.role === "student" ? (
         <StudentDashboard
           profileName={profile?.full_name ?? ""}
           wallet={wallet}
@@ -1848,6 +1972,9 @@ export default function App() {
             refreshRoleData();
           }}
           refreshPending={loadingApp || actionPending}
+          profileUsername={profile?.username ?? ""}
+          profileAvatarUrl={profile?.avatar_url ?? ""}
+          onOpenProfile={() => navigateTo("/profile")}
           onOpenTerms={() => navigateTo("/terms")}
           onSignOut={() => {
             setProfileMenuOpen(false);
@@ -1856,7 +1983,7 @@ export default function App() {
         />
       ) : null}
 
-      {profile?.role === "vendor" ? (
+      {pathname !== "/profile" && profile?.role === "vendor" ? (
         <VendorDashboard
           approvalStatus={profile.vendor_status}
           approvalNote={profile.vendor_review_note}
@@ -1879,7 +2006,7 @@ export default function App() {
         />
       ) : null}
 
-      {profile?.role === "rider" ? (
+      {pathname !== "/profile" && profile?.role === "rider" ? (
         <RiderDashboard
           verificationStatus={profile.rider_status}
           verificationNote={profile.rider_review_note}
@@ -1913,7 +2040,7 @@ export default function App() {
         />
       ) : null}
 
-      {profile?.role === "admin" ? (
+      {pathname !== "/profile" && profile?.role === "admin" ? (
         <AdminDashboard snapshot={adminOps ?? {
           latestOrders: [],
           operationalOrders: [],
