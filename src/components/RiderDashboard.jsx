@@ -419,7 +419,8 @@ export default function RiderDashboard({
   const earningsSummary = getEarningsSummary(earnings);
   const deliveriesCompleted = (orders ?? []).filter((order) => order.status === "delivered").length;
   const payoutShortfall = Math.max(0, payoutMinimumMc - earningsSummary.available);
-  const isPayoutEligible = earningsSummary.available >= payoutMinimumMc;
+  const activePayoutRequest = (payoutRequests ?? []).find((request) => ["requested", "approved"].includes(request.status)) ?? null;
+  const isPayoutEligible = earningsSummary.available >= payoutMinimumMc && !activePayoutRequest;
   const statusLabel = verificationStatus === "rejected" ? "Rejected" : verificationStatus === "approved" ? "Verified" : "Pending";
   const verificationMessage = verificationStatus === "rejected"
     ? (verificationNote || "Verification rejected. Contact admin.")
@@ -785,7 +786,7 @@ export default function RiderDashboard({
             disabled={actionPending || !isPayoutEligible}
           >
             <HandCoins size={15} strokeWidth={1.9} />
-            {actionPending ? "Submitting..." : "Request payout"}
+            {actionPending ? "Submitting..." : activePayoutRequest ? "Request pending" : "Request payout"}
           </button>
         </div>
 
@@ -804,10 +805,20 @@ export default function RiderDashboard({
             <span className="eyebrow-label">Minimum payout</span>
             <strong>GHS {formatAmount(payoutMinimumMc)}</strong>
             <span className="muted">
-              {isPayoutEligible ? "Eligible now" : `Need GHS ${formatAmount(payoutShortfall)} more`}
+              {activePayoutRequest
+                ? `${payoutStatusLabel(activePayoutRequest.status)} request in review`
+                : isPayoutEligible
+                  ? "Eligible now"
+                  : `Need GHS ${formatAmount(payoutShortfall)} more`}
             </span>
           </div>
         </div>
+
+        {activePayoutRequest ? (
+          <p className="message info">
+            You already have a payout request in progress. Wait for it to be approved, rejected, or marked paid before submitting another.
+          </p>
+        ) : null}
 
         {earningsSummary.available === 0 && earningsSummary.pending === 0 ? (
           <div className="empty-state compact">

@@ -1111,6 +1111,10 @@ export async function requestRiderPayout(payload = {}) {
   return invokeFunction("rider-request-payout", payload);
 }
 
+export async function requestVendorPayout(payload = {}) {
+  return invokeFunction("vendor-request-payout", payload);
+}
+
 export async function adminApprovePayout(payload) {
   return invokeFunction("admin-approve-payout", payload);
 }

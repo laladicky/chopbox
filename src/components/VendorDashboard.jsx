@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Bike, Clock3, ReceiptText, ShieldQuestion, Store, Truck, UtensilsCrossed, WalletMinimal } from "lucide-react";
+import { ArrowLeft, Bike, Clock3, HandCoins, ReceiptText, ShieldQuestion, Store, Truck, UtensilsCrossed, WalletMinimal } from "lucide-react";
 import {
   formatDropoffDisplayAddress,
   formatDropoffMeta,
@@ -73,6 +73,14 @@ function formatDateTime(value) {
   return new Date(value).toLocaleString();
 }
 
+function payoutStatusLabel(status) {
+  if (status === "requested") return "Pending";
+  if (status === "approved") return "Approved";
+  if (status === "paid") return "Paid";
+  if (status === "rejected") return "Rejected";
+  return "Unknown";
+}
+
 function shortOrderId(orderId) {
   if (!orderId) return "";
   return String(orderId).replace(/-/g, "").slice(0, 8).toUpperCase();
@@ -128,9 +136,12 @@ function getInitialDrafts(menuItems) {
 function getVendorEarningsSummary(earnings) {
   return earnings.reduce((summary, row) => {
     const amount = Number(row.net_amount_mc ?? 0);
+    const isReserved = Array.isArray(row.payout_request_items) && row.payout_request_items.length > 0;
 
-    if (row.settlement_status === "available") {
+    if (row.settlement_status === "available" && !isReserved) {
       summary.available += amount;
+    } else if (row.settlement_status === "available" && isReserved) {
+      summary.reserved += amount;
     } else if (row.settlement_status === "on_hold" || row.settlement_status === "pending") {
       summary.onHold += amount;
     } else if (row.settlement_status === "settled") {
@@ -142,7 +153,7 @@ function getVendorEarningsSummary(earnings) {
     }
 
     return summary;
-  }, { total: 0, available: 0, onHold: 0, settled: 0 });
+  }, { total: 0, available: 0, onHold: 0, reserved: 0, settled: 0 });
 }
 
 function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPending }) {
@@ -316,7 +327,9 @@ export default function VendorDashboard({
   orders,
   issues,
   earnings,
+  payoutRequests,
   onTransition,
+  onRequestPayout,
   actionPending,
   status,
   menuItems,
@@ -360,6 +373,8 @@ export default function VendorDashboard({
   const currentQueueLoad = visibleOrders.filter((order) => isVendorCapacityOrder(order)).length;
   const isAtCapacity = currentQueueLoad >= vendorCapacityLimit;
   const isNearCapacity = !isAtCapacity && currentQueueLoad >= Math.max(1, vendorCapacityLimit - 1);
+  const activePayoutRequest = (payoutRequests ?? []).find((request) => ["requested", "approved"].includes(request.status)) ?? null;
+  const isPayoutEligible = earningsSummary.available > 0 && !activePayoutRequest;
 
   return (
     <section className="grid-role">
@@ -449,6 +464,81 @@ export default function VendorDashboard({
           </p>
         </article>
       ) : null}
+
+      <article className="card full-width">
+        <div className="section-title-row">
+          <div>
+            <p className="eyebrow-label">Payouts</p>
+            <h2 className="heading-with-icon">
+              <HandCoins size={17} strokeWidth={1.9} />
+              Withdraw earnings
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => onRequestPayout(earningsSummary.available)}
+            aria-busy={actionPending}
+            disabled={actionPending || !isPayoutEligible}
+          >
+            <HandCoins size={15} strokeWidth={1.9} />
+            {actionPending ? "Submitting..." : activePayoutRequest ? "Request pending" : "Request payout"}
+          </button>
+        </div>
+
+        <div className="split-grid">
+          <div className="surface-strip">
+            <span className="eyebrow-label">Available balance</span>
+            <strong>GHS {formatAmount(earningsSummary.available)}</strong>
+            <span className="muted">Withdrawable now</span>
+          </div>
+          <div className="surface-strip">
+            <span className="eyebrow-label">Settlement hold</span>
+            <strong>GHS {formatAmount(earningsSummary.onHold)}</strong>
+            <span className="muted">Still clearing completed orders</span>
+          </div>
+          <div className="surface-strip">
+            <span className="eyebrow-label">Locked in requests</span>
+            <strong>GHS {formatAmount(earningsSummary.reserved)}</strong>
+            <span className="muted">
+              {activePayoutRequest
+                ? `${payoutStatusLabel(activePayoutRequest.status)} since ${formatDateTime(activePayoutRequest.requested_at)}`
+                : "No active payout request"}
+            </span>
+          </div>
+        </div>
+
+        {activePayoutRequest ? (
+          <p className="message info">
+            You already have a payout request in progress. Review continues until it is approved, rejected, or marked paid.
+          </p>
+        ) : null}
+
+        {earningsSummary.available === 0 && earningsSummary.onHold === 0 && earningsSummary.reserved === 0 ? (
+          <div className="empty-state compact">
+            <strong>No payout balance yet</strong>
+            <p>Completed vendor earnings will unlock here once the settlement window clears.</p>
+          </div>
+        ) : null}
+
+        <div className="compact-list">
+          {(payoutRequests ?? []).length === 0 ? (
+            <div className="empty-state compact">
+              <strong>No payout requests yet</strong>
+              <p>Your submitted payout requests will appear here with their latest status.</p>
+            </div>
+          ) : (
+            payoutRequests.slice(0, 6).map((request) => (
+              <div className="compact-row" key={request.id}>
+                <div>
+                  <strong>{payoutStatusLabel(request.status)}</strong>
+                  <p className="muted">{formatDateTime(request.requested_at)}</p>
+                </div>
+                <strong>GHS {formatAmount(request.total_amount_mc)}</strong>
+              </div>
+            ))
+          )}
+        </div>
+      </article>
 
       {isApproved ? (
         <article className="card full-width">

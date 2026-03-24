@@ -57,6 +57,7 @@ import {
   markNotificationRead,
   requestPasswordReset,
   requestRiderPayout,
+  requestVendorPayout,
   reportOrderIssue,
   rejectManualTopup,
   initializePaystackTopup,
@@ -490,10 +491,11 @@ export default function App() {
           setAdminOps(null);
         } else if (nextProfile.role === "vendor") {
           setStudentOrderConfirmation(null);
-          const [nextMenuItems, nextNotifications, nextVendorEarnings, nextIssues] = await Promise.all([
+          const [nextMenuItems, nextNotifications, nextVendorEarnings, nextPayoutRequests, nextIssues] = await Promise.all([
             getVendorMenuItems(nextProfile.id),
             getMyNotifications(),
             getMyVendorEarnings(),
+            getMyPayoutRequests(),
             getVisibleOrderIssues(),
           ]);
           if (ignore) return;
@@ -511,7 +513,7 @@ export default function App() {
           setVendorEarnings(nextVendorEarnings);
           setAvailableJobs([]);
           setRiderEarnings([]);
-          setPayoutRequests([]);
+          setPayoutRequests(nextPayoutRequests);
           setNotifications(nextNotifications);
           setManualTopupRequests([]);
           setAdminOps(null);
@@ -623,10 +625,11 @@ export default function App() {
     if (!profileOverride) return;
 
     const nextOrders = profileOverride.vendor_is_approved ? await getOrdersForRole() : [];
-    const [nextMenuItems, nextNotifications, nextVendorEarnings, nextIssues] = await Promise.all([
+    const [nextMenuItems, nextNotifications, nextVendorEarnings, nextPayoutRequests, nextIssues] = await Promise.all([
       getVendorMenuItems(profileOverride.id),
       getMyNotifications(),
       getMyVendorEarnings(),
+      getMyPayoutRequests(),
       getVisibleOrderIssues(),
     ]);
 
@@ -637,7 +640,7 @@ export default function App() {
     setVendorEarnings(nextVendorEarnings);
     setAvailableJobs([]);
     setRiderEarnings([]);
-    setPayoutRequests([]);
+    setPayoutRequests(nextPayoutRequests);
     setNotifications(nextNotifications);
     setManualTopupRequests([]);
     setAdminOps(null);
@@ -1285,6 +1288,23 @@ export default function App() {
 
     await runAction(
       async () => requestRiderPayout({
+        requested_amount_ghs: Number(requestedAmountGhs.toFixed(2)),
+      }),
+      "Payout request submitted.",
+    );
+  }
+
+  async function handleRequestVendorPayout(requestedAmountGhs) {
+    if (!Number.isFinite(requestedAmountGhs) || requestedAmountGhs <= 0) {
+      setStatus({
+        type: "error",
+        message: "No payout amount is available yet.",
+      });
+      return;
+    }
+
+    await runAction(
+      async () => requestVendorPayout({
         requested_amount_ghs: Number(requestedAmountGhs.toFixed(2)),
       }),
       "Payout request submitted.",
@@ -2185,7 +2205,9 @@ export default function App() {
           orders={orders}
           issues={orderIssues}
           earnings={vendorEarnings}
+          payoutRequests={payoutRequests}
           onTransition={handleTransition}
+          onRequestPayout={handleRequestVendorPayout}
           actionPending={actionPending}
           status={status}
           menuItems={vendorMenuItems}
