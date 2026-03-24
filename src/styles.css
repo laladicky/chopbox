@@ -2,35 +2,55 @@
   font-family: Inter, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   color: #143127;
   background:
-    radial-gradient(circle at top left, rgba(255, 157, 78, 0.18), transparent 30%),
-    radial-gradient(circle at top right, rgba(24, 163, 104, 0.18), transparent 28%),
-    linear-gradient(180deg, #fbf7f1 0%, #f2f7f3 52%, #eef4f0 100%);
+    radial-gradient(circle at 10% 0%, rgba(255, 177, 94, 0.24), transparent 28%),
+    radial-gradient(circle at 92% 6%, rgba(39, 153, 103, 0.2), transparent 26%),
+    radial-gradient(circle at 50% 100%, rgba(255, 210, 145, 0.14), transparent 34%),
+    linear-gradient(180deg, #fcf5e9 0%, #f4f8f0 48%, #edf4ee 100%);
   line-height: 1.5;
   font-weight: 400;
   --font-sans: Inter, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   --font-display: Manrope, Inter, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   --accent: #176b4d;
   --accent-strong: #114f39;
+  --accent-soft: #2f8c66;
+  --accent-quiet: rgba(23, 107, 77, 0.1);
   --accent-warm: #f08b3e;
+  --accent-warm-strong: #d8702c;
+  --accent-warm-soft: rgba(240, 139, 62, 0.12);
+  --accent-amber: #e6aa46;
   --text-primary: #143127;
   --text-secondary: #42594f;
   --text-muted: #66786e;
   --text-soft: #7b8d84;
   --success: #1f8a5b;
   --success-strong: #165339;
+  --success-soft: rgba(31, 138, 91, 0.14);
   --warning: #f08b3e;
   --warning-strong: #8b5218;
+  --warning-soft: rgba(240, 139, 62, 0.14);
   --danger: #d94e34;
   --danger-strong: #8b2f24;
-  --surface: rgba(255, 255, 255, 0.86);
-  --surface-strong: rgba(255, 255, 255, 0.96);
-  --surface-muted: rgba(20, 49, 39, 0.03);
-  --surface-quiet: rgba(255, 255, 255, 0.72);
-  --border-soft: rgba(20, 49, 39, 0.06);
-  --border-strong: rgba(20, 49, 39, 0.1);
-  --shadow-soft: 0 12px 28px rgba(18, 41, 32, 0.08);
-  --shadow-card: 0 16px 34px rgba(18, 41, 32, 0.08);
-  --shadow-card-strong: 0 20px 42px rgba(18, 41, 32, 0.14);
+  --danger-soft: rgba(217, 78, 52, 0.12);
+  --surface: rgba(255, 255, 255, 0.88);
+  --surface-strong: rgba(255, 255, 255, 0.97);
+  --surface-muted: rgba(20, 49, 39, 0.04);
+  --surface-quiet: rgba(255, 255, 255, 0.76);
+  --surface-fresh: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(243, 249, 245, 0.92));
+  --surface-warm: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(252, 246, 238, 0.92));
+  --surface-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(244, 248, 246, 0.9));
+  --surface-panel:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.12), transparent 34%),
+    radial-gradient(circle at top left, rgba(23, 107, 77, 0.1), transparent 42%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(245, 249, 247, 0.92));
+  --surface-panel-strong:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.15), transparent 34%),
+    radial-gradient(circle at top left, rgba(23, 107, 77, 0.12), transparent 42%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(244, 248, 246, 0.94));
+  --border-soft: rgba(20, 49, 39, 0.07);
+  --border-strong: rgba(20, 49, 39, 0.12);
+  --shadow-soft: 0 12px 28px rgba(18, 41, 32, 0.08), 0 2px 10px rgba(240, 139, 62, 0.05);
+  --shadow-card: 0 18px 36px rgba(18, 41, 32, 0.09), 0 4px 18px rgba(240, 139, 62, 0.05);
+  --shadow-card-strong: 0 22px 44px rgba(18, 41, 32, 0.15), 0 8px 24px rgba(240, 139, 62, 0.06);
   --shadow-button: 0 14px 24px rgba(255, 122, 67, 0.2);
   --shadow-button-soft: 0 10px 20px rgba(18, 41, 32, 0.08);
   --radius-sm: 12px;
@@ -204,7 +224,7 @@ label span {
 
 .auth-card,
 .card {
-  background: var(--surface);
+  background: var(--surface-panel);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: var(--panel-padding);
@@ -291,9 +311,9 @@ label span {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+  background: linear-gradient(145deg, var(--accent-strong) 0%, var(--accent) 58%, var(--accent-soft) 100%);
   color: #fff;
-  box-shadow: 0 10px 18px rgba(23, 107, 77, 0.18);
+  box-shadow: 0 12px 22px rgba(23, 107, 77, 0.22), 0 4px 12px rgba(240, 139, 62, 0.1);
 }
 
 .auth-brand {
@@ -434,6 +454,12 @@ label span {
   display: flex;
   align-items: flex-start;
   gap: 1rem;
+  padding: 1rem 1.05rem;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.12), transparent 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(245, 249, 247, 0.78));
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.05);
 }
 
 .profile-page-header h2,
@@ -504,8 +530,12 @@ label span {
   gap: 0.28rem;
   padding: 0.85rem 0.9rem;
   border-radius: 14px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(20, 49, 39, 0.025));
-  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.05);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.1), transparent 32%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(244, 248, 246, 0.82));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
+    0 10px 20px rgba(18, 41, 32, 0.05);
 }
 
 .profile-meta-label {
@@ -640,8 +670,12 @@ label span {
 .settings-inline-form {
   padding: 0.95rem;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.05);
+  background:
+    radial-gradient(circle at top right, rgba(23, 107, 77, 0.08), transparent 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(244, 248, 246, 0.74));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
+    0 10px 20px rgba(18, 41, 32, 0.04);
 }
 
 .settings-switch {
@@ -700,12 +734,18 @@ label span {
   gap: 0.28rem;
   padding: 0.92rem 1rem;
   border-radius: var(--radius-md);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(20, 49, 39, 0.03));
-  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.05);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.08), transparent 30%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(244, 248, 246, 0.8));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
+    0 10px 18px rgba(18, 41, 32, 0.04);
 }
 
 .settings-help-note.wallet {
-  background: rgba(23, 107, 77, 0.05);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.12), transparent 34%),
+    linear-gradient(180deg, rgba(255, 248, 239, 0.92), rgba(243, 249, 245, 0.84));
 }
 
 .support-page {
@@ -717,6 +757,12 @@ label span {
   display: flex;
   align-items: flex-start;
   gap: 1rem;
+  padding: 1rem 1.05rem;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.12), transparent 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(245, 249, 247, 0.78));
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.05);
 }
 
 .support-page-header h2,
@@ -772,11 +818,11 @@ label span {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+  background: linear-gradient(145deg, var(--accent) 0%, var(--accent-soft) 55%, var(--accent-warm) 125%);
   color: #fff;
   font-size: 0.84rem;
   font-weight: 700;
-  box-shadow: 0 10px 18px rgba(23, 107, 77, 0.18);
+  box-shadow: 0 10px 18px rgba(23, 107, 77, 0.18), 0 4px 10px rgba(240, 139, 62, 0.1);
 }
 
 .support-faq-list {
@@ -789,8 +835,12 @@ label span {
   gap: 0.22rem;
   padding: 0.92rem 1rem;
   border-radius: var(--radius-md);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(20, 49, 39, 0.025));
-  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.05);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.08), transparent 32%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(244, 248, 246, 0.84));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
+    0 10px 18px rgba(18, 41, 32, 0.04);
 }
 
 .support-faq-item strong,
@@ -1060,19 +1110,19 @@ h3 {
 }
 
 .message.success {
-  background: rgba(31, 138, 91, 0.1);
+  background: linear-gradient(180deg, rgba(31, 138, 91, 0.12), rgba(31, 138, 91, 0.08));
   color: var(--success-strong);
   border-color: rgba(31, 138, 91, 0.14);
 }
 
 .message.error {
-  background: rgba(217, 78, 52, 0.1);
+  background: linear-gradient(180deg, rgba(217, 78, 52, 0.12), rgba(217, 78, 52, 0.08));
   color: var(--danger-strong);
   border-color: rgba(217, 78, 52, 0.14);
 }
 
 .message.info {
-  background: rgba(255, 157, 78, 0.12);
+  background: linear-gradient(180deg, rgba(240, 139, 62, 0.14), rgba(240, 139, 62, 0.1));
   color: var(--warning-strong);
   border-color: rgba(255, 157, 78, 0.14);
 }
@@ -1101,12 +1151,12 @@ h3 {
 }
 
 .notification-badge.unread {
-  background: rgba(255, 157, 78, 0.16);
+  background: linear-gradient(135deg, rgba(240, 139, 62, 0.18), rgba(255, 122, 67, 0.14));
   color: #8b5218;
 }
 
 .notification-badge.read {
-  background: rgba(20, 49, 39, 0.06);
+  background: rgba(20, 49, 39, 0.08);
   color: #143127;
 }
 
@@ -1131,8 +1181,13 @@ h3 {
 
 .nested {
   padding: var(--panel-padding);
-  background: var(--surface-strong);
-  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.04);
+  border-radius: calc(var(--radius-md) - 2px);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.08), transparent 32%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(244, 248, 246, 0.88));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.04),
+    0 10px 18px rgba(18, 41, 32, 0.05);
 }
 
 .actions {
@@ -1147,10 +1202,12 @@ h3 {
 }
 
 .hero-card {
-  background: linear-gradient(140deg, rgba(20, 49, 39, 0.96) 0%, rgba(31, 138, 91, 0.92) 100%);
+  background:
+    radial-gradient(circle at top right, rgba(255, 188, 112, 0.22), transparent 34%),
+    linear-gradient(145deg, rgba(20, 49, 39, 0.98) 0%, rgba(23, 107, 77, 0.94) 52%, rgba(42, 147, 98, 0.92) 100%);
   color: #f8fffb;
   border: 0;
-  box-shadow: 0 24px 44px rgba(20, 49, 39, 0.22);
+  box-shadow: 0 24px 44px rgba(20, 49, 39, 0.22), 0 8px 24px rgba(240, 139, 62, 0.1);
 }
 
 .hero-card .muted,
@@ -1198,10 +1255,11 @@ h3 {
   gap: 0.4rem;
   padding: 0.4rem 0.78rem;
   border-radius: var(--radius-pill);
-  background: rgba(20, 49, 39, 0.06);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(244, 248, 246, 0.72));
   color: var(--text-primary);
   font-size: 0.88rem;
   font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.05);
 }
 
 .hero-card .pill {
@@ -1266,6 +1324,7 @@ h3 {
 .summary-tile strong {
   font-size: 1.45rem;
   line-height: 1.1;
+  color: var(--accent-strong);
 }
 
 .surface-strip {
@@ -1273,8 +1332,12 @@ h3 {
   gap: var(--space-3);
   padding: 0.9rem;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.04);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.1), transparent 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(244, 248, 246, 0.74));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.04),
+    0 10px 18px rgba(18, 41, 32, 0.04);
 }
 
 .empty-state {
@@ -1282,8 +1345,12 @@ h3 {
   gap: 0.35rem;
   padding: 1rem;
   border-radius: var(--radius-md);
-  background: linear-gradient(180deg, rgba(20, 49, 39, 0.03), rgba(255, 255, 255, 0.78));
-  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.04);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.08), transparent 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(245, 248, 246, 0.76));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.04),
+    0 10px 18px rgba(18, 41, 32, 0.04);
 }
 
 .empty-state.compact {
@@ -1441,13 +1508,19 @@ h3 {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.75rem;
   align-items: start;
-  padding: 0.8rem 0;
-  border-bottom: 1px solid rgba(20, 49, 39, 0.06);
+  padding: 0.88rem 0.95rem;
+  border-radius: 1rem;
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.08), transparent 32%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(244, 248, 245, 0.82));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
+    0 10px 20px rgba(18, 41, 32, 0.04);
+  margin-bottom: 0.55rem;
 }
 
 .notification-item:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
+  margin-bottom: 0;
 }
 
 .notification-copy {
@@ -1833,25 +1906,26 @@ h3 {
   font-size: 0.82rem;
   font-weight: 800;
   letter-spacing: 0.02em;
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.04);
 }
 
 .student-status-pill.neutral {
-  background: rgba(20, 49, 39, 0.08);
+  background: linear-gradient(180deg, rgba(238, 243, 240, 0.95), rgba(229, 236, 232, 0.88));
   color: var(--text-secondary);
 }
 
 .student-status-pill.accent {
-  background: rgba(23, 107, 77, 0.16);
+  background: linear-gradient(180deg, rgba(225, 243, 235, 0.96), rgba(209, 235, 223, 0.86));
   color: var(--accent-strong);
 }
 
 .student-status-pill.success {
-  background: rgba(31, 138, 91, 0.16);
+  background: linear-gradient(180deg, rgba(228, 247, 236, 0.96), rgba(210, 238, 222, 0.88));
   color: var(--success-strong);
 }
 
 .student-status-pill.danger {
-  background: rgba(217, 78, 52, 0.14);
+  background: linear-gradient(180deg, rgba(253, 238, 233, 0.96), rgba(248, 225, 218, 0.88));
   color: var(--danger-strong);
 }
 
@@ -1911,7 +1985,7 @@ h3 {
 
 .mobile-hero,
 .mobile-card {
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--surface-panel);
   border: 1px solid rgba(20, 49, 39, 0.05);
   border-radius: var(--radius-md);
   padding: var(--panel-padding);
@@ -1919,8 +1993,13 @@ h3 {
 }
 
 .mobile-hero {
-  background: linear-gradient(160deg, rgba(20, 49, 39, 0.97) 0%, rgba(31, 138, 91, 0.94) 100%);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.18), transparent 34%),
+    linear-gradient(160deg, rgba(16, 63, 46, 0.98) 0%, rgba(23, 107, 77, 0.96) 52%, rgba(31, 138, 91, 0.94) 100%);
   color: #f8fffb;
+  box-shadow:
+    0 24px 44px rgba(13, 42, 31, 0.18),
+    0 10px 22px rgba(240, 139, 62, 0.08);
 }
 
 .mobile-hero .eyebrow,
@@ -2140,13 +2219,18 @@ h3 {
   justify-content: flex-start;
   text-align: left;
   white-space: nowrap;
-  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.06);
+  background:
+    radial-gradient(circle at right center, rgba(240, 139, 62, 0.07), transparent 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(244, 248, 246, 0.84));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.06),
+    0 10px 18px rgba(18, 41, 32, 0.04);
 }
 
 .admin-nav-item.active {
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-soft) 56%, var(--accent-strong) 100%);
   color: #fff;
-  box-shadow: 0 12px 24px rgba(17, 79, 57, 0.16);
+  box-shadow: 0 14px 28px rgba(17, 79, 57, 0.16), 0 6px 16px rgba(240, 139, 62, 0.08);
 }
 
 .admin-main {
@@ -2230,8 +2314,11 @@ h3 {
 .admin-table-row {
   padding: 0.85rem 0.9rem;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.9);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.08), transparent 30%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(244, 248, 246, 0.86));
   border: 1px solid rgba(20, 49, 39, 0.05);
+  box-shadow: 0 10px 18px rgba(18, 41, 32, 0.04);
 }
 
 .admin-orders-head,
@@ -2310,9 +2397,13 @@ h3 {
   align-items: center;
   padding: 0.85rem 0.9rem;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.92);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.07), transparent 30%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(244, 248, 246, 0.86));
   color: var(--text-primary);
-  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.05);
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
+    0 10px 18px rgba(18, 41, 32, 0.04);
 }
 
 .drawer-header {
@@ -2336,6 +2427,10 @@ h3 {
   overflow-y: auto;
   z-index: 15;
   border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.12), transparent 32%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(244, 248, 246, 0.94));
+  border: 1px solid rgba(20, 49, 39, 0.06);
   box-shadow: var(--shadow-card-strong);
   overscroll-behavior: contain;
 }
@@ -2450,25 +2545,26 @@ h3 {
   font-size: 0.8rem;
   letter-spacing: 0.01em;
   font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.04);
 }
 
 .status-pill.neutral {
-  background: rgba(20, 49, 39, 0.08);
+  background: linear-gradient(180deg, rgba(238, 243, 240, 0.95), rgba(229, 236, 232, 0.88));
   color: var(--text-primary);
 }
 
 .status-pill.accent {
-  background: rgba(23, 107, 77, 0.12);
+  background: linear-gradient(180deg, rgba(225, 243, 235, 0.95), rgba(209, 235, 223, 0.86));
   color: var(--accent-strong);
 }
 
 .status-pill.success {
-  background: rgba(31, 138, 91, 0.14);
+  background: linear-gradient(180deg, rgba(228, 247, 236, 0.95), rgba(210, 238, 222, 0.88));
   color: var(--success-strong);
 }
 
 .status-pill.danger {
-  background: rgba(217, 78, 52, 0.12);
+  background: linear-gradient(180deg, rgba(253, 238, 233, 0.95), rgba(248, 225, 218, 0.88));
   color: var(--danger-strong);
 }
 
@@ -2477,7 +2573,12 @@ h3 {
   gap: 0.25rem;
   padding: 0.85rem;
   border-radius: 14px;
-  background: rgba(23, 107, 77, 0.07);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.08), transparent 30%),
+    linear-gradient(180deg, rgba(229, 244, 236, 0.96), rgba(215, 237, 224, 0.88));
+  box-shadow:
+    inset 0 0 0 1px rgba(23, 107, 77, 0.08),
+    0 10px 18px rgba(18, 41, 32, 0.04);
 }
 
 .pin-panel strong {
@@ -2507,19 +2608,19 @@ h3 {
 }
 
 .tone-1 {
-  background: linear-gradient(160deg, #176b4d, #29a16a);
+  background: linear-gradient(160deg, #135740, #176b4d 48%, #2ca673 100%);
 }
 
 .tone-2 {
-  background: linear-gradient(160deg, #f08b3e, #ff6e40);
+  background: linear-gradient(160deg, #f3a24f, #f08b3e 52%, #df6a34 100%);
 }
 
 .tone-3 {
-  background: linear-gradient(160deg, #114f39, #176b4d);
+  background: linear-gradient(160deg, #0f4331, #145a41 54%, #20795a 100%);
 }
 
 .tone-4 {
-  background: linear-gradient(160deg, #e0a12d, #f08b3e);
+  background: linear-gradient(160deg, #d29a32, #ebb253 52%, #f08b3e 100%);
 }
 
 .search-shell {
