@@ -89,12 +89,12 @@ export default function SettingsPage({
 
   return (
     <section className="settings-page">
-      <div className="settings-page-header">
+      <div className="settings-page-header surface-strip">
         <button type="button" className="ghost settings-page-back" onClick={onBack}>
           <ArrowLeft size={16} strokeWidth={1.9} />
           Back
         </button>
-        <div>
+        <div className="settings-page-copy">
           <p className="eyebrow">Settings</p>
           <h2>Account & controls</h2>
           <p className="muted">Manage how your ChopBox account behaves, communicates, and signs you in.</p>
