@@ -31,13 +31,14 @@ export default function NotificationsPanel({ notifications, unreadCount, onMarkR
           onClick={onMarkAllRead}
           disabled={actionPending || unreadCount === 0}
         >
-          Mark all as read
+          {actionPending ? "Updating..." : "Mark all as read"}
         </button>
       </div>
 
       {notifications.length === 0 ? (
-        <div className="notification-empty">
-          <p className="muted">No updates yet.</p>
+        <div className="notification-empty empty-state">
+          <strong>No updates yet</strong>
+          <p>New order, wallet, and support updates will appear here.</p>
         </div>
       ) : (
         <div className="list notification-list">
@@ -64,7 +65,7 @@ export default function NotificationsPanel({ notifications, unreadCount, onMarkR
                     onClick={() => onMarkRead(notification.id)}
                     disabled={actionPending}
                   >
-                    Mark read
+                    {actionPending ? "Updating..." : "Mark read"}
                   </button>
                 ) : null}
               </div>

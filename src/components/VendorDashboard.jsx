@@ -284,19 +284,19 @@ function OrderCard({ order, issue, actionPending, onTransition }) {
       <div className="actions">
         {order.status === "placed" ? (
           <button type="button" onClick={() => onTransition(order.id, "accepted")} disabled={actionPending}>
-            Accept order
+            {actionPending ? "Updating..." : "Accept order"}
           </button>
         ) : null}
 
         {order.status === "accepted" ? (
           <button type="button" onClick={() => onTransition(order.id, "preparing")} disabled={actionPending}>
-            Mark preparing
+            {actionPending ? "Updating..." : "Mark preparing"}
           </button>
         ) : null}
 
         {order.status === "preparing" ? (
           <button type="button" onClick={() => onTransition(order.id, "ready_for_pickup")} disabled={actionPending}>
-            Mark ready
+            {actionPending ? "Updating..." : "Mark ready"}
           </button>
         ) : null}
       </div>
@@ -411,6 +411,15 @@ export default function VendorDashboard({
         </div>
       </article>
 
+      {earningsSummary.total === 0 ? (
+        <article className="card full-width">
+          <div className="empty-state compact">
+            <strong>No earnings yet</strong>
+            <p>Vendor earnings will appear here after completed orders move through the settlement window.</p>
+          </div>
+        </article>
+      ) : null}
+
       {!isApproved ? (
         <article className="card full-width">
           <div className="section-heading">
@@ -443,31 +452,39 @@ export default function VendorDashboard({
             </div>
           </div>
           {visibleOrders.length === 0 ? (
-            <p className="muted">No vendor orders yet. New student orders will appear here automatically.</p>
+            <div className="empty-state compact">
+              <strong>No vendor orders yet</strong>
+              <p>New student orders will appear here automatically when the queue starts moving.</p>
+            </div>
           ) : (
             <div className="stack">
-              {visibleIssues.length > 0 ? (
-                <div className="surface-strip">
-                  <div className="section-title-row">
-                    <div>
-                      <p className="eyebrow-label">Issues</p>
-                      <h3>Recent reported issues</h3>
-                    </div>
-                    <span className="status-pill neutral">{(issues ?? []).length}</span>
+              <div className="surface-strip">
+                <div className="section-title-row">
+                  <div>
+                    <p className="eyebrow-label">Issues</p>
+                    <h3>Recent reported issues</h3>
                   </div>
+                  <span className="status-pill neutral">{(issues ?? []).length}</span>
+                </div>
+                {visibleIssues.length > 0 ? (
                   <div className="compact-list">
                     {visibleIssues.map((issue) => (
                       <div className="compact-row" key={issue.id}>
                         <div>
                           <strong>{issue.order?.order_code || displayOrderCode({ id: issue.order_id })}</strong>
-                          <p className="muted">{formatIssueType(issue.issue_type)} · {formatIssueStatus(issue.status)}</p>
+                          <p className="muted">{formatIssueType(issue.issue_type)} - {formatIssueStatus(issue.status)}</p>
                         </div>
                         <span className="muted">{formatDateTime(issue.created_at)}</span>
                       </div>
                     ))}
                   </div>
-                </div>
-              ) : null}
+                ) : (
+                  <div className="empty-state compact">
+                    <strong>No issues under review</strong>
+                    <p>Reported order issues that need vendor awareness will appear here.</p>
+                  </div>
+                )}
+              </div>
               {isAtCapacity ? (
                 <p className="message info">
                   Kitchen queue is full. New student orders are paused until one active order clears.
@@ -500,7 +517,10 @@ export default function VendorDashboard({
                 <div>
                 <strong>Kitchen queue ({kitchenOrders.length})</strong>
                 {kitchenOrders.length === 0 ? (
-                  <p className="muted">No kitchen orders right now.</p>
+                  <div className="empty-state compact">
+                    <strong>No kitchen orders right now</strong>
+                    <p>Accepted and preparing orders will appear here when the kitchen queue starts moving.</p>
+                  </div>
                 ) : (
                   <div className="list cards">
                     {kitchenOrders.map((order) => (
@@ -521,7 +541,10 @@ export default function VendorDashboard({
                 <div>
                 <strong>Awaiting rider pickup ({pickupOrders.length})</strong>
                 {pickupOrders.length === 0 ? (
-                  <p className="muted">No ready orders are waiting for rider pickup.</p>
+                  <div className="empty-state compact">
+                    <strong>No rider pickup handoffs right now</strong>
+                    <p>Ready orders will move here when they are waiting for a rider handoff.</p>
+                  </div>
                 ) : (
                   <div className="list cards">
                     {pickupOrders.map((order) => (
@@ -582,7 +605,10 @@ export default function VendorDashboard({
                 <div>
                 <strong>Out for delivery ({deliveryOrders.length})</strong>
                 {deliveryOrders.length === 0 ? (
-                  <p className="muted">No rider handoffs are in delivery right now.</p>
+                  <div className="empty-state compact">
+                    <strong>No deliveries in progress</strong>
+                    <p>Rider handoffs will appear here once packages are picked up and on the way.</p>
+                  </div>
                 ) : (
                   <div className="list cards">
                     {deliveryOrders.map((order) => (
@@ -633,7 +659,10 @@ export default function VendorDashboard({
                 <div>
                 <strong>Scheduled for later ({scheduledOrders.length})</strong>
                 {scheduledOrders.length === 0 ? (
-                  <p className="muted">No scheduled orders yet.</p>
+                  <div className="empty-state compact">
+                    <strong>No scheduled orders yet</strong>
+                    <p>Future orders will appear here when students book them ahead of time.</p>
+                  </div>
                 ) : (
                   <div className="list cards">
                     {scheduledOrders.map((order) => (

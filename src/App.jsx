@@ -294,11 +294,27 @@ export default function App() {
   const [studentOrderConfirmation, setStudentOrderConfirmation] = useState(null);
   const [termsAcceptedChecked, setTermsAcceptedChecked] = useState(false);
   const profileMenuRef = useRef(null);
+  const actionLockRef = useRef(false);
 
   function navigateTo(nextPath) {
     if (window.location.pathname === nextPath) return;
     window.history.pushState({}, "", nextPath);
     setPathname(nextPath);
+  }
+
+  function beginActionLock() {
+    if (actionLockRef.current || actionPending) {
+      return false;
+    }
+
+    actionLockRef.current = true;
+    setActionPending(true);
+    return true;
+  }
+
+  function endActionLock() {
+    actionLockRef.current = false;
+    setActionPending(false);
   }
 
   useEffect(() => {
@@ -912,8 +928,11 @@ export default function App() {
   }
 
   async function handleAcceptTerms() {
+    if (!beginActionLock()) {
+      return;
+    }
+
     try {
-      setActionPending(true);
       const nextProfile = await acceptCurrentTerms();
       setProfile((current) => ({
         ...(current ?? {}),
@@ -933,13 +952,16 @@ export default function App() {
         message: error instanceof Error ? error.message : "Failed to accept terms",
       });
     } finally {
-      setActionPending(false);
+      endActionLock();
     }
   }
 
   async function runAction(work, successMessage) {
+    if (!beginActionLock()) {
+      return null;
+    }
+
     try {
-      setActionPending(true);
       const result = await work();
       await refreshRoleData();
       setStatus({
@@ -954,7 +976,7 @@ export default function App() {
       });
       return null;
     } finally {
-      setActionPending(false);
+      endActionLock();
     }
   }
 
@@ -1041,8 +1063,11 @@ export default function App() {
 
     let result = null;
 
+    if (!beginActionLock()) {
+      return;
+    }
+
     try {
-      setActionPending(true);
       result = await placeOrder({
         vendor_profile_id: studentForm.vendor_profile_id,
         items,
@@ -1072,7 +1097,7 @@ export default function App() {
         });
       }
     } finally {
-      setActionPending(false);
+      endActionLock();
     }
 
     if (result) {
@@ -1137,8 +1162,11 @@ export default function App() {
       return;
     }
 
+    if (!beginActionLock()) {
+      return;
+    }
+
     try {
-      setActionPending(true);
       await confirmOrderPickup({
         order_id: orderId,
         order_code: normalizedOrderCode,
@@ -1159,7 +1187,7 @@ export default function App() {
         ),
       });
     } finally {
-      setActionPending(false);
+      endActionLock();
     }
   }
 
@@ -1263,8 +1291,11 @@ export default function App() {
       return;
     }
 
+    if (!beginActionLock()) {
+      return;
+    }
+
     try {
-      setActionPending(true);
       const callbackUrl = new URL(window.location.href);
       callbackUrl.searchParams.set("paystack_topup", "1");
       callbackUrl.searchParams.delete("reference");
@@ -1292,7 +1323,7 @@ export default function App() {
           "Failed to start Paystack top-up. No payment was created.",
         ),
       });
-      setActionPending(false);
+      endActionLock();
     }
   }
 

@@ -665,7 +665,10 @@ export default function StudentDashboard({
                 ))}
               </div>
             ) : (
-              <p className="muted">No reserved credits</p>
+              <div className="empty-state compact">
+                <strong>No reserved credits</strong>
+                <p>Credits reserved for active orders will appear here.</p>
+              </div>
             )}
           </article>
 
@@ -705,7 +708,10 @@ export default function StudentDashboard({
               </button>
             </div>
             {vendorPreview.length === 0 ? (
-              <p className="muted">No vendors yet</p>
+              <div className="empty-state compact">
+                <strong>No vendors yet</strong>
+                <p>Approved vendors will appear here as they become available.</p>
+              </div>
             ) : (
               <div className="vendor-preview-list">
                 {vendorPreview.map((vendor) => (
@@ -815,7 +821,10 @@ export default function StudentDashboard({
             {!vendorProfileId ? (
               <p className="muted">Pick a vendor</p>
             ) : filteredMenuItems.length === 0 ? (
-              <p className="muted">No matching items</p>
+              <div className="empty-state compact">
+                <strong>No matching items</strong>
+                <p>Try another search, vendor, or category.</p>
+              </div>
             ) : (
               <div className="compact-list student-product-list">
                 {filteredMenuItems.map((item) => (
@@ -996,7 +1005,10 @@ export default function StudentDashboard({
 
             {ordersView === "active" ? (
               activeOrders.length === 0 ? (
-                <p className="muted">No active orders</p>
+                <div className="empty-state compact">
+                  <strong>No active orders</strong>
+                  <p>Your live orders will stay here until they are completed or cancelled.</p>
+                </div>
               ) : (
                 <div className="compact-list">
                   {activeOrders.map((order) => (
@@ -1071,7 +1083,10 @@ export default function StudentDashboard({
                   </button>
                 </div>
                 {historyGroups.length === 0 ? (
-                  <p className="muted">No history to show</p>
+                  <div className="empty-state compact">
+                    <strong>No history to show</strong>
+                    <p>Completed and cancelled orders will appear here after they leave active view.</p>
+                  </div>
                 ) : (
                   <div className="history-groups">
                     {historyGroups.map(([dateLabel, dateOrders]) => (
@@ -1139,7 +1154,10 @@ export default function StudentDashboard({
               <span className="muted">{topupRequests.length}</span>
             </div>
             {topupRequests.length === 0 ? (
-              <p className="muted">No top-ups yet</p>
+              <div className="empty-state compact">
+                <strong>No top-ups yet</strong>
+                <p>Your wallet top-up requests and approvals will show here.</p>
+              </div>
             ) : (
               <div className="compact-list">
                 {topupRequests.slice(0, 6).map((request) => (
@@ -1187,10 +1205,17 @@ export default function StudentDashboard({
       ) : null}
 
       {issueModalOrder ? (
-        <div className="modal-overlay" onClick={() => setIssueModalOrder(null)}>
+        <div
+          className="modal-overlay"
+          onClick={() => {
+            if (!actionPending) {
+              setIssueModalOrder(null);
+            }
+          }}
+        >
           <div className="confirm-modal issue-report-modal" onClick={(event) => event.stopPropagation()}>
             <h3>Report order issue</h3>
-            <p className="muted">{displayOrderCode(issueModalOrder)} · {formatDropoffTitle(issueModalOrder) || "Drop-off not set"}</p>
+            <p className="muted">{displayOrderCode(issueModalOrder)} - {formatDropoffTitle(issueModalOrder) || "Drop-off not set"}</p>
             <div className="stack">
               <label>
                 <span>Issue type</span>
@@ -1225,9 +1250,14 @@ export default function StudentDashboard({
                 }}
                 disabled={actionPending}
               >
-                Submit issue
+                {actionPending ? "Submitting..." : "Submit issue"}
               </button>
-              <button type="button" className="secondary" onClick={() => setIssueModalOrder(null)}>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setIssueModalOrder(null)}
+                disabled={actionPending}
+              >
                 Cancel
               </button>
             </div>

@@ -299,7 +299,7 @@ function DeliveryCard({
             onClick={() => onConfirmPickup(order.id, pickupCode)}
             disabled={actionPending || !pickupCode.trim()}
           >
-            Confirm pickup
+            {actionPending ? "Confirming..." : "Confirm pickup"}
           </button>
         </div>
       ) : null}
@@ -310,7 +310,7 @@ function DeliveryCard({
           onClick={() => onTransition(order.id, "in_transit")}
           disabled={actionPending}
         >
-          Start delivery
+          {actionPending ? "Starting..." : "Start delivery"}
         </button>
       ) : null}
 
@@ -335,7 +335,7 @@ function DeliveryCard({
             onClick={() => onConfirmDelivery(order.id)}
             disabled={actionPending || !pinValue.trim()}
           >
-            Confirm delivery
+            {actionPending ? "Confirming..." : "Confirm delivery"}
           </button>
         </div>
       ) : null}
@@ -488,35 +488,40 @@ export default function RiderDashboard({
               <h2>{isOnline ? "Online for jobs" : "Offline"}</h2>
             </div>
             <button type="button" onClick={onToggleOnline} disabled={actionPending}>
-              {isOnline ? "Go offline" : "Go online"}
+              {actionPending ? "Updating..." : isOnline ? "Go offline" : "Go online"}
             </button>
           </div>
           <p className="muted">{isOnline ? "You can receive and claim incoming orders." : "Go online to receive orders."}</p>
         </article>
       )}
 
-      {visibleIssues.length > 0 ? (
-        <article className="card full-width">
-          <div className="section-title-row">
-            <div>
-              <p className="eyebrow-label">Issues</p>
-              <h2>Orders under review</h2>
-            </div>
-            <span className="status-pill neutral">{visibleIssues.length}</span>
+      <article className="card full-width">
+        <div className="section-title-row">
+          <div>
+            <p className="eyebrow-label">Issues</p>
+            <h2>Orders under review</h2>
           </div>
+          <span className="status-pill neutral">{visibleIssues.length}</span>
+        </div>
+        {visibleIssues.length > 0 ? (
           <div className="compact-list">
             {visibleIssues.map((issue) => (
               <div className="compact-row" key={issue.id}>
                 <div>
                   <strong>{issue.order?.order_code || displayOrderCode({ id: issue.order_id })}</strong>
-                  <p className="muted">{formatIssueType(issue.issue_type)} · {formatIssueStatus(issue.status)}</p>
+                  <p className="muted">{formatIssueType(issue.issue_type)} - {formatIssueStatus(issue.status)}</p>
                 </div>
                 <span className="muted">{formatDateTime(issue.created_at)}</span>
               </div>
             ))}
           </div>
-        </article>
-      ) : null}
+        ) : (
+          <div className="empty-state compact">
+            <strong>No issues under review</strong>
+            <p>Order-specific issues that need rider follow-up will appear here.</p>
+          </div>
+        )}
+      </article>
 
       <article className="card full-width">
         <div className="section-title-row">
@@ -570,11 +575,14 @@ export default function RiderDashboard({
           ) : activeDeliveries.length > 0 && !canAddToRun ? (
             <p className="muted">Finish the current delivery leg before adding another order.</p>
           ) : sortedIncomingOrders.length === 0 ? (
-            <p className="muted">
-              {canAddToRun
-                ? "No compatible same-vendor orders are ready within 10 minutes."
-                : "No incoming orders right now."}
-            </p>
+            <div className="empty-state compact">
+              <strong>{canAddToRun ? "No matching add-to-run orders" : "No incoming orders right now"}</strong>
+              <p>
+                {canAddToRun
+                  ? "Compatible same-vendor orders will appear here when they are ready inside the batching window."
+                  : "New orders will appear here as soon as they are ready to claim."}
+              </p>
+            </div>
           ) : (
             <div className="list cards rider-grid">
               {sortedIncomingOrders.map((order) => (
@@ -629,7 +637,7 @@ export default function RiderDashboard({
                         onClick={() => onClaimJob(order.id)}
                         disabled={actionPending || activeDeliveries.length >= riderCapacityLimit}
                       >
-                        {order.batch_mode === "add_to_run" ? "Add to current run" : "Claim order"}
+                        {actionPending ? "Processing..." : order.batch_mode === "add_to_run" ? "Add to current run" : "Claim order"}
                       </button>
                       {order.batch_mode === "add_to_run" ? (
                         <p className="muted">Same vendor. Same window. Keep package codes separate.</p>
@@ -647,7 +655,10 @@ export default function RiderDashboard({
 
         {activeTab === "active" ? (
           activeDeliveries.length === 0 ? (
-            <p className="muted">No active deliveries right now.</p>
+            <div className="empty-state compact">
+              <strong>No active deliveries right now</strong>
+              <p>Claimed deliveries will stay here until the handoff is complete.</p>
+            </div>
           ) : (
             <div className="list cards rider-grid">
               {activeDeliveries.map((order) => {
@@ -685,7 +696,10 @@ export default function RiderDashboard({
 
         {activeTab === "completed" ? (
           completedDeliveries.length === 0 ? (
-            <p className="muted">No completed deliveries yet.</p>
+            <div className="empty-state compact">
+              <strong>No completed deliveries yet</strong>
+              <p>Your completed, cancelled, and failed deliveries will appear here for review.</p>
+            </div>
           ) : (
             <div className="list cards rider-grid">
               {completedDeliveries.map((order) => {
@@ -749,7 +763,7 @@ export default function RiderDashboard({
             onClick={() => onRequestPayout(earningsSummary.available)}
             disabled={actionPending || !isPayoutEligible}
           >
-            Request payout
+            {actionPending ? "Submitting..." : "Request payout"}
           </button>
         </div>
 
@@ -773,9 +787,19 @@ export default function RiderDashboard({
           </div>
         </div>
 
+        {earningsSummary.available === 0 && earningsSummary.pending === 0 ? (
+          <div className="empty-state compact">
+            <strong>No earnings yet</strong>
+            <p>Completed deliveries will unlock rider earnings here after review.</p>
+          </div>
+        ) : null}
+
         <div className="compact-list">
           {payoutRequests.length === 0 ? (
-            <p className="muted">No payout requests yet.</p>
+            <div className="empty-state compact">
+              <strong>No payout requests yet</strong>
+              <p>Your submitted payout requests will appear here with their latest status.</p>
+            </div>
           ) : (
             payoutRequests.slice(0, 6).map((request) => (
               <div className="compact-row" key={request.id}>
