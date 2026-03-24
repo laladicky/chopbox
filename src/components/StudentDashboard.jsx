@@ -808,7 +808,7 @@ export default function StudentDashboard({
       ) : null}
 
       {activeView === "menu" ? (
-        <div className="mobile-stack">
+        <div className="mobile-stack student-menu-layout">
           <article className="mobile-card student-menu-shell">
             <div className="student-menu-toolbar">
               <div className="student-menu-search">
