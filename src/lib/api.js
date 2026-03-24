@@ -64,9 +64,14 @@ const ORDER_ISSUE_SELECT = `
   )
 `;
 
-const MY_PROFILE_SELECT = "id, role, full_name, username, avatar_url, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at, terms_accepted_at, terms_version";
+const MY_PROFILE_SELECT = "id, role, full_name, username, avatar_url, notification_preferences, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at, terms_accepted_at, terms_version";
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 const AVATAR_FILE_SIZE_LIMIT_BYTES = 5 * 1024 * 1024;
+const DEFAULT_NOTIFICATION_PREFERENCES = {
+  order_updates: true,
+  offers_promotions: false,
+  support_updates: true,
+};
 
 function getAppUrl() {
   const configured = import.meta.env.VITE_APP_URL?.trim();
@@ -93,6 +98,15 @@ function normalizeUsername(value) {
 function normalizeAvatarUrl(value) {
   const normalized = String(value ?? "").trim();
   return normalized || null;
+}
+
+function normalizeNotificationPreferences(value) {
+  const source = value && typeof value === "object" ? value : {};
+  return {
+    order_updates: source.order_updates !== false,
+    offers_promotions: Boolean(source.offers_promotions),
+    support_updates: source.support_updates !== false,
+  };
 }
 
 function validateUsername(value) {
@@ -234,6 +248,24 @@ export async function getSession() {
   return data.session;
 }
 
+export async function updateMyPassword(password) {
+  const nextPassword = String(password ?? "");
+
+  if (nextPassword.length < 6) {
+    throw new Error("Password must be at least 6 characters.");
+  }
+
+  const { data, error } = await supabase.auth.updateUser({
+    password: nextPassword,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data.user;
+}
+
 export function onAuthStateChange(callback) {
   return supabase.auth.onAuthStateChange((_event, session) => {
     callback(session);
@@ -251,6 +283,8 @@ export async function getMyProfile() {
   if (error) {
     throw new Error(error.message);
   }
+
+  data.notification_preferences = normalizeNotificationPreferences(data.notification_preferences ?? DEFAULT_NOTIFICATION_PREFERENCES);
 
   if (data.role === "vendor") {
     const { data: vendorStatus, error: vendorError } = await supabase
@@ -339,6 +373,10 @@ export async function updateMyProfile(values) {
     payload.avatar_url = normalizeAvatarUrl(values.avatar_url);
   }
 
+  if (Object.prototype.hasOwnProperty.call(values, "notification_preferences")) {
+    payload.notification_preferences = normalizeNotificationPreferences(values.notification_preferences);
+  }
+
   const { data, error } = await supabase
     .from("profiles")
     .update(payload)
@@ -349,6 +387,8 @@ export async function updateMyProfile(values) {
   if (error) {
     throw new Error(error.message);
   }
+
+  data.notification_preferences = normalizeNotificationPreferences(data.notification_preferences ?? DEFAULT_NOTIFICATION_PREFERENCES);
 
   return data;
 }

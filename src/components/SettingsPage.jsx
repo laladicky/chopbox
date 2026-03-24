@@ -1,0 +1,317 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowLeft,
+  BellRing,
+  ChevronRight,
+  LockKeyhole,
+  LogOut,
+  Mail,
+  ReceiptText,
+  ShieldQuestion,
+  WalletMinimal,
+} from "lucide-react";
+import ProfileAvatar from "./ProfileAvatar.jsx";
+
+const DEFAULT_NOTIFICATION_PREFERENCES = {
+  order_updates: true,
+  offers_promotions: false,
+  support_updates: true,
+};
+
+function displayName(profile, roleLabel) {
+  return profile?.business_name || profile?.full_name || profile?.username || roleLabel;
+}
+
+function normalizePreferences(value) {
+  const source = value && typeof value === "object" ? value : {};
+  return {
+    order_updates: source.order_updates !== false,
+    offers_promotions: Boolean(source.offers_promotions),
+    support_updates: source.support_updates !== false,
+  };
+}
+
+export default function SettingsPage({
+  profile,
+  email,
+  roleLabel,
+  pending,
+  onBack,
+  onOpenProfile,
+  onOpenTerms,
+  onSaveNotificationPreferences,
+  onChangePassword,
+  onSignOut,
+}) {
+  const [preferences, setPreferences] = useState(() => normalizePreferences(profile?.notification_preferences ?? DEFAULT_NOTIFICATION_PREFERENCES));
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    password: "",
+    confirm: "",
+  });
+  const [formError, setFormError] = useState("");
+
+  useEffect(() => {
+    setPreferences(normalizePreferences(profile?.notification_preferences ?? DEFAULT_NOTIFICATION_PREFERENCES));
+  }, [profile?.notification_preferences]);
+
+  const preferenceSignature = JSON.stringify(preferences);
+  const savedPreferenceSignature = useMemo(
+    () => JSON.stringify(normalizePreferences(profile?.notification_preferences ?? DEFAULT_NOTIFICATION_PREFERENCES)),
+    [profile?.notification_preferences],
+  );
+  const preferencesChanged = preferenceSignature !== savedPreferenceSignature;
+
+  async function handlePasswordSubmit(event) {
+    event.preventDefault();
+    const nextPassword = String(passwordForm.password ?? "");
+    const confirmPassword = String(passwordForm.confirm ?? "");
+
+    if (nextPassword.length < 6) {
+      setFormError("Password must be at least 6 characters.");
+      return;
+    }
+
+    if (nextPassword !== confirmPassword) {
+      setFormError("Passwords do not match.");
+      return;
+    }
+
+    setFormError("");
+    await onChangePassword(nextPassword);
+    setPasswordForm({
+      password: "",
+      confirm: "",
+    });
+    setPasswordOpen(false);
+  }
+
+  return (
+    <section className="settings-page">
+      <div className="settings-page-header">
+        <button type="button" className="ghost settings-page-back" onClick={onBack}>
+          <ArrowLeft size={16} strokeWidth={1.9} />
+          Back
+        </button>
+        <div>
+          <p className="eyebrow">Settings</p>
+          <h2>Account & controls</h2>
+          <p className="muted">Manage how your ChopBox account behaves, communicates, and signs you in.</p>
+        </div>
+      </div>
+
+      <div className="settings-page-grid">
+        <article className="card settings-section">
+          <div className="section-title-row">
+            <div>
+              <p className="eyebrow-label">Account</p>
+              <h3>Profile & account info</h3>
+            </div>
+            <span className="status-pill neutral">{roleLabel}</span>
+          </div>
+
+          <div className="settings-account-row">
+            <div className="settings-account-summary">
+              <ProfileAvatar
+                src={profile?.avatar_url}
+                name={displayName(profile, roleLabel)}
+                size="md"
+              />
+              <div className="settings-account-copy">
+                <strong>{displayName(profile, roleLabel)}</strong>
+                <p className="muted">@{profile?.username || "username"}</p>
+              </div>
+            </div>
+            <button type="button" className="secondary" onClick={onOpenProfile}>
+              Edit profile
+              <ChevronRight size={16} strokeWidth={1.9} />
+            </button>
+          </div>
+
+          <div className="profile-meta-grid settings-account-meta">
+            <div className="profile-meta-item">
+              <span className="profile-meta-label">
+                <Mail size={15} strokeWidth={1.9} />
+                Email
+              </span>
+              <strong>{email || "Not available"}</strong>
+            </div>
+            <div className="profile-meta-item">
+              <span className="profile-meta-label">
+                <ShieldQuestion size={15} strokeWidth={1.9} />
+                Role
+              </span>
+              <strong>{roleLabel}</strong>
+            </div>
+          </div>
+
+          <div className="settings-row">
+            <div className="settings-row-copy">
+              <strong>Change password</strong>
+              <p className="muted">Update the password you use to sign in to ChopBox.</p>
+            </div>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => {
+                setPasswordOpen((current) => !current);
+                setFormError("");
+              }}
+            >
+              <LockKeyhole size={16} strokeWidth={1.9} />
+              {passwordOpen ? "Close" : "Open"}
+            </button>
+          </div>
+
+          {passwordOpen ? (
+            <form className="stack settings-inline-form" onSubmit={handlePasswordSubmit}>
+              <label>
+                <span>New password</span>
+                <input
+                  type="password"
+                  value={passwordForm.password}
+                  onChange={(event) => setPasswordForm((current) => ({ ...current, password: event.target.value }))}
+                  placeholder="At least 6 characters"
+                  autoComplete="new-password"
+                />
+              </label>
+              <label>
+                <span>Confirm password</span>
+                <input
+                  type="password"
+                  value={passwordForm.confirm}
+                  onChange={(event) => setPasswordForm((current) => ({ ...current, confirm: event.target.value }))}
+                  placeholder="Repeat the new password"
+                  autoComplete="new-password"
+                />
+              </label>
+              <button type="submit" disabled={pending}>
+                {pending ? "Updating..." : "Update password"}
+              </button>
+            </form>
+          ) : null}
+
+          {formError ? <p className="message error">{formError}</p> : null}
+        </article>
+
+        <article className="card settings-section">
+          <div className="section-title-row">
+            <div>
+              <p className="eyebrow-label">Notifications</p>
+              <h3>Preference controls</h3>
+            </div>
+            <BellRing size={18} strokeWidth={1.9} />
+          </div>
+
+          <div className="stack">
+            {[
+              {
+                id: "order_updates",
+                title: "Order updates",
+                description: "Acceptance, preparation, pickup, delivery, and related order state changes.",
+              },
+              {
+                id: "offers_promotions",
+                title: "Offers & promotions",
+                description: "Optional promos, vendor highlights, and product announcements.",
+              },
+              {
+                id: "support_updates",
+                title: "Issue & support updates",
+                description: "Responses to issues, reviews, admin follow-up, and account-related notices.",
+              },
+            ].map((item) => (
+              <label className="settings-toggle-row" key={item.id}>
+                <div className="settings-toggle-copy">
+                  <strong>{item.title}</strong>
+                  <p className="muted">{item.description}</p>
+                </div>
+                <span className="settings-switch">
+                  <input
+                    type="checkbox"
+                    checked={preferences[item.id]}
+                    onChange={(event) => {
+                      const nextChecked = event.target.checked;
+                      setPreferences((current) => ({
+                        ...current,
+                        [item.id]: nextChecked,
+                      }));
+                    }}
+                  />
+                  <span className="settings-switch-track" />
+                </span>
+              </label>
+            ))}
+
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => onSaveNotificationPreferences(preferences)}
+              disabled={pending || !preferencesChanged}
+            >
+              {pending ? "Saving..." : "Save notification preferences"}
+            </button>
+          </div>
+        </article>
+
+        <article className="card settings-section">
+          <div className="section-title-row">
+            <div>
+              <p className="eyebrow-label">Support / Legal</p>
+              <h3>Help & policy access</h3>
+            </div>
+            <ReceiptText size={18} strokeWidth={1.9} />
+          </div>
+
+          <div className="settings-row">
+            <div className="settings-row-copy">
+              <strong>Terms & Conditions</strong>
+              <p className="muted">Review the current ChopBox terms and legal usage rules.</p>
+            </div>
+            <button type="button" className="ghost" onClick={onOpenTerms}>
+              View terms
+            </button>
+          </div>
+
+          <div className="settings-help-note">
+            <strong>Need help?</strong>
+            <p className="muted">
+              Use the issue-report flow inside your orders for delivery, item, payout, or fulfillment problems.
+              ChopBox admin reviews active reports there.
+            </p>
+          </div>
+
+          <div className="settings-help-note wallet">
+            <span className="profile-meta-label">
+              <WalletMinimal size={15} strokeWidth={1.9} />
+              Wallet policy
+            </span>
+            <p className="muted">
+              Meal credits are reserved when you place an order and released only if the order is cancelled or reversed.
+            </p>
+          </div>
+        </article>
+
+        <article className="card settings-section">
+          <div className="section-title-row">
+            <div>
+              <p className="eyebrow-label">Session</p>
+              <h3>Current session</h3>
+            </div>
+            <LogOut size={18} strokeWidth={1.9} />
+          </div>
+
+          <div className="settings-row">
+            <div className="settings-row-copy">
+              <strong>Sign out</strong>
+              <p className="muted">End your current ChopBox session on this device.</p>
+            </div>
+            <button type="button" className="danger" onClick={onSignOut}>
+              Sign out
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+  );
+}

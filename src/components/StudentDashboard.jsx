@@ -529,7 +529,7 @@ export default function StudentDashboard({
               <button
                 type="button"
                 className={mobileProfileMenuOpen ? "student-mobile-action active student-mobile-profile-trigger" : "student-mobile-action student-mobile-profile-trigger"}
-                title="Profile"
+                title="Account"
                 onClick={() => setMobileProfileMenuOpen((current) => !current)}
               >
                 <ProfileAvatar
@@ -549,7 +549,7 @@ export default function StudentDashboard({
                       onOpenProfile();
                     }}
                   >
-                    Profile
+                    Settings
                   </button>
                   <button
                     type="button"

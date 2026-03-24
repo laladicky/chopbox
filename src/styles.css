@@ -539,6 +539,155 @@ label span {
   margin-bottom: 0;
 }
 
+.settings-page {
+  display: grid;
+  gap: 1rem;
+}
+
+.settings-page-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.settings-page-header h2,
+.settings-page-header p {
+  margin-bottom: 0;
+}
+
+.settings-page-back {
+  min-height: 2.55rem;
+  padding-inline: 0.85rem;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.settings-page-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.settings-section {
+  display: grid;
+  gap: 0.95rem;
+}
+
+.settings-account-row,
+.settings-row,
+.settings-toggle-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.9rem;
+  align-items: center;
+}
+
+.settings-account-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.settings-account-copy,
+.settings-row-copy,
+.settings-toggle-copy {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.settings-account-copy strong,
+.settings-account-copy p,
+.settings-row-copy strong,
+.settings-row-copy p,
+.settings-toggle-copy strong,
+.settings-toggle-copy p,
+.settings-help-note strong,
+.settings-help-note p {
+  margin-bottom: 0;
+}
+
+.settings-row,
+.settings-toggle-row {
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(20, 49, 39, 0.07);
+  align-items: flex-start;
+}
+
+.settings-inline-form {
+  padding: 0.95rem;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.05);
+}
+
+.settings-switch {
+  position: relative;
+  width: 2.9rem;
+  height: 1.72rem;
+  flex-shrink: 0;
+}
+
+.settings-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.settings-switch-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(20, 49, 39, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.07);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.settings-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0.22rem;
+  width: 1.32rem;
+  height: 1.32rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 4px 10px rgba(18, 41, 32, 0.14);
+  transition: transform var(--transition-fast);
+}
+
+.settings-switch input:checked + .settings-switch-track {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+  box-shadow: none;
+}
+
+.settings-switch input:checked + .settings-switch-track::after {
+  transform: translateX(1.15rem);
+}
+
+.settings-help-note {
+  display: grid;
+  gap: 0.28rem;
+  padding: 0.92rem 1rem;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(20, 49, 39, 0.03));
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.05);
+}
+
+.settings-help-note.wallet {
+  background: rgba(23, 107, 77, 0.05);
+}
+
 .auth-switch,
 .role-picker {
   display: grid;
@@ -3022,6 +3171,28 @@ textarea:focus {
 
   .profile-page-back {
     width: fit-content;
+  }
+
+  .settings-page-header,
+  .settings-account-row,
+  .settings-row,
+  .settings-toggle-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .settings-page-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-page-back {
+    width: fit-content;
+  }
+
+  .settings-account-row > button,
+  .settings-row > button {
+    width: 100%;
+    justify-content: center;
   }
 
   .student-order-listing-actions {

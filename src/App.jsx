@@ -9,6 +9,7 @@ import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
 import ProfileAvatar from "./components/ProfileAvatar.jsx";
 import ProfilePage from "./components/ProfilePage.jsx";
+import SettingsPage from "./components/SettingsPage.jsx";
 import StudentDashboard from "./components/StudentDashboard.jsx";
 import VendorDashboard from "./components/VendorDashboard.jsx";
 import RiderDashboard from "./components/RiderDashboard.jsx";
@@ -62,6 +63,7 @@ import {
   signInWithPassword,
   signOut,
   transitionOrder,
+  updateMyPassword,
   updateMyProfile,
   updateVendorMenuItem,
   uploadMyAvatar,
@@ -869,7 +871,7 @@ export default function App() {
   }, [session, profile?.id, profile?.role]);
 
   useEffect(() => {
-    if (profile?.role === "admin" && pathname !== "/admin" && pathname !== "/terms" && pathname !== "/profile") {
+    if (profile?.role === "admin" && pathname !== "/admin" && pathname !== "/terms" && pathname !== "/profile" && pathname !== "/settings") {
       navigateTo("/admin");
     }
   }, [profile?.role, pathname]);
@@ -1618,6 +1620,43 @@ export default function App() {
     }
   }
 
+  async function handleSaveNotificationPreferences(preferences) {
+    try {
+      setProfilePending(true);
+      await updateMyProfile({ notification_preferences: preferences });
+      await refreshProfileSnapshot();
+      setStatus({
+        type: "success",
+        message: "Notification preferences updated.",
+      });
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Failed to update notification preferences",
+      });
+    } finally {
+      setProfilePending(false);
+    }
+  }
+
+  async function handleChangePassword(password) {
+    try {
+      setProfilePending(true);
+      await updateMyPassword(password);
+      setStatus({
+        type: "success",
+        message: "Password updated.",
+      });
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Failed to update password",
+      });
+    } finally {
+      setProfilePending(false);
+    }
+  }
+
   async function handleReportOrderIssue(orderId, issueType, description) {
     return runAction(
       async () => reportOrderIssue({
@@ -1737,9 +1776,14 @@ export default function App() {
     && Number(wallet?.available_balance_mc ?? 0) < studentOrderTotalMc;
   const unreadNotificationCount = notifications.filter((notification) => !notification.is_read).length;
   const dashboardPath = profile?.role === "admin" ? "/admin" : "/";
+  const shellPageClass = pathname === "/profile"
+    ? "page-profile"
+    : pathname === "/settings"
+      ? "page-settings"
+      : "page-dashboard";
 
   return (
-    <main className={`app-shell role-${profile?.role ?? "guest"} ${pathname === "/profile" ? "page-profile" : "page-dashboard"}`}>
+    <main className={`app-shell role-${profile?.role ?? "guest"} ${shellPageClass}`}>
       <header className="app-header">
         <div className="brand-lockup">
           <div className="brand-mark">
@@ -1793,7 +1837,7 @@ export default function App() {
             <button
               type="button"
               className="secondary profile-trigger"
-              title="Profile"
+              title="Account"
               onClick={() => {
                 setProfileMenuOpen((current) => !current);
                 setNotificationsOpen(false);
@@ -1813,10 +1857,10 @@ export default function App() {
                   className="profile-menu-item"
                   onClick={() => {
                     setProfileMenuOpen(false);
-                    navigateTo("/profile");
+                    navigateTo("/settings");
                   }}
                 >
-                  Profile
+                  Settings
                 </button>
                 <button
                   type="button"
@@ -1864,20 +1908,38 @@ export default function App() {
 
       {loadingApp ? <p>Refreshing data...</p> : null}
 
+      {pathname === "/settings" ? (
+        <SettingsPage
+          profile={profile}
+          email={session?.user?.email ?? ""}
+          roleLabel={roleTitle(profile?.role)}
+          pending={profilePending}
+          onBack={() => navigateTo(dashboardPath)}
+          onOpenProfile={() => navigateTo("/profile")}
+          onOpenTerms={() => navigateTo("/terms")}
+          onSaveNotificationPreferences={handleSaveNotificationPreferences}
+          onChangePassword={handleChangePassword}
+          onSignOut={() => {
+            setProfileMenuOpen(false);
+            handleSignOut();
+          }}
+        />
+      ) : null}
+
       {pathname === "/profile" ? (
         <ProfilePage
           profile={profile}
           email={session?.user?.email ?? ""}
           roleLabel={roleTitle(profile?.role)}
           pending={profilePending}
-          onBack={() => navigateTo(dashboardPath)}
+          onBack={() => navigateTo("/settings")}
           onSaveUsername={handleSaveProfileUsername}
           onUploadAvatar={handleUploadProfileAvatar}
           onRemoveAvatar={handleRemoveProfileAvatar}
         />
       ) : null}
 
-      {pathname !== "/profile" && profile?.role === "student" ? (
+      {pathname !== "/profile" && pathname !== "/settings" && profile?.role === "student" ? (
         <StudentDashboard
           profileName={profile?.full_name ?? ""}
           wallet={wallet}
@@ -1974,7 +2036,7 @@ export default function App() {
           refreshPending={loadingApp || actionPending}
           profileUsername={profile?.username ?? ""}
           profileAvatarUrl={profile?.avatar_url ?? ""}
-          onOpenProfile={() => navigateTo("/profile")}
+          onOpenProfile={() => navigateTo("/settings")}
           onOpenTerms={() => navigateTo("/terms")}
           onSignOut={() => {
             setProfileMenuOpen(false);
@@ -1983,7 +2045,7 @@ export default function App() {
         />
       ) : null}
 
-      {pathname !== "/profile" && profile?.role === "vendor" ? (
+      {pathname !== "/profile" && pathname !== "/settings" && profile?.role === "vendor" ? (
         <VendorDashboard
           approvalStatus={profile.vendor_status}
           approvalNote={profile.vendor_review_note}
@@ -2006,7 +2068,7 @@ export default function App() {
         />
       ) : null}
 
-      {pathname !== "/profile" && profile?.role === "rider" ? (
+      {pathname !== "/profile" && pathname !== "/settings" && profile?.role === "rider" ? (
         <RiderDashboard
           verificationStatus={profile.rider_status}
           verificationNote={profile.rider_review_note}
@@ -2040,7 +2102,7 @@ export default function App() {
         />
       ) : null}
 
-      {pathname !== "/profile" && profile?.role === "admin" ? (
+      {pathname !== "/profile" && pathname !== "/settings" && profile?.role === "admin" ? (
         <AdminDashboard snapshot={adminOps ?? {
           latestOrders: [],
           operationalOrders: [],
