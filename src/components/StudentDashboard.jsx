@@ -241,7 +241,7 @@ function StudentOrderCard({
             Active order
           </h3>
         </div>
-        <p className="muted">Top up to place your first order.</p>
+        <p className="muted">Top up, pick something good, and we will guide it to your campus drop-off point.</p>
       </article>
     );
   }
@@ -278,7 +278,7 @@ function StudentOrderCard({
       ) : null}
 
       {!order.needs_admin_attention && order.status === "ready_for_pickup" ? (
-        <p className="muted">We're having trouble finding a rider.</p>
+        <p className="muted">Your meal is ready. We are finding a rider to bring it over.</p>
       ) : null}
 
       <div className="detail-list compact student-order-detail-list">
@@ -768,7 +768,7 @@ export default function StudentDashboard({
             {vendorPreview.length === 0 ? (
               <div className="empty-state compact">
                 <strong>No vendors yet</strong>
-                <p>Approved vendors will appear here as they become available.</p>
+                <p>Approved campus kitchens will appear here as they come online.</p>
               </div>
             ) : (
               <div className="vendor-preview-list">
@@ -871,7 +871,7 @@ export default function StudentDashboard({
             </div>
           </article>
 
-          <article className="mobile-card">
+          <article className="mobile-card student-menu-list-card">
             <div className="section-title-row">
               <h3 className="heading-with-icon">
                 <ShoppingBag size={16} strokeWidth={1.9} />
@@ -879,12 +879,16 @@ export default function StudentDashboard({
               </h3>
               <span className="muted">{selectedItemCount(cart)} items</span>
             </div>
+            <p className="muted student-menu-list-note">Choose what sounds good, then add it straight to your bag.</p>
             {!vendorProfileId ? (
-              <p className="muted">Pick a vendor</p>
+              <div className="empty-state compact student-food-empty">
+                <strong>Choose a kitchen to get started</strong>
+                <p>Select a vendor above to browse today&apos;s menu.</p>
+              </div>
             ) : filteredMenuItems.length === 0 ? (
-              <div className="empty-state compact">
-                <strong>No matching items</strong>
-                <p>Try another search, vendor, or category.</p>
+              <div className="empty-state compact student-food-empty">
+                <strong>Nothing matching that plate yet</strong>
+                <p>Try another search, category, or vendor to find something that fits.</p>
               </div>
             ) : (
               <div className="compact-list student-product-list">
@@ -1037,7 +1041,7 @@ export default function StudentDashboard({
 
             <div className="student-checkout-footer">
               <p className="muted student-checkout-note">
-                Place your order to reserve credits and send it straight to the vendor for action.
+                Place your order to send it straight to the vendor. We only reserve the credits needed for this meal while it is being prepared and delivered.
               </p>
               <button
                 type="button"
@@ -1086,7 +1090,7 @@ export default function StudentDashboard({
               activeOrders.length === 0 ? (
                 <div className="empty-state compact">
                   <strong>No active orders</strong>
-                  <p>Your live orders will stay here until they are completed or cancelled.</p>
+                  <p>Your next meal will show up here as soon as it is placed and accepted.</p>
                 </div>
               ) : (
                 <div className="compact-list">
@@ -1361,8 +1365,8 @@ export default function StudentDashboard({
             <h3>{orderConfirmation.scheduled ? "Scheduled order placed" : "Order placed"}</h3>
             <p className="muted">
               {orderConfirmation.scheduled
-                ? "The vendor can act on this order after the scheduled time. Your credits are reserved now until delivery or cancellation."
-                : "The vendor can now accept your order, and your credits are reserved until delivery or cancellation."}
+                ? "Your meal is now queued for the scheduled time. Your credits stay safely reserved until delivery or cancellation."
+                : "Your meal is now in the vendor's queue, and your credits stay safely reserved until delivery or cancellation."}
             </p>
             {confirmationOrder ? (
               <div className="surface-strip order-success-summary">
