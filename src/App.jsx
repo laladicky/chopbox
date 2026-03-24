@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, LogOut, RefreshCw, WalletMinimal, Store } from "lucide-react";
+import { Bell, ChevronDown, LifeBuoy, LogOut, ReceiptText, RefreshCw, Settings, WalletMinimal, Store } from "lucide-react";
 import AuthScreen from "./components/AuthScreen.jsx";
 import AuthCallback from "./components/AuthCallback.jsx";
 import OnboardingScreen from "./components/OnboardingScreen.jsx";
@@ -1894,6 +1894,7 @@ export default function App() {
                     navigateTo("/settings");
                   }}
                 >
+                  <Settings size={16} strokeWidth={1.9} />
                   Settings
                 </button>
                 <button
@@ -1904,6 +1905,7 @@ export default function App() {
                     navigateTo("/support");
                   }}
                 >
+                  <LifeBuoy size={16} strokeWidth={1.9} />
                   Help
                 </button>
                 <button
@@ -1914,6 +1916,7 @@ export default function App() {
                     navigateTo("/terms");
                   }}
                 >
+                  <ReceiptText size={16} strokeWidth={1.9} />
                   Terms & Conditions
                 </button>
                 <button

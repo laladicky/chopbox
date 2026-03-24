@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Bike, CheckCircle2, Clock3, HandCoins, Truck, WalletMinimal } from "lucide-react";
+import { ArrowLeft, Bike, CheckCircle2, Clock3, HandCoins, ShieldQuestion, Truck, WalletMinimal } from "lucide-react";
 import {
   formatDropoffMeta,
   formatDropoffTitle,
@@ -299,6 +299,7 @@ function DeliveryCard({
             onClick={() => onConfirmPickup(order.id, pickupCode)}
             disabled={actionPending || !pickupCode.trim()}
           >
+            <CheckCircle2 size={15} strokeWidth={1.9} />
             {actionPending ? "Confirming..." : "Confirm pickup"}
           </button>
         </div>
@@ -310,6 +311,7 @@ function DeliveryCard({
           onClick={() => onTransition(order.id, "in_transit")}
           disabled={actionPending}
         >
+          <Truck size={15} strokeWidth={1.9} />
           {actionPending ? "Starting..." : "Start delivery"}
         </button>
       ) : null}
@@ -335,6 +337,7 @@ function DeliveryCard({
             onClick={() => onConfirmDelivery(order.id)}
             disabled={actionPending || !pinValue.trim()}
           >
+            <CheckCircle2 size={15} strokeWidth={1.9} />
             {actionPending ? "Confirming..." : "Confirm delivery"}
           </button>
         </div>
@@ -499,7 +502,10 @@ export default function RiderDashboard({
         <div className="section-title-row">
           <div>
             <p className="eyebrow-label">Issues</p>
-            <h2>Orders under review</h2>
+            <h2 className="heading-with-icon">
+              <ShieldQuestion size={17} strokeWidth={1.9} />
+              Orders under review
+            </h2>
           </div>
           <span className="status-pill neutral">{visibleIssues.length}</span>
         </div>
@@ -527,7 +533,10 @@ export default function RiderDashboard({
         <div className="section-title-row">
           <div>
             <p className="eyebrow-label">Deliveries</p>
-            <h2>{activeTabTitle}</h2>
+            <h2 className="heading-with-icon">
+              <Truck size={17} strokeWidth={1.9} />
+              {activeTabTitle}
+            </h2>
           </div>
           {activeTab !== "incoming" ? (
             <button type="button" className="secondary compact-button back-button" onClick={() => setActiveTab("incoming")}>
@@ -543,6 +552,7 @@ export default function RiderDashboard({
             className={`tab-chip ${activeTab === "incoming" ? "active" : ""}`}
             onClick={() => setActiveTab("incoming")}
           >
+            <Bike size={14} strokeWidth={1.9} />
             Incoming
           </button>
           <button
@@ -550,6 +560,7 @@ export default function RiderDashboard({
             className={`tab-chip ${activeTab === "active" ? "active" : ""}`}
             onClick={() => setActiveTab("active")}
           >
+            <Truck size={14} strokeWidth={1.9} />
             Active
           </button>
           <button
@@ -557,6 +568,7 @@ export default function RiderDashboard({
             className={`tab-chip ${activeTab === "completed" ? "active" : ""}`}
             onClick={() => setActiveTab("completed")}
           >
+            <CheckCircle2 size={14} strokeWidth={1.9} />
             Completed
           </button>
         </div>
@@ -637,6 +649,7 @@ export default function RiderDashboard({
                         onClick={() => onClaimJob(order.id)}
                         disabled={actionPending || activeDeliveries.length >= riderCapacityLimit}
                       >
+                        <Bike size={15} strokeWidth={1.9} />
                         {actionPending ? "Processing..." : order.batch_mode === "add_to_run" ? "Add to current run" : "Claim order"}
                       </button>
                       {order.batch_mode === "add_to_run" ? (
@@ -756,13 +769,17 @@ export default function RiderDashboard({
         <div className="section-title-row">
           <div>
             <p className="eyebrow-label">Payouts</p>
-            <h2>Earnings</h2>
+            <h2 className="heading-with-icon">
+              <HandCoins size={17} strokeWidth={1.9} />
+              Earnings
+            </h2>
           </div>
           <button
             type="button"
             onClick={() => onRequestPayout(earningsSummary.available)}
             disabled={actionPending || !isPayoutEligible}
           >
+            <HandCoins size={15} strokeWidth={1.9} />
             {actionPending ? "Submitting..." : "Request payout"}
           </button>
         </div>

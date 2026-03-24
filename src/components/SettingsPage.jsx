@@ -250,6 +250,7 @@ export default function SettingsPage({
               onClick={() => onSaveNotificationPreferences(preferences)}
               disabled={pending || !preferencesChanged}
             >
+              <BellRing size={16} strokeWidth={1.9} />
               {pending ? "Saving..." : "Save notification preferences"}
             </button>
           </div>
@@ -270,6 +271,7 @@ export default function SettingsPage({
               <p className="muted">Review the current ChopBox terms and legal usage rules.</p>
             </div>
             <button type="button" className="ghost" onClick={onOpenTerms}>
+              <ReceiptText size={16} strokeWidth={1.9} />
               View terms
             </button>
           </div>
@@ -280,6 +282,7 @@ export default function SettingsPage({
               <p className="muted">Open quick answers about orders, wallet reservations, disputes, and account help.</p>
             </div>
             <button type="button" className="ghost" onClick={onOpenSupport}>
+              <ShieldQuestion size={16} strokeWidth={1.9} />
               Open help
             </button>
           </div>
@@ -317,6 +320,7 @@ export default function SettingsPage({
               <p className="muted">End your current ChopBox session on this device.</p>
             </div>
             <button type="button" className="danger" onClick={onSignOut}>
+              <LogOut size={16} strokeWidth={1.9} />
               Sign out
             </button>
           </div>

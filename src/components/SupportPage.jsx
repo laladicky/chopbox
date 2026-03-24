@@ -194,6 +194,7 @@ export default function SupportPage({ onBack, onOpenTerms }) {
             </div>
 
             <button type="button" className="secondary" onClick={onOpenTerms}>
+              <ReceiptText size={16} strokeWidth={1.9} />
               Open Terms & Conditions
             </button>
           </div>

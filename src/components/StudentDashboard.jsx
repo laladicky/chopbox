@@ -2,12 +2,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bell,
   ChevronDown,
+  Clock3,
   CreditCard,
+  LifeBuoy,
+  LogOut,
+  MapPin,
   ReceiptText,
   RefreshCw,
   Search,
+  Settings,
+  ShieldQuestion,
   ShoppingBag,
   Store,
+  Truck,
   WalletMinimal,
 } from "lucide-react";
 import DropoffLocationPicker from "./DropoffLocationPicker.jsx";
@@ -228,7 +235,10 @@ function StudentOrderCard({
     return (
       <article className="mobile-card">
         <div className="section-title-row">
-          <h3>Active order</h3>
+          <h3 className="heading-with-icon">
+            <ReceiptText size={16} strokeWidth={1.9} />
+            Active order
+          </h3>
         </div>
         <p className="muted">Top up to place your first order.</p>
       </article>
@@ -322,6 +332,7 @@ function StudentOrderCard({
               onClick={() => onReportIssue(order)}
               disabled={actionPending || Boolean(issue && isActiveOrderIssue(issue))}
             >
+              <ShieldQuestion size={14} strokeWidth={1.9} />
               {issue && isActiveOrderIssue(issue) ? "Issue reported" : "Report issue"}
             </button>
           ) : null}
@@ -550,6 +561,7 @@ export default function StudentDashboard({
                       onOpenProfile();
                     }}
                   >
+                    <Settings size={16} strokeWidth={1.9} />
                     Settings
                   </button>
                   <button
@@ -560,6 +572,7 @@ export default function StudentDashboard({
                       onOpenSupport();
                     }}
                   >
+                    <LifeBuoy size={16} strokeWidth={1.9} />
                     Help
                   </button>
                   <button
@@ -570,6 +583,7 @@ export default function StudentDashboard({
                       onOpenTerms();
                     }}
                   >
+                    <ReceiptText size={16} strokeWidth={1.9} />
                     Terms & Conditions
                   </button>
                   <button
@@ -580,6 +594,7 @@ export default function StudentDashboard({
                       onSignOut();
                     }}
                   >
+                    <LogOut size={16} strokeWidth={1.9} />
                     Sign out
                   </button>
                 </div>
@@ -593,22 +608,27 @@ export default function StudentDashboard({
           aria-label="Student navigation"
         >
           {[
-            { id: "home", label: "Home" },
-            { id: "menu", label: "Menu" },
-            { id: "orders", label: "Orders" },
-          ].map((view) => (
-            <button
-              key={view.id}
-              type="button"
-              className={activeView === view.id ? "tab-chip active" : "tab-chip"}
-              onClick={() => {
-                setMobileProfileMenuOpen(false);
-                setActiveView(view.id);
-              }}
-            >
-              {view.label}
-            </button>
-          ))}
+            { id: "home", label: "Home", icon: WalletMinimal },
+            { id: "menu", label: "Menu", icon: ShoppingBag },
+            { id: "orders", label: "Orders", icon: ReceiptText },
+          ].map((view) => {
+            const Icon = view.icon;
+
+            return (
+              <button
+                key={view.id}
+                type="button"
+                className={activeView === view.id ? "tab-chip active" : "tab-chip"}
+                onClick={() => {
+                  setMobileProfileMenuOpen(false);
+                  setActiveView(view.id);
+                }}
+              >
+                <Icon size={15} strokeWidth={1.9} />
+                {view.label}
+              </button>
+            );
+          })}
         </nav>
       </div>
 
@@ -639,16 +659,24 @@ export default function StudentDashboard({
 
           <article className="mobile-card">
             <div className="section-title-row">
-              <h3>Wallet</h3>
-              <WalletMinimal size={18} strokeWidth={1.9} className="section-icon" />
+              <h3 className="heading-with-icon">
+                <WalletMinimal size={16} strokeWidth={1.9} />
+                Wallet
+              </h3>
             </div>
             <div className="wallet-grid">
               <div className="detail-row">
-                <span>Available</span>
+                <span className="icon-label">
+                  <WalletMinimal size={14} strokeWidth={1.9} />
+                  Available
+                </span>
                 <strong>GHS {formatAmount(wallet?.available_balance_mc)}</strong>
               </div>
               <div className="detail-row">
-                <span>Reserved</span>
+                <span className="icon-label">
+                  <ReceiptText size={14} strokeWidth={1.9} />
+                  Reserved
+                </span>
                 <strong>GHS {formatAmount(wallet?.reserved_balance_mc)}</strong>
               </div>
             </div>
@@ -674,7 +702,10 @@ export default function StudentDashboard({
 
           <article className="mobile-card">
             <div className="section-title-row">
-              <h3>Top up</h3>
+              <h3 className="heading-with-icon">
+                <CreditCard size={16} strokeWidth={1.9} />
+                Top up
+              </h3>
               <span className="muted">Paystack</span>
             </div>
             <div className="topup-inline">
@@ -694,6 +725,7 @@ export default function StudentDashboard({
                 onClick={onRequestTopup}
                 disabled={actionPending || !Number.isInteger(Number(topupAmountGhs)) || Number(topupAmountGhs) <= 0}
               >
+                <CreditCard size={15} strokeWidth={1.9} />
                 {actionPending ? "Opening..." : "Top Up"}
               </button>
             </div>
@@ -702,8 +734,12 @@ export default function StudentDashboard({
 
           <article className="mobile-card">
             <div className="section-title-row">
-              <h3>Vendors</h3>
+              <h3 className="heading-with-icon">
+                <Store size={16} strokeWidth={1.9} />
+                Vendors
+              </h3>
               <button type="button" className="secondary compact-button" onClick={() => setActiveView("menu")}>
+                <ShoppingBag size={15} strokeWidth={1.9} />
                 See all
               </button>
             </div>
@@ -815,7 +851,10 @@ export default function StudentDashboard({
 
           <article className="mobile-card">
             <div className="section-title-row">
-              <h3>Menu</h3>
+              <h3 className="heading-with-icon">
+                <ShoppingBag size={16} strokeWidth={1.9} />
+                Menu
+              </h3>
               <span className="muted">{selectedItemCount(cart)} items</span>
             </div>
             {!vendorProfileId ? (
@@ -873,14 +912,19 @@ export default function StudentDashboard({
 
           <article className="mobile-card checkout-card student-checkout-card">
             <div className="student-checkout-summary">
-              <div>
-                <span className="eyebrow-label">Ready to place</span>
-                <h3>Checkout</h3>
-                <p className="muted">
-                  {selectedVendor
-                    ? `Ordering from ${selectedVendor.business_name || selectedVendor.full_name || "your vendor"}`
-                    : "Choose a vendor and drop-off point to continue."}
-                </p>
+              <div className="student-checkout-heading">
+                <span className="section-icon-badge">
+                  <ReceiptText size={16} strokeWidth={1.9} />
+                </span>
+                <div>
+                  <span className="eyebrow-label">Ready to place</span>
+                  <h3>Checkout</h3>
+                  <p className="muted">
+                    {selectedVendor
+                      ? `Ordering from ${selectedVendor.business_name || selectedVendor.full_name || "your vendor"}`
+                      : "Choose a vendor and drop-off point to continue."}
+                  </p>
+                </div>
               </div>
               <div className="student-checkout-total">
                 <span>Total</span>
@@ -904,7 +948,10 @@ export default function StudentDashboard({
 
             <div className="student-checkout-section">
               <div className="student-checkout-section-header">
-                <span className="eyebrow-label">Drop-off</span>
+                <span className="icon-label eyebrow-icon-label">
+                  <MapPin size={14} strokeWidth={1.9} />
+                  <span className="eyebrow-label">Drop-off</span>
+                </span>
                 <span className="muted">
                   {selectedDropoffLocationId ? "Saved for this order" : "Required before placing"}
                 </span>
@@ -921,7 +968,10 @@ export default function StudentDashboard({
 
             <div className="student-checkout-section">
               <div className="student-checkout-section-header">
-                <span className="eyebrow-label">Timing</span>
+                <span className="icon-label eyebrow-icon-label">
+                  <Clock3 size={14} strokeWidth={1.9} />
+                  <span className="eyebrow-label">Timing</span>
+                </span>
                 <span className="muted">{scheduleMode === "later" ? "Schedule for later" : "As soon as possible"}</span>
               </div>
               <div className="filter-row timing-row student-timing-row">
@@ -973,6 +1023,7 @@ export default function StudentDashboard({
                 onClick={onPlaceOrder}
                 disabled={actionPending || !vendorProfileId || subtotalMc <= 0 || insufficientBalance || !selectedDropoffLocationId}
               >
+                <ShoppingBag size={16} strokeWidth={1.9} />
                 {actionPending ? "Placing..." : insufficientBalance ? "Top Up to Order" : "Place Order"}
               </button>
             </div>
@@ -984,13 +1035,17 @@ export default function StudentDashboard({
         <div className="mobile-stack">
           <article className="mobile-card">
             <div className="section-title-row">
-              <h3>Orders</h3>
+              <h3 className="heading-with-icon">
+                <ReceiptText size={16} strokeWidth={1.9} />
+                Orders
+              </h3>
               <div className="sub-tabs">
                 <button
                   type="button"
                   className={ordersView === "active" ? "filter-chip active" : "filter-chip"}
                   onClick={() => setOrdersView("active")}
                 >
+                  <Truck size={14} strokeWidth={1.9} />
                   Active
                 </button>
                 <button
@@ -998,6 +1053,7 @@ export default function StudentDashboard({
                   className={ordersView === "history" ? "filter-chip active" : "filter-chip"}
                   onClick={() => setOrdersView("history")}
                 >
+                  <ReceiptText size={14} strokeWidth={1.9} />
                   History
                 </button>
               </div>
@@ -1041,6 +1097,7 @@ export default function StudentDashboard({
                             className="compact-button"
                             onClick={() => setTrackedOrderId(order.id)}
                           >
+                            <Truck size={14} strokeWidth={1.9} />
                             Track
                           </button>
                           {canReportIssue(order) ? (
@@ -1050,6 +1107,7 @@ export default function StudentDashboard({
                               onClick={() => openIssueModal(order)}
                               disabled={actionPending || Boolean(issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)))}
                             >
+                              <ShieldQuestion size={14} strokeWidth={1.9} />
                               {issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)) ? "Issue open" : "Report issue"}
                             </button>
                           ) : null}
@@ -1121,6 +1179,7 @@ export default function StudentDashboard({
                                     onClick={() => openIssueModal(order)}
                                     disabled={actionPending || Boolean(issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)))}
                                   >
+                                    <ShieldQuestion size={14} strokeWidth={1.9} />
                                     {issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)) ? "Issue open" : "Report issue"}
                                   </button>
                                 ) : null}
@@ -1150,7 +1209,10 @@ export default function StudentDashboard({
 
           <article className="mobile-card">
             <div className="section-title-row">
-              <h3>Top-up history</h3>
+              <h3 className="heading-with-icon">
+                <CreditCard size={16} strokeWidth={1.9} />
+                Top-up history
+              </h3>
               <span className="muted">{topupRequests.length}</span>
             </div>
             {topupRequests.length === 0 ? (
@@ -1297,6 +1359,7 @@ export default function StudentDashboard({
                   onDismissOrderConfirmation();
                 }}
               >
+                <Truck size={15} strokeWidth={1.9} />
                 Track order
               </button>
               <button
@@ -1307,6 +1370,7 @@ export default function StudentDashboard({
                   onDismissOrderConfirmation();
                 }}
               >
+                <ShoppingBag size={15} strokeWidth={1.9} />
                 Back to menu
               </button>
             </div>

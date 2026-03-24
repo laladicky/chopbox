@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ReceiptText, Store, UtensilsCrossed, WalletMinimal } from "lucide-react";
+import { ArrowLeft, Bike, Clock3, ReceiptText, ShieldQuestion, Store, Truck, UtensilsCrossed, WalletMinimal } from "lucide-react";
 import {
   formatDropoffDisplayAddress,
   formatDropoffMeta,
@@ -284,18 +284,21 @@ function OrderCard({ order, issue, actionPending, onTransition }) {
       <div className="actions">
         {order.status === "placed" ? (
           <button type="button" onClick={() => onTransition(order.id, "accepted")} disabled={actionPending}>
+            <ReceiptText size={15} strokeWidth={1.9} />
             {actionPending ? "Updating..." : "Accept order"}
           </button>
         ) : null}
 
         {order.status === "accepted" ? (
           <button type="button" onClick={() => onTransition(order.id, "preparing")} disabled={actionPending}>
+            <UtensilsCrossed size={15} strokeWidth={1.9} />
             {actionPending ? "Updating..." : "Mark preparing"}
           </button>
         ) : null}
 
         {order.status === "preparing" ? (
           <button type="button" onClick={() => onTransition(order.id, "ready_for_pickup")} disabled={actionPending}>
+            <Store size={15} strokeWidth={1.9} />
             {actionPending ? "Updating..." : "Mark ready"}
           </button>
         ) : null}
@@ -390,22 +393,34 @@ export default function VendorDashboard({
           <span className="muted">All recorded vendor earnings</span>
         </div>
         <div className="nested summary-tile">
-          <span className="eyebrow-label">Available</span>
+          <div className="row-inline">
+            <span className="eyebrow-label">Available</span>
+            <WalletMinimal size={16} strokeWidth={1.9} className="section-icon" />
+          </div>
           <strong>GHS {formatAmount(earningsSummary.available)}</strong>
           <span className="muted">Ready for payout</span>
         </div>
         <div className="nested summary-tile">
-          <span className="eyebrow-label">On hold</span>
+          <div className="row-inline">
+            <span className="eyebrow-label">On hold</span>
+            <Clock3 size={16} strokeWidth={1.9} className="section-icon" />
+          </div>
           <strong>GHS {formatAmount(earningsSummary.onHold)}</strong>
           <span className="muted">Pending release window</span>
         </div>
         <div className="nested summary-tile">
-          <span className="eyebrow-label">Queue load</span>
+          <div className="row-inline">
+            <span className="eyebrow-label">Queue load</span>
+            <ReceiptText size={16} strokeWidth={1.9} className="section-icon" />
+          </div>
           <strong>{currentQueueLoad} / {vendorCapacityLimit}</strong>
           <span className="muted">{vendorCapacityLabel(currentQueueLoad, vendorCapacityLimit)}</span>
         </div>
         <div className="nested summary-tile">
-          <span className="eyebrow-label">Settled</span>
+          <div className="row-inline">
+            <span className="eyebrow-label">Settled</span>
+            <ReceiptText size={16} strokeWidth={1.9} className="section-icon" />
+          </div>
           <strong>GHS {formatAmount(earningsSummary.settled)}</strong>
           <span className="muted">Already paid out</span>
         </div>
@@ -439,7 +454,10 @@ export default function VendorDashboard({
           <div className="section-heading">
             <div>
               <p className="eyebrow-label">Orders</p>
-              <h2>Vendor orders</h2>
+              <h2 className="heading-with-icon">
+                <ReceiptText size={17} strokeWidth={1.9} />
+                Vendor orders
+              </h2>
             </div>
             <div className="section-heading-actions">
               {orderView !== "all" ? (
@@ -448,7 +466,6 @@ export default function VendorDashboard({
                   Back to all queues
                 </button>
               ) : null}
-              <ReceiptText size={18} strokeWidth={1.9} className="section-icon" />
             </div>
           </div>
           {visibleOrders.length === 0 ? (
@@ -462,7 +479,10 @@ export default function VendorDashboard({
                 <div className="section-title-row">
                   <div>
                     <p className="eyebrow-label">Issues</p>
-                    <h3>Recent reported issues</h3>
+                    <h3 className="heading-with-icon">
+                      <ShieldQuestion size={16} strokeWidth={1.9} />
+                      Recent reported issues
+                    </h3>
                   </div>
                   <span className="status-pill neutral">{(issues ?? []).length}</span>
                 </div>
@@ -497,18 +517,23 @@ export default function VendorDashboard({
               ) : null}
               <div className="sub-tabs">
                 <button type="button" className={`tab-chip ${orderView === "all" ? "active" : ""}`} onClick={() => setOrderView("all")}>
+                  <ReceiptText size={14} strokeWidth={1.9} />
                   All queues
                 </button>
                 <button type="button" className={`tab-chip ${orderView === "kitchen" ? "active" : ""}`} onClick={() => setOrderView("kitchen")}>
+                  <UtensilsCrossed size={14} strokeWidth={1.9} />
                   Kitchen
                 </button>
                 <button type="button" className={`tab-chip ${orderView === "pickup" ? "active" : ""}`} onClick={() => setOrderView("pickup")}>
+                  <Bike size={14} strokeWidth={1.9} />
                   Pickup
                 </button>
                 <button type="button" className={`tab-chip ${orderView === "delivery" ? "active" : ""}`} onClick={() => setOrderView("delivery")}>
+                  <Truck size={14} strokeWidth={1.9} />
                   Delivery
                 </button>
                 <button type="button" className={`tab-chip ${orderView === "scheduled" ? "active" : ""}`} onClick={() => setOrderView("scheduled")}>
+                  <Clock3 size={14} strokeWidth={1.9} />
                   Scheduled
                 </button>
               </div>
