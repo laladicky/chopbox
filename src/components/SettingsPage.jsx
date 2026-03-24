@@ -38,6 +38,7 @@ export default function SettingsPage({
   pending,
   onBack,
   onOpenProfile,
+  onOpenSupport,
   onOpenTerms,
   onSaveNotificationPreferences,
   onChangePassword,
@@ -273,11 +274,20 @@ export default function SettingsPage({
             </button>
           </div>
 
+          <div className="settings-row">
+            <div className="settings-row-copy">
+              <strong>Support & Help</strong>
+              <p className="muted">Open quick answers about orders, wallet reservations, disputes, and account help.</p>
+            </div>
+            <button type="button" className="ghost" onClick={onOpenSupport}>
+              Open help
+            </button>
+          </div>
+
           <div className="settings-help-note">
             <strong>Need help?</strong>
             <p className="muted">
-              Use the issue-report flow inside your orders for delivery, item, payout, or fulfillment problems.
-              ChopBox admin reviews active reports there.
+              Use the help page for general guidance, and use the issue-report flow inside orders when a specific live order needs review.
             </p>
           </div>
 
@@ -287,7 +297,7 @@ export default function SettingsPage({
               Wallet policy
             </span>
             <p className="muted">
-              Meal credits are reserved when you place an order and released only if the order is cancelled or reversed.
+              ChopBox wallet balances are meal-use credits inside the platform. Reservation and refund details are explained more fully in Support & Help.
             </p>
           </div>
         </article>

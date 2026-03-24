@@ -383,6 +383,7 @@ export default function StudentDashboard({
   profileUsername,
   profileAvatarUrl,
   onOpenProfile,
+  onOpenSupport,
   onOpenTerms,
   onSignOut,
 }) {
@@ -550,6 +551,16 @@ export default function StudentDashboard({
                     }}
                   >
                     Settings
+                  </button>
+                  <button
+                    type="button"
+                    className="student-mobile-profile-item"
+                    onClick={() => {
+                      setMobileProfileMenuOpen(false);
+                      onOpenSupport();
+                    }}
+                  >
+                    Help
                   </button>
                   <button
                     type="button"

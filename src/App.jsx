@@ -10,6 +10,7 @@ import NotificationsPanel from "./components/NotificationsPanel.jsx";
 import ProfileAvatar from "./components/ProfileAvatar.jsx";
 import ProfilePage from "./components/ProfilePage.jsx";
 import SettingsPage from "./components/SettingsPage.jsx";
+import SupportPage from "./components/SupportPage.jsx";
 import StudentDashboard from "./components/StudentDashboard.jsx";
 import VendorDashboard from "./components/VendorDashboard.jsx";
 import RiderDashboard from "./components/RiderDashboard.jsx";
@@ -871,7 +872,7 @@ export default function App() {
   }, [session, profile?.id, profile?.role]);
 
   useEffect(() => {
-    if (profile?.role === "admin" && pathname !== "/admin" && pathname !== "/terms" && pathname !== "/profile" && pathname !== "/settings") {
+    if (profile?.role === "admin" && pathname !== "/admin" && pathname !== "/terms" && pathname !== "/profile" && pathname !== "/settings" && pathname !== "/support") {
       navigateTo("/admin");
     }
   }, [profile?.role, pathname]);
@@ -1780,6 +1781,8 @@ export default function App() {
     ? "page-profile"
     : pathname === "/settings"
       ? "page-settings"
+      : pathname === "/support"
+        ? "page-support"
       : "page-dashboard";
 
   return (
@@ -1867,6 +1870,16 @@ export default function App() {
                   className="profile-menu-item"
                   onClick={() => {
                     setProfileMenuOpen(false);
+                    navigateTo("/support");
+                  }}
+                >
+                  Help
+                </button>
+                <button
+                  type="button"
+                  className="profile-menu-item"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
                     navigateTo("/terms");
                   }}
                 >
@@ -1916,6 +1929,7 @@ export default function App() {
           pending={profilePending}
           onBack={() => navigateTo(dashboardPath)}
           onOpenProfile={() => navigateTo("/profile")}
+          onOpenSupport={() => navigateTo("/support")}
           onOpenTerms={() => navigateTo("/terms")}
           onSaveNotificationPreferences={handleSaveNotificationPreferences}
           onChangePassword={handleChangePassword}
@@ -1923,6 +1937,13 @@ export default function App() {
             setProfileMenuOpen(false);
             handleSignOut();
           }}
+        />
+      ) : null}
+
+      {pathname === "/support" ? (
+        <SupportPage
+          onBack={() => navigateTo("/settings")}
+          onOpenTerms={() => navigateTo("/terms")}
         />
       ) : null}
 
@@ -1939,7 +1960,7 @@ export default function App() {
         />
       ) : null}
 
-      {pathname !== "/profile" && pathname !== "/settings" && profile?.role === "student" ? (
+      {pathname !== "/profile" && pathname !== "/settings" && pathname !== "/support" && profile?.role === "student" ? (
         <StudentDashboard
           profileName={profile?.full_name ?? ""}
           wallet={wallet}
@@ -2037,6 +2058,7 @@ export default function App() {
           profileUsername={profile?.username ?? ""}
           profileAvatarUrl={profile?.avatar_url ?? ""}
           onOpenProfile={() => navigateTo("/settings")}
+          onOpenSupport={() => navigateTo("/support")}
           onOpenTerms={() => navigateTo("/terms")}
           onSignOut={() => {
             setProfileMenuOpen(false);
@@ -2045,7 +2067,7 @@ export default function App() {
         />
       ) : null}
 
-      {pathname !== "/profile" && pathname !== "/settings" && profile?.role === "vendor" ? (
+      {pathname !== "/profile" && pathname !== "/settings" && pathname !== "/support" && profile?.role === "vendor" ? (
         <VendorDashboard
           approvalStatus={profile.vendor_status}
           approvalNote={profile.vendor_review_note}
@@ -2068,7 +2090,7 @@ export default function App() {
         />
       ) : null}
 
-      {pathname !== "/profile" && pathname !== "/settings" && profile?.role === "rider" ? (
+      {pathname !== "/profile" && pathname !== "/settings" && pathname !== "/support" && profile?.role === "rider" ? (
         <RiderDashboard
           verificationStatus={profile.rider_status}
           verificationNote={profile.rider_review_note}
@@ -2102,7 +2124,7 @@ export default function App() {
         />
       ) : null}
 
-      {pathname !== "/profile" && pathname !== "/settings" && profile?.role === "admin" ? (
+      {pathname !== "/profile" && pathname !== "/settings" && pathname !== "/support" && profile?.role === "admin" ? (
         <AdminDashboard snapshot={adminOps ?? {
           latestOrders: [],
           operationalOrders: [],
