@@ -33,6 +33,7 @@ import {
 import ProfileAvatar from "./ProfileAvatar.jsx";
 
 const MENU_FILTERS = ["all", "meals", "rice", "drinks", "snacks"];
+const TOP_UP_SUGGESTIONS = ["20", "50", "100"];
 const HISTORY_STORAGE_KEY = "chopbox-cleared-history";
 const DELIVERY_CELEBRATION_STORAGE_KEY = "chopbox-seen-delivery-celebrations.v1";
 
@@ -1086,6 +1087,19 @@ export default function StudentDashboard({
                 <CreditCard size={15} strokeWidth={1.9} />
                 {actionPending ? "Opening..." : "Top Up"}
               </button>
+            </div>
+            <div className="topup-quick-amounts">
+              {TOP_UP_SUGGESTIONS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={topupAmountGhs === value ? "filter-chip active compact-button" : "filter-chip compact-button"}
+                  onClick={() => onTopupAmountChange(value)}
+                  disabled={actionPending}
+                >
+                  GHS {value}
+                </button>
+              ))}
             </div>
             <p className="muted">Add funds when you need more meal credits. Balance updates after verification.</p>
           </article>

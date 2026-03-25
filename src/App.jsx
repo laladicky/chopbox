@@ -3183,6 +3183,7 @@ export default function App() {
             operationalOrders: [],
             orderEvents: [],
             walletLedger: [],
+            walletAccounts: [],
             manualTopupRequests: [],
             vendorEarnings: [],
             riderEarnings: [],
@@ -3212,6 +3213,23 @@ export default function App() {
               performance: {
                 avg_order_to_pickup_minutes: null,
                 avg_pickup_to_delivery_minutes: null,
+              },
+              finance: {
+                total_platform_fees_today: 0,
+                average_order_value_today: 0,
+                orders_per_user_today: 0,
+                rider_cost_today: 0,
+                cost_per_delivery_today: 0,
+                net_margin_today: 0,
+                net_margin_per_order_today: 0,
+              },
+              wallet: {
+                total_available_balance: 0,
+                total_reserved_balance: 0,
+                total_wallet_balance: 0,
+                inflow_7d: 0,
+                outflow_7d: 0,
+                trend_7d: [],
               },
             },
             operationalSettings: {

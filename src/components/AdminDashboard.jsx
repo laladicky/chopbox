@@ -44,6 +44,10 @@ function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
 }
 
+function formatRatio(value) {
+  return Number(value ?? 0).toFixed(1);
+}
+
 function formatWhen(value) {
   if (!value) return "n/a";
   return new Date(value).toLocaleString();
@@ -385,6 +389,23 @@ export default function AdminDashboard({
       avg_order_to_pickup_minutes: null,
       avg_pickup_to_delivery_minutes: null,
     },
+    finance: {
+      total_platform_fees_today: 0,
+      average_order_value_today: 0,
+      orders_per_user_today: 0,
+      rider_cost_today: 0,
+      cost_per_delivery_today: 0,
+      net_margin_today: 0,
+      net_margin_per_order_today: 0,
+    },
+    wallet: {
+      total_available_balance: 0,
+      total_reserved_balance: 0,
+      total_wallet_balance: 0,
+      inflow_7d: 0,
+      outflow_7d: 0,
+      trend_7d: [],
+    },
   };
   const todayMetrics = metrics.topStrip ?? {
     orders_today: 0,
@@ -397,6 +418,23 @@ export default function AdminDashboard({
     active_riders: 0,
     riders_at_capacity: 0,
     vendors_at_capacity: 0,
+  };
+  const financeMetrics = metrics.finance ?? {
+    total_platform_fees_today: 0,
+    average_order_value_today: 0,
+    orders_per_user_today: 0,
+    rider_cost_today: 0,
+    cost_per_delivery_today: 0,
+    net_margin_today: 0,
+    net_margin_per_order_today: 0,
+  };
+  const walletMetrics = metrics.wallet ?? {
+    total_available_balance: 0,
+    total_reserved_balance: 0,
+    total_wallet_balance: 0,
+    inflow_7d: 0,
+    outflow_7d: 0,
+    trend_7d: [],
   };
 
   const vendorMap = useMemo(() => new Map((snapshot.vendorApprovals ?? []).map((row) => [row.id, row])), [snapshot.vendorApprovals]);
@@ -492,16 +530,6 @@ export default function AdminDashboard({
   const riderAvailable = (snapshot.riderEarnings ?? [])
     .filter((row) => row.settlement_status === "available")
     .reduce((sum, row) => sum + Number(row.net_amount_mc ?? 0), 0);
-  const todayRevenue = (snapshot.latestOrders ?? []).reduce((sum, order) => {
-    if (!order.delivered_at) return sum;
-    const delivered = new Date(order.delivered_at);
-    const now = new Date();
-    const isToday = delivered.getFullYear() === now.getFullYear()
-      && delivered.getMonth() === now.getMonth()
-      && delivered.getDate() === now.getDate();
-    return isToday ? sum + Number(order.platform_fee_amount ?? 0) : sum;
-  }, 0);
-
   const filteredOrders = [...(snapshot.latestOrders ?? [])]
     .filter((order) => {
       const matchesStatus = orderStatusFilter === "all" || order.status === orderStatusFilter;
@@ -667,6 +695,9 @@ export default function AdminDashboard({
           <SummaryCard label="Active orders" value={String(todayMetrics.active_orders)} hint="Open operational flow" />
           <SummaryCard label="Completed today" value={String(todayMetrics.completed_today)} hint="Delivered today" />
           <SummaryCard label="Transaction value" value={`GHS ${formatAmount(todayMetrics.transaction_value_today)}`} hint="Today's placed orders" />
+          <SummaryCard label="Platform fees" value={`GHS ${formatAmount(financeMetrics.total_platform_fees_today)}`} hint="Retained today" />
+          <SummaryCard label="Avg order value" value={`GHS ${formatAmount(financeMetrics.average_order_value_today)}`} hint="Today's average" />
+          <SummaryCard label="Orders per user" value={formatRatio(financeMetrics.orders_per_user_today)} hint="Today" />
           <SummaryCard label="Ready for pickup" value={String(todayMetrics.ready_for_pickup)} hint="Pickup queue" />
           <SummaryCard label="Delayed orders" value={String(todayMetrics.delayed_orders)} hint="Past threshold" />
           <SummaryCard label="Flagged orders" value={String(todayMetrics.flagged_orders)} hint="Issue-linked orders" />
@@ -819,6 +850,47 @@ export default function AdminDashboard({
               />
             </div>
             <p className="muted">Approximate averages from recent delivered orders.</p>
+          </div>
+          <div className="card">
+            <div className="section-title-row">
+              <div>
+                <p className="eyebrow-label">Unit economics</p>
+                <h2>Monetization snapshot</h2>
+              </div>
+            </div>
+            <div className="compact-list">
+              <MetricListRow label="Platform fees today" value={`GHS ${formatAmount(financeMetrics.total_platform_fees_today)}`} tone="neutral" />
+              <MetricListRow label="Rider cost today" value={`GHS ${formatAmount(financeMetrics.rider_cost_today)}`} tone="neutral" />
+              <MetricListRow label="Cost per delivery" value={`GHS ${formatAmount(financeMetrics.cost_per_delivery_today)}`} tone="neutral" />
+              <MetricListRow label="Net margin today" value={`GHS ${formatAmount(financeMetrics.net_margin_today)}`} tone={financeMetrics.net_margin_today >= 0 ? "success" : "accent"} />
+              <MetricListRow label="Net margin / order" value={`GHS ${formatAmount(financeMetrics.net_margin_per_order_today)}`} tone={financeMetrics.net_margin_per_order_today >= 0 ? "success" : "accent"} />
+            </div>
+            <p className="muted">Margin uses platform fee minus rider delivery cost on today's delivered orders.</p>
+          </div>
+          <div className="card">
+            <div className="section-title-row">
+              <div>
+                <p className="eyebrow-label">Wallet float</p>
+                <h2>User balances</h2>
+              </div>
+            </div>
+            <div className="compact-list">
+              <MetricListRow label="Total wallet balance" value={`GHS ${formatAmount(walletMetrics.total_wallet_balance)}`} tone="neutral" />
+              <MetricListRow label="Available balance" value={`GHS ${formatAmount(walletMetrics.total_available_balance)}`} tone="neutral" />
+              <MetricListRow label="Reserved balance" value={`GHS ${formatAmount(walletMetrics.total_reserved_balance)}`} tone="accent" />
+              <MetricListRow label="7-day inflow" value={`GHS ${formatAmount(walletMetrics.inflow_7d)}`} tone="success" />
+              <MetricListRow label="7-day meal outflow" value={`GHS ${formatAmount(walletMetrics.outflow_7d)}`} tone="neutral" />
+            </div>
+            <div className="stack admin-mini-section">
+              <span className="eyebrow-label">Last 7 days</span>
+              {(walletMetrics.trend_7d ?? []).map((row) => (
+                <div className="compact-row admin-flow-row" key={row.date}>
+                  <strong>{new Date(`${row.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "short" })}</strong>
+                  <span className="muted">In {formatAmount(row.inflow_mc)} / Out {formatAmount(row.outflow_mc)}</span>
+                </div>
+              ))}
+            </div>
+            <p className="muted">Inflow uses successful top-ups. Outflow uses delivered meal value.</p>
           </div>
         </div>
         <div className="admin-board-grid">

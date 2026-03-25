@@ -779,6 +779,10 @@ export async function getOrdersForRole() {
       subtotal_mc,
       delivery_fee_mc,
       total_amount_mc,
+      gross_order_amount,
+      platform_fee_amount,
+      vendor_net_amount,
+      rider_earning_amount,
       delivery_location,
       dropoff_location_id,
       dropoff_location_code,
@@ -841,6 +845,15 @@ export async function getMyVendorEarnings() {
         available_at,
         settled_at,
         created_at,
+        order:orders!vendor_earnings_order_id_fkey (
+          id,
+          order_code,
+          total_amount_mc,
+          gross_order_amount,
+          platform_fee_amount,
+          vendor_net_amount,
+          delivered_at
+        ),
         payout_request_items (
           id,
           payout_request_id
@@ -887,15 +900,20 @@ export async function getAdminOpsSnapshot() {
     startOfToday.setHours(0, 0, 0, 0);
     const endOfToday = new Date(startOfToday);
     endOfToday.setDate(endOfToday.getDate() + 1);
+    const startOfTrendWindow = new Date(startOfToday);
+    startOfTrendWindow.setDate(startOfTrendWindow.getDate() - 6);
 
     const [
       latestOrdersResult,
       operationalOrdersResult,
       completedPerformanceOrdersResult,
       todayOrdersResult,
+      recentDeliveredOrdersResult,
       orderEventsResult,
       walletLedgerResult,
       paymentTransactionsResult,
+      recentTopupsResult,
+      walletAccountsResult,
       vendorEarningsResult,
       riderEarningsResult,
       payoutRequestsResult,
@@ -926,10 +944,17 @@ export async function getAdminOpsSnapshot() {
       .limit(100),
     supabase
       .from("orders")
-      .select("id, status, total_amount_mc, placed_at, delivered_at")
+      .select("id, student_profile_id, status, total_amount_mc, platform_fee_amount, rider_earning_amount, placed_at, delivered_at")
       .gte("placed_at", startOfToday.toISOString())
       .lt("placed_at", endOfToday.toISOString())
       .order("placed_at", { ascending: false }),
+    supabase
+      .from("orders")
+      .select("id, student_profile_id, total_amount_mc, platform_fee_amount, rider_earning_amount, delivered_at")
+      .eq("status", "delivered")
+      .gte("delivered_at", startOfTrendWindow.toISOString())
+      .lt("delivered_at", endOfToday.toISOString())
+      .order("delivered_at", { ascending: false }),
     supabase
       .from("order_events")
       .select("id, order_id, event_type, actor_profile_id, actor_role, from_status, to_status, created_at")
@@ -946,6 +971,17 @@ export async function getAdminOpsSnapshot() {
       .contains("metadata", { manual_topup_request: true })
       .order("created_at", { ascending: false })
       .limit(20),
+    supabase
+      .from("payment_transactions")
+      .select("id, gross_amount_ghs, credits_issued_mc, status, created_at, completed_at, metadata")
+      .contains("metadata", { manual_topup_request: true })
+      .gte("created_at", startOfTrendWindow.toISOString())
+      .lt("created_at", endOfToday.toISOString())
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("wallet_accounts")
+      .select("id, available_balance_mc, reserved_balance_mc"),
     supabase
       .from("vendor_earnings")
       .select("id, order_id, vendor_profile_id, net_amount_mc, settlement_status, available_at, settled_at, created_at")
@@ -1020,9 +1056,12 @@ export async function getAdminOpsSnapshot() {
       operationalOrdersResult,
       completedPerformanceOrdersResult,
       todayOrdersResult,
+      recentDeliveredOrdersResult,
       orderEventsResult,
       walletLedgerResult,
       paymentTransactionsResult,
+      recentTopupsResult,
+      walletAccountsResult,
       vendorEarningsResult,
       riderEarningsResult,
       payoutRequestsResult,
@@ -1136,6 +1175,51 @@ export async function getAdminOpsSnapshot() {
     });
     const operationalSettings = mapOperationalSettings(operationalSettingsResult.data ?? []);
     const todayOrders = todayOrdersResult.data ?? [];
+    const todayDeliveredOrders = todayOrders.filter((order) => order.status === "delivered");
+    const uniqueTodayStudents = new Set(todayOrders.map((order) => order.student_profile_id).filter(Boolean)).size;
+    const totalPlatformFeesToday = todayOrders.reduce((sum, order) => sum + Number(order.platform_fee_amount ?? 0), 0);
+    const riderCostToday = todayDeliveredOrders.reduce((sum, order) => sum + Number(order.rider_earning_amount ?? 0), 0);
+    const netMarginToday = todayDeliveredOrders.reduce((sum, order) => (
+      sum + Number(order.platform_fee_amount ?? 0) - Number(order.rider_earning_amount ?? 0)
+    ), 0);
+    const totalWalletAvailable = (walletAccountsResult.data ?? []).reduce((sum, row) => sum + Number(row.available_balance_mc ?? 0), 0);
+    const totalWalletReserved = (walletAccountsResult.data ?? []).reduce((sum, row) => sum + Number(row.reserved_balance_mc ?? 0), 0);
+    const trendKeys = Array.from({ length: 7 }, (_, index) => {
+      const day = new Date(startOfTrendWindow);
+      day.setDate(startOfTrendWindow.getDate() + index);
+      return day.toISOString().slice(0, 10);
+    });
+    const walletFlowByDate = new Map(
+      trendKeys.map((key) => [key, {
+        date: key,
+        inflow_mc: 0,
+        outflow_mc: 0,
+      }]),
+    );
+
+    for (const row of recentTopupsResult.data ?? []) {
+      if (row.status !== "succeeded") {
+        continue;
+      }
+
+      const key = new Date(row.completed_at ?? row.created_at ?? 0).toISOString().slice(0, 10);
+      const bucket = walletFlowByDate.get(key);
+      if (!bucket) {
+        continue;
+      }
+
+      bucket.inflow_mc += Number(row.credits_issued_mc ?? row.gross_amount_ghs ?? 0);
+    }
+
+    for (const row of recentDeliveredOrdersResult.data ?? []) {
+      const key = new Date(row.delivered_at ?? 0).toISOString().slice(0, 10);
+      const bucket = walletFlowByDate.get(key);
+      if (!bucket) {
+        continue;
+      }
+
+      bucket.outflow_mc += Number(row.total_amount_mc ?? 0);
+    }
     const topStrip = {
       orders_today: todayOrders.length,
       active_orders: operationalOrders.length,
@@ -1162,12 +1246,30 @@ export async function getAdminOpsSnapshot() {
         return (new Date(order.delivered_at).getTime() - new Date(order.picked_up_at).getTime()) / 60000;
       }),
     };
+    const finance = {
+      total_platform_fees_today: totalPlatformFeesToday,
+      average_order_value_today: todayOrders.length > 0 ? (topStrip.transaction_value_today / todayOrders.length) : 0,
+      orders_per_user_today: uniqueTodayStudents > 0 ? (todayOrders.length / uniqueTodayStudents) : 0,
+      rider_cost_today: riderCostToday,
+      cost_per_delivery_today: todayDeliveredOrders.length > 0 ? (riderCostToday / todayDeliveredOrders.length) : 0,
+      net_margin_today: netMarginToday,
+      net_margin_per_order_today: todayDeliveredOrders.length > 0 ? (netMarginToday / todayDeliveredOrders.length) : 0,
+    };
+    const wallet = {
+      total_available_balance: totalWalletAvailable,
+      total_reserved_balance: totalWalletReserved,
+      total_wallet_balance: totalWalletAvailable + totalWalletReserved,
+      inflow_7d: Array.from(walletFlowByDate.values()).reduce((sum, row) => sum + row.inflow_mc, 0),
+      outflow_7d: Array.from(walletFlowByDate.values()).reduce((sum, row) => sum + row.outflow_mc, 0),
+      trend_7d: Array.from(walletFlowByDate.values()),
+    };
 
     return {
       latestOrders: latestOrdersResult.data ?? [],
       operationalOrders,
       orderEvents: orderEventsResult.data ?? [],
       walletLedger: walletLedgerResult.data ?? [],
+      walletAccounts: walletAccountsResult.data ?? [],
       manualTopupRequests: paymentTransactionsResult.data ?? [],
       vendorEarnings: vendorEarningsResult.data ?? [],
       riderEarnings: riderEarningsResult.data ?? [],
@@ -1184,6 +1286,8 @@ export async function getAdminOpsSnapshot() {
           top_riders: topRiderIssueRows,
         },
         performance,
+        finance,
+        wallet,
       },
       operationalSettings,
       vendorApprovals: vendorApprovalRows,

@@ -10,6 +10,8 @@ import {
   latestOrderIssueForOrder,
 } from "../lib/issues.js";
 
+const CHOPBOX_FEE_RATE = 5;
+
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
 }
@@ -187,6 +189,43 @@ function getVendorEarningsSummary(earnings) {
 
     return summary;
   }, { total: 0, available: 0, onHold: 0, reserved: 0, settled: 0 });
+}
+
+function humanizeSettlementStatus(status) {
+  return String(status ?? "pending").replace(/_/g, " ");
+}
+
+function vendorEconomics(source) {
+  const orderValue = Number(source?.gross_order_amount ?? source?.order?.gross_order_amount ?? source?.total_amount_mc ?? source?.order?.total_amount_mc ?? 0);
+  const feeAmount = Number(source?.platform_fee_amount ?? source?.order?.platform_fee_amount ?? (orderValue * (CHOPBOX_FEE_RATE / 100)));
+  const netAmount = Number(source?.vendor_net_amount ?? source?.order?.vendor_net_amount ?? source?.net_amount_mc ?? Math.max(0, orderValue - feeAmount));
+
+  return {
+    orderValue,
+    feeAmount,
+    netAmount,
+  };
+}
+
+function VendorRevenueBreakdown({ source }) {
+  const economics = vendorEconomics(source);
+
+  return (
+    <div className="surface-strip vendor-money-strip">
+      <div className="vendor-money-row">
+        <span>Order value</span>
+        <strong>GHS {formatAmount(economics.orderValue)}</strong>
+      </div>
+      <div className="vendor-money-row">
+        <span>ChopBox fee</span>
+        <strong>GHS {formatAmount(economics.feeAmount)}</strong>
+      </div>
+      <div className="vendor-money-row">
+        <span>Net earnings</span>
+        <strong>GHS {formatAmount(economics.netAmount)}</strong>
+      </div>
+    </div>
+  );
 }
 
 function MenuItemImagePreview({ name, imageUrl, seed, className = "" }) {
@@ -428,6 +467,7 @@ function OrderCard({ order, issue, actionPending, onTransition }) {
       <p className="muted">{nextVendorStep(order)}</p>
       <p className="muted">{vendorStatusHint(order)}</p>
       <VendorOrderSnapshot order={order} />
+      <VendorRevenueBreakdown source={order} />
       <VendorOrderItems order={order} />
 
       {order.needs_admin_attention ? (
@@ -496,6 +536,7 @@ function PickupQueueCard({ order, issue, activeOrders }) {
       </div>
 
       <VendorOrderSnapshot order={order} />
+      <VendorRevenueBreakdown source={order} />
       <VendorOrderItems order={order} />
 
       {batchSize > 1 ? (
@@ -656,6 +697,44 @@ export default function VendorDashboard({
         </div>
       </article>
 
+      <article className="card full-width">
+        <div className="section-title-row">
+          <div>
+            <p className="eyebrow-label">Monetization</p>
+            <h2 className="heading-with-icon">
+              <WalletMinimal size={17} strokeWidth={1.9} />
+              Order earnings breakdown
+            </h2>
+          </div>
+          <span className="muted">ChopBox fee: {CHOPBOX_FEE_RATE}%</span>
+        </div>
+        <p className="muted">Each completed order shows the order value, the ChopBox fee, and the amount that lands in your vendor earnings.</p>
+        {(earnings ?? []).length === 0 ? (
+          <div className="empty-state compact">
+            <strong>No earnings breakdown yet</strong>
+            <p>Completed orders will show their value, fee, and net payout here once earnings start recording.</p>
+          </div>
+        ) : (
+          <div className="compact-list vendor-earnings-breakdown-list">
+            {(earnings ?? []).slice(0, 6).map((row) => (
+              <div className="compact-row vendor-earning-row" key={row.id}>
+                <div className="vendor-earning-main">
+                  <div className="row-inline">
+                    <strong>{row.order?.order_code || `Order ${shortOrderId(row.order_id)}`}</strong>
+                    <span className={`status-pill ${row.settlement_status === "settled" ? "success" : row.settlement_status === "available" ? "accent" : "neutral"}`}>
+                      {humanizeSettlementStatus(row.settlement_status)}
+                    </span>
+                  </div>
+                  <p className="muted">{formatDateTime(row.order?.delivered_at ?? row.created_at)}</p>
+                  <VendorRevenueBreakdown source={row} />
+                </div>
+                <strong className="vendor-earning-net">GHS {formatAmount(row.net_amount_mc)}</strong>
+              </div>
+            ))}
+          </div>
+        )}
+      </article>
+
       {earningsSummary.total === 0 ? (
         <article className="card full-width">
           <div className="empty-state compact">
@@ -765,6 +844,7 @@ export default function VendorDashboard({
             </span>
           </div>
         </div>
+        <p className="muted">ChopBox fee stays fixed at {CHOPBOX_FEE_RATE}% of each completed order value.</p>
 
         {activePayoutRequest ? (
           <p className="message info">
@@ -1002,6 +1082,7 @@ export default function VendorDashboard({
                           <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
                         </div>
                         <VendorOrderSnapshot order={order} />
+                        <VendorRevenueBreakdown source={order} />
                         <VendorOrderItems order={order} />
                       {issueByOrderId.get(order.id) ? (
                         <p className="message info">
@@ -1037,6 +1118,7 @@ export default function VendorDashboard({
                           <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
                         </div>
                         <VendorOrderSnapshot order={order} includeRider={false} />
+                        <VendorRevenueBreakdown source={order} />
                         <VendorOrderItems order={order} />
                         {issueByOrderId.get(order.id) ? (
                           <p className="message info">
