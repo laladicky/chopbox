@@ -117,6 +117,22 @@ function riderLabel(order) {
   return order.rider_username || (order.rider_profile_id ? `Rider ${shortOrderId(order.rider_profile_id)}` : "Pending assignment");
 }
 
+function orderRoomNote(order) {
+  return String(order?.dropoff_room_note ?? "").trim();
+}
+
+function vendorOrderStatusLabel(status) {
+  if (status === "placed") return "New order";
+  if (status === "accepted" || status === "preparing") return "Preparing";
+  if (status === "ready_for_pickup") return "Waiting for rider";
+  if (status === "rider_assigned") return "Rider assigned";
+  if (status === "picked_up" || status === "in_transit") return "Out for delivery";
+  if (status === "delivered") return "Delivered";
+  if (status === "delivery_failed") return "Needs support";
+  if (status === "cancelled" || status === "rejected") return "Closed";
+  return status;
+}
+
 function vendorBatchRunSize(order, orders) {
   if (!order.rider_profile_id) return 1;
 
@@ -335,18 +351,75 @@ function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPe
   );
 }
 
-function OrderCard({ order, issue, actionPending, onTransition }) {
+function VendorOrderSnapshot({ order, includeRider = true }) {
   const dropoffAddress = formatDropoffDisplayAddress(order);
   const dropoffMeta = formatDropoffMeta(order);
+  const roomNote = orderRoomNote(order);
 
+  return (
+    <>
+      <div className="operational-summary-grid">
+        <div className="surface-strip operational-summary-cell">
+          <span className="eyebrow-label">Customer</span>
+          <strong>{customerLabel(order)}</strong>
+        </div>
+        {includeRider ? (
+          <div className="surface-strip operational-summary-cell">
+            <span className="eyebrow-label">Rider</span>
+            <strong>{riderLabel(order)}</strong>
+          </div>
+        ) : null}
+        {dropoffAddress ? (
+          <div className="surface-strip operational-summary-cell">
+            <span className="eyebrow-label">Delivery</span>
+            <strong>{dropoffAddress}</strong>
+          </div>
+        ) : null}
+      </div>
+      {dropoffMeta ? <p className="muted operational-meta-note">{dropoffMeta}</p> : null}
+      {roomNote ? (
+        <div className="surface-strip operational-note-panel">
+          <span className="eyebrow-label">Student note</span>
+          <p>{roomNote}</p>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function VendorOrderItems({ order }) {
+  if (!order.order_items?.length) {
+    return null;
+  }
+
+  return (
+    <div className="operational-items-list">
+      <div className="section-title-row section-title-row-tight">
+        <span className="eyebrow-label">Items</span>
+        <span className="muted">{order.order_items.length} line{order.order_items.length === 1 ? "" : "s"}</span>
+      </div>
+      <div className="compact-list">
+        {order.order_items.map((item) => (
+          <div className="compact-row operational-item-row" key={item.id}>
+            <span>{item.item_name} x {item.quantity}</span>
+            <strong>GHS {formatAmount(item.line_total_mc)}</strong>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function OrderCard({ order, issue, actionPending, onTransition }) {
   return (
     <div className="card nested operational-card">
       <div className="card-topline">
         <div>
           <div className="row-inline">
-            <span className={`status-pill ${order.status === "delivery_failed" ? "danger" : order.status === "delivered" ? "success" : "accent"}`}>{order.status}</span>
+            <span className={`status-pill ${order.status === "delivery_failed" ? "danger" : order.status === "delivered" ? "success" : "accent"}`}>{vendorOrderStatusLabel(order.status)}</span>
             <strong>{displayOrderCode(order)}</strong>
           </div>
+          <strong className="operational-primary-label">{customerLabel(order)}</strong>
           {order.scheduled_for ? <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}</p> : null}
         </div>
         <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
@@ -354,35 +427,8 @@ function OrderCard({ order, issue, actionPending, onTransition }) {
 
       <p className="muted">{nextVendorStep(order)}</p>
       <p className="muted">{vendorStatusHint(order)}</p>
-
-      <div className="detail-list compact">
-        <div className="detail-row">
-          <span>Customer</span>
-          <strong>{customerLabel(order)}</strong>
-        </div>
-        <div className="detail-row">
-          <span>Rider</span>
-          <strong>{riderLabel(order)}</strong>
-        </div>
-        {dropoffAddress ? (
-          <div className="detail-row">
-            <span>Delivery</span>
-            <strong>{dropoffAddress}</strong>
-          </div>
-        ) : null}
-      </div>
-      {dropoffMeta ? <p className="muted">{dropoffMeta}</p> : null}
-
-      {order.order_items?.length ? (
-        <div className="compact-list">
-          {order.order_items.map((item) => (
-            <div className="compact-row" key={item.id}>
-              <span>{item.item_name} x {item.quantity}</span>
-              <strong>GHS {formatAmount(item.line_total_mc)}</strong>
-            </div>
-          ))}
-        </div>
-      ) : null}
+      <VendorOrderSnapshot order={order} />
+      <VendorOrderItems order={order} />
 
       {order.needs_admin_attention ? (
         <p className="message info">
@@ -407,17 +453,60 @@ function OrderCard({ order, issue, actionPending, onTransition }) {
         {order.status === "accepted" ? (
           <button type="button" onClick={() => onTransition(order.id, "preparing")} aria-busy={actionPending} disabled={actionPending}>
             <UtensilsCrossed size={15} strokeWidth={1.9} />
-            {actionPending ? "Updating..." : "Mark preparing"}
+            {actionPending ? "Updating..." : "Start preparing"}
           </button>
         ) : null}
 
         {order.status === "preparing" ? (
           <button type="button" onClick={() => onTransition(order.id, "ready_for_pickup")} aria-busy={actionPending} disabled={actionPending}>
             <Store size={15} strokeWidth={1.9} />
-            {actionPending ? "Updating..." : "Mark ready"}
+            {actionPending ? "Updating..." : "Mark as ready"}
           </button>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+function PickupQueueCard({ order, issue, activeOrders }) {
+  const pickupCode = displayOrderCode(order);
+  const batchSize = vendorBatchRunSize(order, activeOrders);
+
+  return (
+    <div className="card nested operational-card vendor-pickup-card">
+      <div className="card-topline">
+        <div>
+          <div className="row-inline">
+            <span className={`status-pill ${order.status === "rider_assigned" ? "accent" : "neutral"}`}>{vendorOrderStatusLabel(order.status)}</span>
+            <strong>{pickupCode}</strong>
+          </div>
+          <strong className="operational-primary-label">{customerLabel(order)}</strong>
+        </div>
+        <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+      </div>
+
+      <div className="surface-strip pickup-code-panel">
+        <span className="eyebrow-label">Pickup code</span>
+        <strong>{pickupCode}</strong>
+        <p className="muted">
+          {order.status === "rider_assigned"
+            ? `Rider assigned: ${riderLabel(order)}. Match this code before handoff.`
+            : "Waiting for rider. Riders can now see and claim this pickup."}
+        </p>
+      </div>
+
+      <VendorOrderSnapshot order={order} />
+      <VendorOrderItems order={order} />
+
+      {batchSize > 1 ? (
+        <p className="muted">Batched pickup run with {batchSize} orders for {riderLabel(order)}.</p>
+      ) : null}
+
+      {issue ? (
+        <p className="message info">
+          Student reported {formatIssueType(issue.issue_type).toLowerCase()}. Status: {formatIssueStatus(issue.status).toLowerCase()}.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -477,7 +566,9 @@ export default function VendorDashboard({
   const activeMenuItems = menuItems.filter((item) => item.is_active);
   const inactiveMenuItems = menuItems.filter((item) => !item.is_active);
   const createPriceValid = Number(menuForm.price_mc) > 0;
-  const kitchenOrders = activeOrders.filter((order) => ["placed", "accepted", "preparing"].includes(order.status));
+  const newOrders = activeOrders.filter((order) => order.status === "placed");
+  const preparingOrders = activeOrders.filter((order) => ["accepted", "preparing"].includes(order.status));
+  const kitchenOrders = [...newOrders, ...preparingOrders];
   const pickupOrders = activeOrders.filter((order) => ["ready_for_pickup", "rider_assigned"].includes(order.status));
   const deliveryOrders = activeOrders.filter((order) => ["picked_up", "in_transit", "delivery_failed"].includes(order.status));
   const actionOrders = kitchenOrders;
@@ -804,29 +895,71 @@ export default function VendorDashboard({
               </div>
 
               <div className="view-pane" hidden={!showKitchen} aria-hidden={!showKitchen}>
-                <strong>Kitchen queue ({kitchenOrders.length})</strong>
-                {kitchenOrders.length === 0 ? (
-                  <div className="empty-state compact">
-                    <strong>No kitchen orders right now</strong>
-                    <p>Accepted and preparing orders will appear here when the kitchen queue starts moving.</p>
+                <div className="vendor-queue-group">
+                  <div className="section-title-row section-title-row-tight">
+                    <div>
+                      <strong>New orders</strong>
+                      <p className="muted">Accept these first so the kitchen can start moving.</p>
+                    </div>
+                    <span className="status-pill neutral">{newOrders.length}</span>
                   </div>
-                ) : (
-                  <div className="list cards">
-                    {kitchenOrders.map((order) => (
-                      <OrderCard
-                        key={order.id}
-                        order={order}
-                        issue={issueByOrderId.get(order.id)}
-                        actionPending={actionPending}
-                        onTransition={onTransition}
-                      />
-                    ))}
+                  {newOrders.length === 0 ? (
+                    <div className="empty-state compact">
+                      <strong>No new orders right now</strong>
+                      <p>Fresh student orders that need acceptance will appear here.</p>
+                    </div>
+                  ) : (
+                    <div className="list cards">
+                      {newOrders.map((order) => (
+                        <OrderCard
+                          key={order.id}
+                          order={order}
+                          issue={issueByOrderId.get(order.id)}
+                          actionPending={actionPending}
+                          onTransition={onTransition}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="vendor-queue-group">
+                  <div className="section-title-row section-title-row-tight">
+                    <div>
+                      <strong>Preparing</strong>
+                      <p className="muted">Meals in progress. Mark them ready as soon as handoff can begin.</p>
+                    </div>
+                    <span className="status-pill accent">{preparingOrders.length}</span>
                   </div>
-                )}
+                  {preparingOrders.length === 0 ? (
+                    <div className="empty-state compact">
+                      <strong>No meals preparing right now</strong>
+                      <p>Accepted orders will move here while the kitchen is working on them.</p>
+                    </div>
+                  ) : (
+                    <div className="list cards">
+                      {preparingOrders.map((order) => (
+                        <OrderCard
+                          key={order.id}
+                          order={order}
+                          issue={issueByOrderId.get(order.id)}
+                          actionPending={actionPending}
+                          onTransition={onTransition}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="view-pane" hidden={!showPickup} aria-hidden={!showPickup}>
-                <strong>Awaiting rider pickup ({pickupOrders.length})</strong>
+                <div className="section-title-row section-title-row-tight">
+                  <div>
+                    <strong>Ready for pickup</strong>
+                    <p className="muted">Keep the package code visible and hand off only to the assigned rider.</p>
+                  </div>
+                  <span className="status-pill accent">{pickupOrders.length}</span>
+                </div>
                 {pickupOrders.length === 0 ? (
                   <div className="empty-state compact">
                     <strong>No rider pickup handoffs right now</strong>
@@ -835,53 +968,12 @@ export default function VendorDashboard({
                 ) : (
                   <div className="list cards">
                     {pickupOrders.map((order) => (
-                      <div className="card nested operational-card" key={order.id}>
-                        <div className="card-topline">
-                          <div>
-                            <div className="row-inline">
-                              <span className="status-pill accent">{order.status === "rider_assigned" ? "Rider assigned" : "Ready"}</span>
-                              <strong>{displayOrderCode(order)}</strong>
-                            </div>
-                            <p className="muted">{vendorStatusHint(order)}</p>
-                          </div>
-                          <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
-                        </div>
-                        <div className="detail-list compact">
-                          <div className="detail-row">
-                            <span>Customer</span>
-                            <strong>{customerLabel(order)}</strong>
-                          </div>
-                          <div className="detail-row">
-                            <span>Rider</span>
-                            <strong>{riderLabel(order)}</strong>
-                          </div>
-                          {formatDropoffDisplayAddress(order) ? (
-                            <div className="detail-row">
-                              <span>Delivery</span>
-                              <strong>{formatDropoffDisplayAddress(order)}</strong>
-                          </div>
-                        ) : null}
-                      </div>
-                      {formatDropoffMeta(order) ? <p className="muted">{formatDropoffMeta(order)}</p> : null}
-                      {issueByOrderId.get(order.id) ? (
-                        <p className="message info">
-                          Student reported {formatIssueType(issueByOrderId.get(order.id).issue_type).toLowerCase()}. Status: {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
-                        </p>
-                      ) : null}
-                      {vendorBatchRunSize(order, activeOrders) > 1 ? (
-                        <p className="muted">Batched pickup run with {vendorBatchRunSize(order, activeOrders)} orders for {riderLabel(order)}.</p>
-                      ) : null}
-                      {order.order_items?.length ? (
-                        <div className="compact-list">
-                          {order.order_items.map((item) => (
-                            <div className="compact-row" key={item.id}>
-                              <span>{item.item_name} x {item.quantity}</span>
-                                <strong>GHS {formatAmount(item.line_total_mc)}</strong>
-                              </div>
-                            ))}
-                          </div>
-                        ) : null}
-                      </div>
+                      <PickupQueueCard
+                        key={order.id}
+                        order={order}
+                        issue={issueByOrderId.get(order.id)}
+                        activeOrders={activeOrders}
+                      />
                     ))}
                   </div>
                 )}
@@ -901,30 +993,16 @@ export default function VendorDashboard({
                         <div className="card-topline">
                           <div>
                             <div className="row-inline">
-                              <span className={`status-pill ${order.status === "delivery_failed" ? "danger" : "accent"}`}>{vendorStatusHint(order)}</span>
+                              <span className={`status-pill ${order.status === "delivery_failed" ? "danger" : "accent"}`}>{vendorOrderStatusLabel(order.status)}</span>
                               <strong>{displayOrderCode(order)}</strong>
                             </div>
+                            <strong className="operational-primary-label">{customerLabel(order)}</strong>
                             <p className="muted">{nextVendorStep(order)}</p>
                           </div>
                           <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
                         </div>
-                        <div className="detail-list compact">
-                          <div className="detail-row">
-                            <span>Customer</span>
-                            <strong>{customerLabel(order)}</strong>
-                          </div>
-                          <div className="detail-row">
-                            <span>Rider</span>
-                            <strong>{riderLabel(order)}</strong>
-                          </div>
-                        {formatDropoffDisplayAddress(order) ? (
-                          <div className="detail-row">
-                            <span>Delivery</span>
-                            <strong>{formatDropoffDisplayAddress(order)}</strong>
-                          </div>
-                        ) : null}
-                      </div>
-                      {formatDropoffMeta(order) ? <p className="muted">{formatDropoffMeta(order)}</p> : null}
+                        <VendorOrderSnapshot order={order} />
+                        <VendorOrderItems order={order} />
                       {issueByOrderId.get(order.id) ? (
                         <p className="message info">
                           Student reported {formatIssueType(issueByOrderId.get(order.id).issue_type).toLowerCase()}. Status: {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
@@ -953,12 +1031,13 @@ export default function VendorDashboard({
                         <div className="card-topline">
                           <div>
                             <strong>{displayOrderCode(order)}</strong>
+                            <strong className="operational-primary-label">{customerLabel(order)}</strong>
                             <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}</p>
                           </div>
                           <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
                         </div>
-                        {formatDropoffDisplayAddress(order) ? <p className="muted">Delivery: {formatDropoffDisplayAddress(order)}</p> : null}
-                        {formatDropoffMeta(order) ? <p className="muted">{formatDropoffMeta(order)}</p> : null}
+                        <VendorOrderSnapshot order={order} includeRider={false} />
+                        <VendorOrderItems order={order} />
                         {issueByOrderId.get(order.id) ? (
                           <p className="message info">
                             Student reported {formatIssueType(issueByOrderId.get(order.id).issue_type).toLowerCase()}. Status: {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.

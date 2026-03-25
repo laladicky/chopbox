@@ -18,6 +18,10 @@ function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
 }
 
+function formatGhs(value) {
+  return `GHS ${formatAmount(value)}`;
+}
+
 function formatTime(value) {
   if (!value) return "n/a";
   return new Date(value).toLocaleTimeString();
@@ -38,8 +42,19 @@ function sortByNewest(items, fieldNames) {
 
 function sortIncomingJobs(items) {
   return [...items].sort((left, right) => {
+    const leftBatchPriority = left.batch_mode === "add_to_run" ? 0 : 1;
+    const rightBatchPriority = right.batch_mode === "add_to_run" ? 0 : 1;
+    if (leftBatchPriority !== rightBatchPriority) return leftBatchPriority - rightBatchPriority;
+
     const priorityDiff = Number(left.priority_rank ?? 1) - Number(right.priority_rank ?? 1);
     if (priorityDiff !== 0) return priorityDiff;
+
+    const leftDistance = Number(left.distance_km ?? left.pickup_distance_km ?? left.vendor_distance_km ?? Number.MAX_SAFE_INTEGER);
+    const rightDistance = Number(right.distance_km ?? right.pickup_distance_km ?? right.vendor_distance_km ?? Number.MAX_SAFE_INTEGER);
+    if (leftDistance !== rightDistance) return leftDistance - rightDistance;
+
+    const earningsDiff = Number(right.delivery_fee_mc ?? 0) - Number(left.delivery_fee_mc ?? 0);
+    if (earningsDiff !== 0) return earningsDiff;
 
     const batchDeltaDiff = Number(left.batch_window_delta_minutes ?? Number.MAX_SAFE_INTEGER)
       - Number(right.batch_window_delta_minutes ?? Number.MAX_SAFE_INTEGER);
@@ -148,6 +163,26 @@ function runVendorLabel(orders) {
   return `${orders.length} active orders`;
 }
 
+function todayEarningsTotal(orders, earnings) {
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const todayStartMs = todayStart.getTime();
+  const earningsByOrderId = new Map((earnings ?? []).map((row) => [row.order_id, row]));
+
+  return (orders ?? []).reduce((sum, order) => {
+    if (order?.status !== "delivered") {
+      return sum;
+    }
+
+    const deliveredAt = new Date(order.delivered_at ?? 0).getTime();
+    if (Number.isNaN(deliveredAt) || deliveredAt < todayStartMs) {
+      return sum;
+    }
+
+    return sum + Number(earningsByOrderId.get(order.id)?.net_amount_mc ?? order.delivery_fee_mc ?? 0);
+  }, 0);
+}
+
 function getEarningsSummary(earnings) {
   return earnings.reduce((summary, row) => {
     const amount = Number(row.net_amount_mc ?? 0);
@@ -177,35 +212,49 @@ function batchRunSize(order, orders) {
   )).length;
 }
 
-function summaryCards({ earningsSummary, deliveriesCompleted, activeCount, incomingCount }) {
+function projectedBatchSize(order, activeRunOrder, orders) {
+  if (order?.batch_mode === "add_to_run" && activeRunOrder) {
+    return batchRunSize(activeRunOrder, orders) + 1;
+  }
+
+  return 1;
+}
+
+function summaryCards({ todayEarnings, earningsSummary, activeCount, payoutMinimumMc }) {
+  const payoutProgress = payoutMinimumMc > 0
+    ? Math.min(100, Math.round((earningsSummary.available / payoutMinimumMc) * 100))
+    : 100;
+
   return [
     {
-      id: "available",
-      label: "Available earnings",
-      value: `GHS ${formatAmount(earningsSummary.available)}`,
-      hint: "Ready for payout",
+      id: "today",
+      label: "Today's earnings",
+      value: formatGhs(todayEarnings),
+      hint: todayEarnings > 0 ? "From completed handoffs" : "No completed handoffs yet",
       icon: WalletMinimal,
     },
     {
-      id: "pending",
-      label: "Pending earnings",
-      value: `GHS ${formatAmount(earningsSummary.pending)}`,
-      hint: "Released after review",
+      id: "available",
+      label: "Available balance",
+      value: formatGhs(earningsSummary.available),
+      hint: "Ready for payout",
       icon: Clock3,
     },
     {
-      id: "completed",
-      label: "Completed deliveries",
-      value: String(deliveriesCompleted),
-      hint: activeCount > 0 ? `${activeCount} active now` : "No active deliveries",
+      id: "active",
+      label: "Active deliveries",
+      value: String(activeCount),
+      hint: activeCount > 0 ? "Keep the run moving" : "No active deliveries",
       icon: CheckCircle2,
     },
     {
-      id: "incoming",
-      label: "Incoming orders",
-      value: String(incomingCount),
-      hint: incomingCount > 0 ? "Ready to claim" : "No open jobs",
-      icon: Bike,
+      id: "payout",
+      label: "Payout progress",
+      value: `${payoutProgress}%`,
+      hint: earningsSummary.available >= payoutMinimumMc
+        ? "Threshold reached"
+        : `${formatGhs(Math.max(0, payoutMinimumMc - earningsSummary.available))} to threshold`,
+      icon: HandCoins,
     },
   ];
 }
@@ -215,8 +264,10 @@ function DeliveryCard({
   issue,
   earning,
   batchSize,
+  hasArrived,
   pickupCode,
   pinValue,
+  onMarkArrived,
   onPickupCodeChange,
   onPinChange,
   onConfirmPickup,
@@ -235,36 +286,33 @@ function DeliveryCard({
             <span className={`status-pill ${statusTone(order.status)}`}>{orderStatusLabel(order.status)}</span>
             <strong>{displayOrderCode(order)}</strong>
           </div>
+          <strong className="operational-primary-label">{vendorName(order)}</strong>
           <p className="muted">{nextRiderStep(order)}</p>
         </div>
-        <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+        <strong>{formatGhs(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}</strong>
       </div>
 
-      <div className="detail-list compact">
-        <div className="detail-row">
-          <span>Customer</span>
-          <strong>{customerLabel(order)}</strong>
-        </div>
-        <div className="detail-row">
-          <span>Vendor</span>
-          <strong>{vendorName(order)}</strong>
-        </div>
-        <div className="detail-row">
-          <span>Pickup</span>
+      <div className="operational-summary-grid">
+        <div className="surface-strip operational-summary-cell">
+          <span className="eyebrow-label">Pickup</span>
           <strong>{pickupLocation(order)}</strong>
         </div>
         {dropoffTitle ? (
-          <div className="detail-row">
-            <span>Dropoff</span>
+          <div className="surface-strip operational-summary-cell">
+            <span className="eyebrow-label">Dropoff</span>
             <strong>{dropoffTitle}</strong>
           </div>
         ) : null}
-        <div className="detail-row">
-          <span>Earned</span>
-          <strong>GHS {formatAmount(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}</strong>
+        <div className="surface-strip operational-summary-cell">
+          <span className="eyebrow-label">Earnings</span>
+          <strong>{formatGhs(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}</strong>
+        </div>
+        <div className="surface-strip operational-summary-cell">
+          <span className="eyebrow-label">Customer</span>
+          <strong>{customerLabel(order)}</strong>
         </div>
       </div>
-      {dropoffMeta ? <p className="muted">{dropoffMeta}</p> : null}
+      {dropoffMeta ? <p className="muted operational-meta-note">{dropoffMeta}</p> : null}
 
       {order.needs_admin_attention ? (
         <p className="message info">
@@ -284,42 +332,77 @@ function DeliveryCard({
 
       {order.status === "rider_assigned" ? (
         <div className="stack">
-          <label className="stack pickup-code-field">
-            <span>Package code</span>
-            <input
-              type="text"
-              autoCapitalize="characters"
-              value={pickupCode}
-              onChange={(event) => onPickupCodeChange(event.target.value)}
-              placeholder={displayOrderCode(order)}
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => onConfirmPickup(order.id, pickupCode)}
-            aria-busy={actionPending}
-            disabled={actionPending || !pickupCode.trim()}
-          >
-            <CheckCircle2 size={15} strokeWidth={1.9} />
-            {actionPending ? "Confirming..." : "Confirm pickup"}
-          </button>
+          {!hasArrived && !pickupCode.trim() ? (
+            <div className="surface-strip operational-stage-panel">
+              <span className="eyebrow-label">Next step</span>
+              <strong>Go to vendor</strong>
+              <p className="muted">Head to {vendorName(order)}, then tap below when you are ready to match the package code.</p>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => onMarkArrived(order.id)}
+                aria-busy={actionPending}
+                disabled={actionPending}
+              >
+                <Bike size={15} strokeWidth={1.9} />
+                {actionPending ? "Updating..." : "I've arrived"}
+              </button>
+            </div>
+          ) : (
+            <div className="stack">
+              <div className="surface-strip pickup-code-panel">
+                <span className="eyebrow-label">Pickup code</span>
+                <strong>{displayOrderCode(order)}</strong>
+                <p className="muted">Match the package label before you leave the vendor.</p>
+              </div>
+              <label className="stack pickup-code-field">
+                <span>Confirm package code</span>
+                <input
+                  type="text"
+                  autoCapitalize="characters"
+                  value={pickupCode}
+                  onChange={(event) => onPickupCodeChange(event.target.value)}
+                  placeholder={displayOrderCode(order)}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => onConfirmPickup(order.id, pickupCode)}
+                aria-busy={actionPending}
+                disabled={actionPending || !pickupCode.trim()}
+              >
+                <CheckCircle2 size={15} strokeWidth={1.9} />
+                {actionPending ? "Confirming..." : "Confirm pickup"}
+              </button>
+            </div>
+          )}
         </div>
       ) : null}
 
       {order.status === "picked_up" ? (
-        <button
-          type="button"
-          onClick={() => onTransition(order.id, "in_transit")}
-          aria-busy={actionPending}
-          disabled={actionPending}
-        >
-          <Truck size={15} strokeWidth={1.9} />
-          {actionPending ? "Starting..." : "Start delivery"}
-        </button>
+        <div className="surface-strip operational-stage-panel">
+          <span className="eyebrow-label">Next step</span>
+          <strong>Start delivery</strong>
+          <p className="muted">Leave the vendor and switch this order into delivery once you are on the way.</p>
+          <button
+            type="button"
+            onClick={() => onTransition(order.id, "in_transit")}
+            aria-busy={actionPending}
+            disabled={actionPending}
+          >
+            <Truck size={15} strokeWidth={1.9} />
+            {actionPending ? "Starting..." : "Start delivery"}
+          </button>
+        </div>
       ) : null}
 
       {order.status === "in_transit" ? (
         <div className="stack">
+          <div className="surface-strip operational-stage-panel">
+            <span className="eyebrow-label">Final step</span>
+            <strong>Confirm delivery</strong>
+            <p className="muted">Ask the student for the 6-digit PIN and enter it below to complete the handoff.</p>
+          </div>
           <label className="stack">
             <span>Delivery PIN</span>
             <input
@@ -412,13 +495,14 @@ export default function RiderDashboard({
   actionPending,
 }) {
   const [pickupCodes, setPickupCodes] = useState({});
+  const [arrivedOrders, setArrivedOrders] = useState({});
   const [activeTab, setActiveTab] = useState("incoming");
   const sortedIncomingOrders = sortIncomingJobs(availableJobs);
   const activeDeliveries = sortByNewest((orders ?? []).filter((order) => ACTIVE_DELIVERY_STATUSES.has(order.status)), ["picked_up_at", "ready_at", "placed_at"]);
   const completedDeliveries = sortByNewest((orders ?? []).filter((order) => COMPLETED_DELIVERY_STATUSES.has(order.status)), ["delivered_at", "cancelled_at", "rejected_at", "placed_at"]);
   const riderCapacityLimit = Math.max(1, Number(maxActiveOrders ?? 2));
   const earningsSummary = getEarningsSummary(earnings);
-  const deliveriesCompleted = (orders ?? []).filter((order) => order.status === "delivered").length;
+  const todayEarnings = todayEarningsTotal(orders, earnings);
   const payoutShortfall = Math.max(0, payoutMinimumMc - earningsSummary.available);
   const activePayoutRequest = (payoutRequests ?? []).find((request) => ["requested", "approved"].includes(request.status)) ?? null;
   const isPayoutEligible = emailVerified && earningsSummary.available >= payoutMinimumMc && !activePayoutRequest;
@@ -429,10 +513,10 @@ export default function RiderDashboard({
       ? "Verified for live deliveries."
       : "Verification pending.";
   const cards = summaryCards({
+    todayEarnings,
     earningsSummary,
-    deliveriesCompleted,
     activeCount: activeDeliveries.length,
-    incomingCount: sortedIncomingOrders.length,
+    payoutMinimumMc,
   });
   const activeTabTitle = activeTab === "active" ? "Active deliveries" : activeTab === "completed" ? "Completed deliveries" : "Incoming orders";
   const activeBatchOrder = activeDeliveries.find((order) => BATCH_ELIGIBLE_ACTIVE_STATUSES.has(order.status)) ?? null;
@@ -606,6 +690,7 @@ export default function RiderDashboard({
                 (() => {
                   const dropoffTitle = formatDropoffTitle(order);
                   const dropoffMeta = formatDropoffMeta(order, { includeCode: false });
+                  const nextBatchSize = projectedBatchSize(order, activeBatchOrder, orders);
 
                   return (
                     <div
@@ -618,36 +703,37 @@ export default function RiderDashboard({
                             <span className="status-pill accent">{order.batch_mode === "add_to_run" ? "Add to run" : "Incoming"}</span>
                             <strong>{displayOrderCode(order)}</strong>
                           </div>
+                          <strong className="operational-primary-label">{vendorName(order)}</strong>
                           <p className="muted">
                             {order.batch_mode === "add_to_run"
                               ? `Matches current run. Ready ${formatTime(order.ready_at)}`
                               : `Ready ${formatTime(order.ready_at)}`}
                           </p>
                         </div>
-                        <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                        <strong>{formatGhs(order.delivery_fee_mc ?? 0)}</strong>
                       </div>
 
-                      <div className="detail-list compact">
-                        <div className="detail-row">
-                          <span>Customer</span>
-                          <strong>{customerLabel(order)}</strong>
-                        </div>
-                        <div className="detail-row">
-                          <span>Vendor</span>
-                          <strong>{vendorName(order)}</strong>
-                        </div>
-                        <div className="detail-row">
-                          <span>Pickup</span>
+                      <div className="operational-summary-grid">
+                        <div className="surface-strip operational-summary-cell">
+                          <span className="eyebrow-label">Pickup</span>
                           <strong>{pickupLocation(order)}</strong>
                         </div>
                         {dropoffTitle ? (
-                          <div className="detail-row">
-                            <span>Dropoff</span>
+                          <div className="surface-strip operational-summary-cell">
+                            <span className="eyebrow-label">Dropoff</span>
                             <strong>{dropoffTitle}</strong>
                           </div>
                         ) : null}
+                        <div className="surface-strip operational-summary-cell">
+                          <span className="eyebrow-label">Batch</span>
+                          <strong>{nextBatchSize} order{nextBatchSize === 1 ? "" : "s"}</strong>
+                        </div>
+                        <div className="surface-strip operational-summary-cell">
+                          <span className="eyebrow-label">Earnings</span>
+                          <strong>{formatGhs(order.delivery_fee_mc ?? 0)}</strong>
+                        </div>
                       </div>
-                      {dropoffMeta ? <p className="muted">{dropoffMeta}</p> : null}
+                      {dropoffMeta ? <p className="muted operational-meta-note">{dropoffMeta}</p> : null}
 
                       <button
                         type="button"
@@ -656,10 +742,13 @@ export default function RiderDashboard({
                         disabled={actionPending || activeDeliveries.length >= riderCapacityLimit}
                       >
                         <Bike size={15} strokeWidth={1.9} />
-                        {actionPending ? "Processing..." : order.batch_mode === "add_to_run" ? "Add to current run" : "Claim order"}
+                        {actionPending ? "Processing..." : order.batch_mode === "add_to_run" ? "Add to current run" : "Accept job"}
                       </button>
                       {order.batch_mode === "add_to_run" ? (
                         <p className="muted">Same vendor. Same window. Keep package codes separate.</p>
+                      ) : null}
+                      {order.batch_mode !== "add_to_run" ? (
+                        <p className="muted">Accept this job, then go to the vendor and confirm the pickup code at handoff.</p>
                       ) : null}
                       {activeDeliveries.length >= riderCapacityLimit ? (
                         <p className="muted">Finish one active delivery before claiming another.</p>
@@ -692,8 +781,15 @@ export default function RiderDashboard({
                     issue={issueByOrderId.get(order.id)}
                     earning={earning}
                     batchSize={batchRunSize(order, orders)}
+                    hasArrived={Boolean(arrivedOrders[order.id])}
                     pickupCode={pickupCode}
                     pinValue={pinValue}
+                    onMarkArrived={(orderId) => {
+                      setArrivedOrders((current) => ({
+                        ...current,
+                        [orderId]: true,
+                      }));
+                    }}
                     onPickupCodeChange={(value) => {
                       const nextValue = value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
                       setPickupCodes((current) => ({

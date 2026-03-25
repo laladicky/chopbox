@@ -188,7 +188,7 @@ function toIsoStringFromDatetimeLocal(value) {
 function transitionSuccessMessage(nextStatus) {
   if (nextStatus === "accepted") return "Order accepted. Start preparing the meal when you are ready.";
   if (nextStatus === "preparing") return "Meal marked as preparing. Mark it ready when cooking is complete.";
-  if (nextStatus === "ready_for_pickup") return "Order marked ready. Riders can now see and claim this job.";
+  if (nextStatus === "ready_for_pickup") return "Order marked ready for pickup. Riders can now see and claim this job.";
   if (nextStatus === "picked_up") return "Job accepted at pickup. Start delivery when you leave the vendor.";
   if (nextStatus === "in_transit") return "Delivery started. Ask the student for the PIN to finish the handoff.";
   if (nextStatus === "cancelled") return "Order cancelled successfully.";
@@ -1537,7 +1537,7 @@ export default function App() {
       async () => claimRiderJob({
         order_id: orderId,
       }),
-      "Job accepted. Head to the vendor, pick up the order, and continue the delivery steps here.",
+      "Job accepted. Go to the vendor, tap I've arrived, and confirm pickup with the package code.",
     );
   }
 

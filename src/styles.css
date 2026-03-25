@@ -3010,6 +3010,57 @@ h3 {
   gap: 0.7rem;
 }
 
+.operational-primary-label {
+  display: block;
+  margin-top: 0.28rem;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.operational-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.operational-summary-cell {
+  gap: 0.28rem;
+}
+
+.operational-summary-cell strong {
+  line-height: 1.35;
+}
+
+.operational-meta-note,
+.operational-stage-panel p,
+.pickup-code-panel p,
+.operational-note-panel p {
+  margin: 0;
+}
+
+.operational-note-panel {
+  gap: 0.3rem;
+}
+
+.operational-note-panel p {
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.operational-items-list,
+.vendor-queue-group {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.vendor-queue-group + .vendor-queue-group {
+  margin-top: 1rem;
+}
+
+.operational-item-row {
+  align-items: center;
+}
+
 .batch-compatible-card {
   border-left: 3px solid rgba(23, 107, 77, 0.4);
 }
@@ -3042,6 +3093,21 @@ h3 {
   margin-bottom: 0;
 }
 
+.pickup-code-panel {
+  justify-items: start;
+  gap: 0.35rem;
+}
+
+.pickup-code-panel strong {
+  font-size: 1.55rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+
+.operational-stage-panel {
+  gap: 0.42rem;
+}
+
 .back-button {
   display: inline-flex;
   align-items: center;
@@ -3049,7 +3115,10 @@ h3 {
 }
 
 .pickup-code-field input {
-  letter-spacing: 0.05em;
+  letter-spacing: 0.12em;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
 .admin-shell {
