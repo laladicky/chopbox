@@ -1,7 +1,7 @@
 {
   "id": "/vendor",
   "name": "ChopBox Vendor",
-  "short_name": "ChopBox",
+  "short_name": "CB Vendor",
   "description": "Vendor queue, menu, and payout operations.",
   "display": "standalone",
   "start_url": "/vendor",
@@ -10,12 +10,12 @@
   "theme_color": "#176b4d",
   "icons": [
     {
-      "src": "/icons/chopbox-icon-192.png",
+      "src": "/icons/chopbox-vendor-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/icons/chopbox-icon-512.png",
+      "src": "/icons/chopbox-vendor-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

@@ -366,13 +366,13 @@ function StudentOrderCard({
       </div>
 
       {order.needs_admin_attention ? (
-        <p className="message info">
+        <p className="message info student-order-alert">
           {order.admin_attention_note || "We're checking an issue with this order."}
         </p>
       ) : null}
 
       {issue ? (
-        <p className="message info">
+        <p className="message info student-order-alert">
           {formatIssueType(issue.issue_type)} issue {formatIssueStatus(issue.status).toLowerCase()}.
           {issue.resolution_note ? ` ${issue.resolution_note}` : ""}
         </p>
@@ -858,7 +858,7 @@ export default function StudentDashboard({
                     }}
                   >
                     <Settings size={16} strokeWidth={1.9} />
-                    Settings
+                    <span className="student-mobile-profile-label">Settings</span>
                   </button>
                   <button
                     type="button"
@@ -869,7 +869,7 @@ export default function StudentDashboard({
                     }}
                   >
                     <LifeBuoy size={16} strokeWidth={1.9} />
-                    Help
+                    <span className="student-mobile-profile-label">Help</span>
                   </button>
                   <button
                     type="button"
@@ -880,7 +880,7 @@ export default function StudentDashboard({
                     }}
                   >
                     <ReceiptText size={16} strokeWidth={1.9} />
-                    Terms & Conditions
+                    <span className="student-mobile-profile-label">Terms</span>
                   </button>
                   <button
                     type="button"
@@ -891,7 +891,7 @@ export default function StudentDashboard({
                     }}
                   >
                     <LogOut size={16} strokeWidth={1.9} />
-                    Sign out
+                    <span className="student-mobile-profile-label">Sign out</span>
                   </button>
                 </div>
               ) : null}
@@ -1682,12 +1682,14 @@ export default function StudentDashboard({
           </div>
 
           <article className="mobile-card">
-            <div className="section-title-row">
+            <div className="section-title-row topup-history-header">
               <h3 className="heading-with-icon">
                 <CreditCard size={16} strokeWidth={1.9} />
                 Top-up history
               </h3>
-              <span className="muted">{topupRequests.length}</span>
+              <span className="status-pill neutral topup-history-count">
+                {topupRequests.length} {topupRequests.length === 1 ? "entry" : "entries"}
+              </span>
             </div>
             {topupRequests.length === 0 ? (
               <div className="empty-state compact">
@@ -1697,7 +1699,7 @@ export default function StudentDashboard({
             ) : (
               <div className="compact-list">
                 {topupRequests.slice(0, 6).map((request) => (
-                  <div className="compact-row" key={request.id}>
+                  <div className="compact-row topup-history-row" key={request.id}>
                     <div>
                       <strong>{topupStatusLabel(request)}</strong>
                       <p className="muted">{formatDateTime(request.created_at)}</p>

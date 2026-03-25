@@ -2451,6 +2451,9 @@ h3 {
 .student-mobile-profile-item {
   width: 100%;
   min-height: 2.5rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
   justify-content: flex-start;
   padding: 0.62rem 0.75rem;
   border-radius: 12px;
@@ -2458,6 +2461,12 @@ h3 {
   color: var(--text-primary);
   border: 0;
   box-shadow: none;
+}
+
+.student-mobile-profile-label {
+  min-width: 0;
+  text-align: left;
+  line-height: 1.25;
 }
 
 .mobile-tabs {
@@ -4035,6 +4044,12 @@ h3 {
   line-height: 1.45;
 }
 
+.student-order-alert {
+  margin-bottom: 0;
+  padding: 0.95rem 1rem;
+  line-height: 1.42;
+}
+
 .checkout-card {
   position: static;
 }
@@ -4105,6 +4120,30 @@ h3 {
 
 .section-title-row-tight {
   margin-top: 0.35rem;
+}
+
+.topup-history-header {
+  align-items: center;
+}
+
+.topup-history-count {
+  white-space: nowrap;
+}
+
+.topup-history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.topup-history-row > div {
+  min-width: 0;
+}
+
+.topup-history-row strong,
+.topup-history-row p {
+  margin-bottom: 0;
 }
 
 .history-groups {
@@ -4979,6 +5018,19 @@ textarea:focus {
   .student-order-listing-amount {
     justify-items: start;
     width: 100%;
+  }
+
+  .topup-history-header,
+  .topup-history-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .topup-history-header > *,
+  .topup-history-row > * {
+    min-width: 0;
   }
 
   .profile-page-header {
