@@ -661,7 +661,7 @@ export default function App() {
     return () => {
       ignore = true;
     };
-  }, [session]);
+  }, [sessionUserId]);
 
   async function refreshStudentData() {
     const nextOrders = await getOrdersForRole();
