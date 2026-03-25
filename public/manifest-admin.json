@@ -5,7 +5,7 @@
   "description": "Admin operations and system control.",
   "display": "standalone",
   "start_url": "/admin",
-  "scope": "/",
+  "scope": "/admin",
   "background_color": "#fcf5e9",
   "theme_color": "#176b4d",
   "icons": [

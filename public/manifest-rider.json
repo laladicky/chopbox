@@ -5,7 +5,7 @@
   "description": "Rider jobs, delivery flow, and payouts.",
   "display": "standalone",
   "start_url": "/rider",
-  "scope": "/",
+  "scope": "/rider",
   "background_color": "#fcf5e9",
   "theme_color": "#176b4d",
   "icons": [

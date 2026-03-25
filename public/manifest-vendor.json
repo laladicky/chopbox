@@ -5,7 +5,7 @@
   "description": "Vendor queue, menu, and payout operations.",
   "display": "standalone",
   "start_url": "/vendor",
-  "scope": "/",
+  "scope": "/vendor",
   "background_color": "#fcf5e9",
   "theme_color": "#176b4d",
   "icons": [
