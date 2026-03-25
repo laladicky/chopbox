@@ -343,6 +343,132 @@ label span {
   width: min(460px, 100%);
 }
 
+.story-shell {
+  padding-block: max(1.25rem, 4vw);
+}
+
+.story-card {
+  width: min(460px, 100%);
+  display: grid;
+  gap: 1.1rem;
+  padding: 1.1rem;
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.16), transparent 30%),
+    radial-gradient(circle at left center, rgba(23, 107, 77, 0.12), transparent 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 251, 247, 0.94));
+}
+
+.story-topbar {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.story-brand {
+  margin-bottom: 0;
+}
+
+.story-brand h1 {
+  font-size: clamp(1.55rem, 6vw, 1.9rem);
+  line-height: 1.04;
+}
+
+.story-skip {
+  justify-self: flex-end;
+}
+
+.story-viewport {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.story-track {
+  display: flex;
+  transition: transform 220ms ease;
+  will-change: transform;
+}
+
+.story-slide {
+  min-width: 100%;
+  display: grid;
+  gap: 1rem;
+  padding: 1.1rem;
+  border-radius: var(--radius-lg);
+  min-height: 300px;
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.12), transparent 26%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(245, 249, 246, 0.88));
+  border: 1px solid rgba(20, 49, 39, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.story-slide-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: rgba(23, 107, 77, 0.08);
+  color: var(--accent-strong);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.story-copy {
+  display: grid;
+  gap: 0.85rem;
+  align-content: end;
+  min-height: 100%;
+}
+
+.story-copy h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 8vw, 2.6rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+
+.story-copy p {
+  margin: 0;
+  max-width: 28ch;
+  font-size: 1rem;
+  color: var(--text-secondary);
+}
+
+.story-footer {
+  display: grid;
+  gap: 0.95rem;
+}
+
+.story-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.story-dot {
+  min-height: 0;
+  width: 0.72rem;
+  height: 0.72rem;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(20, 49, 39, 0.12);
+  box-shadow: none;
+}
+
+.story-dot.active {
+  width: 1.8rem;
+  background: linear-gradient(135deg, var(--accent-warm) 0%, var(--accent) 100%);
+}
+
+.story-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .app-shell {
   width: min(1200px, 100%);
   margin: 0 auto;

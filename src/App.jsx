@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, LifeBuoy, LogOut, MailCheck, ReceiptText, RefreshCw, Settings, WalletMinimal, Store } from "lucide-react";
 import AuthScreen from "./components/AuthScreen.jsx";
 import AuthCallback from "./components/AuthCallback.jsx";
+import MicroStoryIntro from "./components/MicroStoryIntro.jsx";
 import ResetPasswordPage from "./components/ResetPasswordPage.jsx";
 import OnboardingScreen from "./components/OnboardingScreen.jsx";
 import TermsPage from "./components/TermsPage.jsx";
@@ -83,12 +84,21 @@ const DEFAULT_DELIVERY_FEE_MC = 5;
 const ACTIVE_RIDER_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
 const RIDER_PAYOUT_MINIMUM_MC = 50;
 const SCHEDULE_ORDER_LEAD_TIME_MINUTES = 15;
+const MICRO_STORY_STORAGE_KEY = "chopbox.microStoryIntroSeen.v1";
 const EMPTY_VENDOR_MENU_FORM = {
   name: "",
   description: "",
   price_mc: "10.00",
   imageFile: null,
 };
+
+function readMicroStoryIntroSeen() {
+  try {
+    return window.localStorage.getItem(MICRO_STORY_STORAGE_KEY) === "1";
+  } catch {
+    return true;
+  }
+}
 
 function roleTitle(role) {
   if (role === "student") return "Student";
@@ -301,6 +311,7 @@ function verificationRestrictionMessage(role) {
 
 export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
+  const [storyIntroSeen, setStoryIntroSeen] = useState(() => readMicroStoryIntroSeen());
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [wallet, setWallet] = useState(null);
@@ -355,6 +366,16 @@ export default function App() {
     if (window.location.pathname === nextPath) return;
     window.history.pushState({}, "", nextPath);
     setPathname(nextPath);
+  }
+
+  function completeStoryIntro() {
+    setStoryIntroSeen(true);
+
+    try {
+      window.localStorage.setItem(MICRO_STORY_STORAGE_KEY, "1");
+    } catch {
+      // Ignore storage write failures and continue into the auth flow.
+    }
   }
 
   function beginActionLock() {
@@ -2094,6 +2115,10 @@ export default function App() {
   }
 
   if (!session) {
+    if (pathname === "/" && !storyIntroSeen) {
+      return <MicroStoryIntro onDone={completeStoryIntro} />;
+    }
+
     return (
       <AuthScreen
         onSignIn={handleSignIn}
