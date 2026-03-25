@@ -258,10 +258,6 @@ function StudentOrderCard({
             <p className="muted">Order reference</p>
           </div>
         </div>
-        <div className="student-order-card-amount">
-          <span className="eyebrow-label">Total</span>
-          <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
-        </div>
       </div>
 
       {order.needs_admin_attention ? (
@@ -281,29 +277,25 @@ function StudentOrderCard({
         <p className="muted">Your meal is ready. We are finding a rider to bring it over.</p>
       ) : null}
 
-      <div className="detail-list compact student-order-detail-list">
-        <div className="detail-row">
-          <span>Now</span>
-          <strong>{studentOrderStatusHint(order)}</strong>
+      <div className="student-order-summary-grid">
+        <div className="student-order-summary-cell">
+          <span className="eyebrow-label">Total</span>
+          <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
         </div>
         {order.scheduled_for ? (
-          <div className="detail-row">
-            <span>Scheduled</span>
+          <div className="student-order-summary-cell">
+            <span className="eyebrow-label">Scheduled</span>
             <strong>{formatDateTime(order.scheduled_for)}</strong>
           </div>
         ) : null}
-        <div className="detail-row">
-          <span>Total</span>
-          <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
-        </div>
         {dropoffTitle ? (
-          <div className="detail-row">
-            <span>Drop-off</span>
+          <div className="student-order-summary-cell student-order-summary-destination">
+            <span className="eyebrow-label">Drop-off</span>
             <strong>{dropoffTitle}</strong>
+            {dropoffMeta ? <span className="muted">{dropoffMeta}</span> : null}
           </div>
         ) : null}
       </div>
-      {dropoffMeta ? <p className="muted">{dropoffMeta}</p> : null}
 
       {hasActiveDeliveryPin ? (
         <div className="pin-panel">
@@ -314,11 +306,14 @@ function StudentOrderCard({
       ) : null}
 
       {order.order_items?.length ? (
-        <div className="compact-list">
+        <div className="student-order-item-list">
           {order.order_items.map((item) => (
-            <div className="compact-row" key={item.id}>
-              <span>{item.item_name} x {item.quantity}</span>
-              <strong>GHS {formatAmount(item.line_total_mc)}</strong>
+            <div className="student-order-item-row" key={item.id}>
+              <div className="student-order-item-copy">
+                <strong>{item.item_name}</strong>
+                <span className="muted">x {item.quantity}</span>
+              </div>
+              <strong className="student-order-item-amount">GHS {formatAmount(item.line_total_mc)}</strong>
             </div>
           ))}
         </div>
