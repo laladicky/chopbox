@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Bike, Eye, EyeOff, GraduationCap, Store } from "lucide-react";
-import brandIcon from "../assets/branding/chopbox-icon-64.png";
 import { passwordValidationMessage } from "../lib/passwords.js";
 
 const ROLE_OPTIONS = [
@@ -89,7 +88,6 @@ export default function AuthScreen({
       <section className="auth-card">
         <div className="auth-brand auth-logo-block">
           <div className="auth-brand-mark">
-            <img src={brandIcon} alt="" className="auth-brand-icon-image" />
             <span className="auth-brand-name">ChopBox</span>
           </div>
           <div className="auth-brand-copy">

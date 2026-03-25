@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Clock3,
   CreditCard,
+  GraduationCap,
   LifeBuoy,
   LogOut,
   MapPin,
@@ -18,8 +19,6 @@ import {
   Truck,
   WalletMinimal,
 } from "lucide-react";
-import brandIcon from "../assets/branding/chopbox-icon-64.png";
-import brandWordmark from "../assets/branding/chopbox-wordmark.png";
 import DropoffLocationPicker from "./DropoffLocationPicker.jsx";
 import {
   formatDropoffMeta,
@@ -793,10 +792,14 @@ export default function StudentDashboard({
       <div className={mobileProfileMenuOpen ? "student-mobile-shell menu-open" : "student-mobile-shell"}>
         <div className="student-mobile-header">
           <div className="student-mobile-brand">
-            <img src={brandIcon} alt="" className="student-mobile-brand-icon" />
             <div className="student-mobile-brand-copy">
-              <img src={brandWordmark} alt="ChopBox" className="student-mobile-wordmark" />
-              <h1>Student</h1>
+              <span className="student-mobile-brand-name">ChopBox</span>
+              <div className="student-mobile-role-row">
+                <span className="student-mobile-role-icon" aria-hidden="true">
+                  <GraduationCap size={16} strokeWidth={2} />
+                </span>
+                <h1>Student</h1>
+              </div>
             </div>
           </div>
 

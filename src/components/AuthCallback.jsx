@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import brandIcon from "../assets/branding/chopbox-icon-64.png";
 import { getMyProfile, getSession } from "../lib/api.js";
 
 export default function AuthCallback({ onResolved }) {
@@ -57,7 +56,6 @@ export default function AuthCallback({ onResolved }) {
       <section className="auth-card">
         <div className="auth-brand auth-logo-block">
           <div className="auth-brand-mark">
-            <img src={brandIcon} alt="" className="auth-brand-icon-image" />
             <span className="auth-brand-name">ChopBox</span>
           </div>
           <div className="auth-brand-copy">

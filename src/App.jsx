@@ -1,7 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, LifeBuoy, LogOut, MailCheck, ReceiptText, RefreshCw, Settings, WalletMinimal } from "lucide-react";
-import brandIcon from "./assets/branding/chopbox-icon-64.png";
-import brandWordmark from "./assets/branding/chopbox-wordmark.png";
+import { Bell, Bike, ChevronDown, GraduationCap, LifeBuoy, LogOut, MailCheck, ReceiptText, RefreshCw, Settings, Shield, Store, WalletMinimal } from "lucide-react";
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
 import ProfileAvatar from "./components/ProfileAvatar.jsx";
@@ -167,6 +165,13 @@ function roleTitle(role) {
   if (role === "vendor") return "Vendor";
   if (role === "rider") return "Rider";
   return "Admin";
+}
+
+function roleIcon(role) {
+  if (role === "student") return GraduationCap;
+  if (role === "vendor") return Store;
+  if (role === "rider") return Bike;
+  return Shield;
 }
 
 function profileDisplayName(profile) {
@@ -2991,15 +2996,20 @@ export default function App() {
       : pathname === "/support"
         ? "page-support"
       : "page-dashboard";
+  const RoleIcon = roleIcon(profile?.role);
 
   return (
     <main className={`app-shell role-${profile?.role ?? "guest"} ${shellPageClass}`}>
       <header className="app-header">
         <div className="brand-lockup">
-          <img src={brandIcon} alt="" className="brand-icon-image" />
           <div className="brand-copy">
-            <img src={brandWordmark} alt="ChopBox" className="brand-wordmark-image" />
-            <h1>{roleTitle(profile?.role)}</h1>
+            <span className="brand-name-text">ChopBox</span>
+            <div className="brand-role-row">
+              <span className="brand-role-icon" aria-hidden="true">
+                <RoleIcon size={16} strokeWidth={2} />
+              </span>
+              <h1>{roleTitle(profile?.role)}</h1>
+            </div>
           </div>
         </div>
 
