@@ -71,10 +71,8 @@ function getMinimumScheduledValue(leadTimeMinutes) {
   return toDatetimeLocalValue(target.toISOString());
 }
 
-function isScheduledOrderLocked(order) {
-  return order?.status === "placed"
-    && Boolean(order?.scheduled_for)
-    && new Date(order.scheduled_for).getTime() > Date.now();
+function canStudentCancelOrder(order) {
+  return order?.status === "placed";
 }
 
 function hasActiveDeliveryPin(order) {
@@ -108,6 +106,10 @@ function shortOrderId(orderId) {
 
 function displayOrderCode(order) {
   return order?.order_code || `CBX-${shortOrderId(order?.id)}`;
+}
+
+function vendorDisplayName(vendor) {
+  return vendor?.business_name || vendor?.full_name || `Vendor ${shortOrderId(vendor?.id)}`;
 }
 
 function studentOrderStatusHint(order) {
@@ -319,6 +321,12 @@ function StudentOrderCard({
         </div>
       ) : null}
 
+      {!canCancel && isActiveStudentOrder(order) ? (
+        <p className="muted student-order-lock-note">
+          Self-cancellation closes once the vendor accepts the order.
+        </p>
+      ) : null}
+
       {order ? (
         <div className="actions student-order-actions">
           {canReportIssue(order) ? (
@@ -412,11 +420,18 @@ export default function StudentDashboard({
   const subtotalMc = menuItems.reduce((sum, item) => sum + (item.price_mc * (cart[item.id] ?? 0)), 0);
   const totalAmountMc = subtotalMc + (subtotalMc > 0 ? deliveryFeeMc : 0);
   const minimumScheduledValue = getMinimumScheduledValue(scheduledLeadTimeMinutes);
-  const currentOrderCanCancel = isScheduledOrderLocked(currentOrder);
+  const currentOrderCanCancel = canStudentCancelOrder(currentOrder);
   const currentOrderHasActiveDeliveryPin = hasActiveDeliveryPin(currentOrder);
   const reservationOrders = orders.filter((order) => isOrderHoldingReservation(order));
   const vendorPreview = vendors.slice(0, 4);
   const selectedVendor = vendors.find((vendor) => vendor.id === vendorProfileId) ?? null;
+  const vendorIsClosed = selectedVendor?.is_open === false;
+  const canSubmitOrder = !vendorIsClosed
+    && !actionPending
+    && Boolean(vendorProfileId)
+    && subtotalMc > 0
+    && !insufficientBalance
+    && Boolean(selectedDropoffLocationId);
 
   const filteredMenuItems = useMemo(
     () => menuItems.filter((item) => filterMatches(item, searchTerm, categoryFilter)),
@@ -771,7 +786,11 @@ export default function StudentDashboard({
                   <button
                     key={vendor.id}
                     type="button"
-                    className={vendor.id === vendorProfileId ? "vendor-chip active" : "vendor-chip"}
+                    className={[
+                      "vendor-chip",
+                      vendor.id === vendorProfileId ? "active" : "",
+                      vendor.is_open === false ? "closed" : "",
+                    ].filter(Boolean).join(" ")}
                     onClick={() => {
                       onVendorChange(vendor.id);
                       setActiveView("menu");
@@ -781,8 +800,11 @@ export default function StudentDashboard({
                       {initials(vendor.full_name || vendor.id)}
                     </span>
                     <span className="vendor-card-copy">
-                      <strong>{vendor.business_name || vendor.full_name || `Vendor ${shortOrderId(vendor.id)}`}</strong>
+                      <strong>{vendorDisplayName(vendor)}</strong>
                       <span>{vendor.campus || "Campus kitchen"}</span>
+                      {vendor.is_open === false ? (
+                        <span className="vendor-chip-status">Temporarily closed</span>
+                      ) : null}
                     </span>
                   </button>
                 ))}
@@ -846,7 +868,7 @@ export default function StudentDashboard({
                   <span className="eyebrow-label">Vendor</span>
                   <span className="muted">
                     {selectedVendor
-                      ? selectedVendor.business_name || selectedVendor.full_name || `Vendor ${shortOrderId(selectedVendor.id)}`
+                      ? vendorDisplayName(selectedVendor)
                       : "Choose one"}
                   </span>
                 </div>
@@ -855,10 +877,17 @@ export default function StudentDashboard({
                     <button
                       key={vendor.id}
                       type="button"
-                      className={vendor.id === vendorProfileId ? "vendor-chip active" : "vendor-chip"}
+                      className={[
+                        "vendor-chip",
+                        vendor.id === vendorProfileId ? "active" : "",
+                        vendor.is_open === false ? "closed" : "",
+                      ].filter(Boolean).join(" ")}
                       onClick={() => onVendorChange(vendor.id)}
                     >
-                      {vendor.business_name || vendor.full_name || `Vendor ${shortOrderId(vendor.id)}`}
+                      <span className="vendor-chip-copy">
+                        <strong>{vendorDisplayName(vendor)}</strong>
+                        {vendor.is_open === false ? <span className="vendor-chip-status">Closed</span> : null}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -875,6 +904,11 @@ export default function StudentDashboard({
               <span className="muted">{selectedItemCount(cart)} items</span>
             </div>
             <p className="muted student-menu-list-note">Choose what sounds good, then add it straight to your bag.</p>
+            {vendorIsClosed ? (
+              <p className="message info student-vendor-closed-message">
+                This kitchen is temporarily closed. You can still browse the menu, but new orders are paused right now.
+              </p>
+            ) : null}
             {!vendorProfileId ? (
               <div className="empty-state compact student-food-empty">
                 <strong>Choose a kitchen to get started</strong>
@@ -925,7 +959,7 @@ export default function StudentDashboard({
                         <button
                           type="button"
                           onClick={() => handleQuantityAdjust(item.id, (cart[item.id] ?? 0) + 1)}
-                          disabled={actionPending}
+                          disabled={actionPending || vendorIsClosed}
                         >
                           +
                         </button>
@@ -948,7 +982,7 @@ export default function StudentDashboard({
                   <h3>Checkout</h3>
                   <p className="muted">
                     {selectedVendor
-                      ? `Ordering from ${selectedVendor.business_name || selectedVendor.full_name || "your vendor"}`
+                      ? `Ordering from ${vendorDisplayName(selectedVendor)}`
                       : "Choose a vendor and drop-off point to continue."}
                   </p>
                 </div>
@@ -1039,6 +1073,11 @@ export default function StudentDashboard({
                 Need GHS {formatAmount(totalAmountMc)}. Available GHS {formatAmount(availableBalanceMc)}.
               </p>
             ) : null}
+            {vendorIsClosed ? (
+              <p className="message info student-vendor-closed-message">
+                Ordering is paused until this vendor reopens. Your wallet balance stays untouched until you place a new order.
+              </p>
+            ) : null}
 
             <div className="student-checkout-footer">
               <p className="muted student-checkout-note">
@@ -1049,10 +1088,10 @@ export default function StudentDashboard({
                 className="cta-wide student-checkout-submit"
                 onClick={onPlaceOrder}
                 aria-busy={actionPending}
-                disabled={actionPending || !vendorProfileId || subtotalMc <= 0 || insufficientBalance || !selectedDropoffLocationId}
+                disabled={!canSubmitOrder}
               >
                 <ShoppingBag size={16} strokeWidth={1.9} />
-                {actionPending ? "Placing..." : insufficientBalance ? "Top Up to Order" : "Place Order"}
+                {actionPending ? "Placing..." : vendorIsClosed ? "Kitchen Closed" : insufficientBalance ? "Top Up to Order" : "Place Order"}
               </button>
             </div>
           </article>
@@ -1139,7 +1178,7 @@ export default function StudentDashboard({
                               {issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)) ? "Issue open" : "Report issue"}
                             </button>
                           ) : null}
-                          {isScheduledOrderLocked(order) ? (
+                          {canStudentCancelOrder(order) ? (
                             <button
                               type="button"
                               className="ghost compact-button"
@@ -1227,7 +1266,7 @@ export default function StudentDashboard({
             <StudentOrderCard
               order={trackedOrder}
               issue={issueByOrderId.get(trackedOrder?.id)}
-              canCancel={isScheduledOrderLocked(trackedOrder)}
+              canCancel={canStudentCancelOrder(trackedOrder)}
               hasActiveDeliveryPin={hasActiveDeliveryPin(trackedOrder)}
               actionPending={actionPending}
               onCancelScheduledOrder={onCancelScheduledOrder}

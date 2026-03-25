@@ -64,6 +64,7 @@ import {
   initializePaystackTopup,
   completeOnboarding,
   setRiderOnlineState,
+  setVendorOpenState,
   signUp,
   signInWithPassword,
   signOut,
@@ -102,6 +103,18 @@ function profileDisplayName(profile) {
 function getStudentOrderTotal(menuItems, cart, deliveryFeeMc) {
   const subtotalMc = menuItems.reduce((sum, item) => sum + (item.price_mc * (cart[item.id] ?? 0)), 0);
   return subtotalMc + (subtotalMc > 0 ? deliveryFeeMc : 0);
+}
+
+function preferredStudentVendorId(vendors, currentVendorId) {
+  if (!Array.isArray(vendors) || vendors.length === 0) {
+    return "";
+  }
+
+  if (currentVendorId && vendors.some((vendor) => vendor.id === currentVendorId)) {
+    return currentVendorId;
+  }
+
+  return vendors.find((vendor) => vendor.is_open !== false)?.id ?? vendors[0]?.id ?? "";
 }
 
 function toIsoStringFromDatetimeLocal(value) {
@@ -465,7 +478,7 @@ export default function App() {
           const nextTopupRequests = await getMyTopupTransactions();
 
           if (ignore) return;
-          const nextVendorId = studentForm.vendor_profile_id || nextVendors[0]?.id || "";
+          const nextVendorId = preferredStudentVendorId(nextVendors, studentForm.vendor_profile_id);
           const nextMenuItems = nextVendorId
             ? await getVendorMenuItems(nextVendorId)
             : [];
@@ -588,25 +601,33 @@ export default function App() {
     const nextOrders = await getOrdersForRole();
     const [
       nextWallet,
+      nextVendors,
       nextDropoffLocations,
       nextNotifications,
       nextTopupRequests,
       nextIssues,
     ] = await Promise.all([
       getMyWallet(),
+      getDirectoryOptions("vendors"),
       getDropoffLocations(),
       getMyNotifications(),
       getMyTopupTransactions(),
       getVisibleOrderIssues(),
     ]);
-    const nextMenuItems = studentForm.vendor_profile_id
-      ? await getVendorMenuItems(studentForm.vendor_profile_id)
+    const nextVendorId = preferredStudentVendorId(nextVendors, studentForm.vendor_profile_id);
+    const nextMenuItems = nextVendorId
+      ? await getVendorMenuItems(nextVendorId)
       : [];
 
     setOrders(nextOrders);
     setOrderIssues(nextIssues);
     setWallet(nextWallet);
+    setVendors(nextVendors);
     setDropoffLocations(nextDropoffLocations);
+    setStudentForm((current) => ({
+      ...current,
+      vendor_profile_id: nextVendorId,
+    }));
     setStudentMenuItems(nextMenuItems.filter((item) => item.is_active));
     setVendorEarnings([]);
     setAvailableJobs([]);
@@ -1079,6 +1100,16 @@ export default function App() {
       return;
     }
 
+    const selectedVendor = vendors.find((vendor) => vendor.id === studentForm.vendor_profile_id) ?? null;
+
+    if (selectedVendor?.is_open === false) {
+      setStatus({
+        type: "error",
+        message: "This vendor is temporarily closed right now. Please choose another kitchen or come back shortly.",
+      });
+      return;
+    }
+
     const selectedDropoffLocation = dropoffLocations.find((location) => location.id === studentForm.dropoff_location_id) ?? null;
 
     if (!selectedDropoffLocation) {
@@ -1264,7 +1295,7 @@ export default function App() {
         order_id: orderId,
         next_status: "cancelled",
       }),
-      "Scheduled order cancelled and credits released.",
+      "Order cancelled and reserved credits released.",
     );
   }
 
@@ -1308,6 +1339,17 @@ export default function App() {
         requested_amount_ghs: Number(requestedAmountGhs.toFixed(2)),
       }),
       "Payout request submitted.",
+    );
+  }
+
+  async function handleToggleVendorOpen() {
+    const nextOpenState = !profile?.vendor_is_open;
+
+    await runAction(
+      async () => setVendorOpenState({ is_open: nextOpenState }),
+      nextOpenState
+        ? "Store reopened. Students can place new orders again."
+        : "Store closed. New student orders are paused.",
     );
   }
 
@@ -2274,6 +2316,7 @@ export default function App() {
           approvalStatus={profile.vendor_status}
           approvalNote={profile.vendor_review_note}
           isApproved={Boolean(profile.vendor_is_approved)}
+          isOpen={Boolean(profile.vendor_is_open)}
           maxActiveOrders={profile.vendor_max_active_orders ?? 6}
           orders={orders}
           issues={orderIssues}
@@ -2281,6 +2324,7 @@ export default function App() {
           payoutRequests={payoutRequests}
           onTransition={handleTransition}
           onRequestPayout={handleRequestVendorPayout}
+          onToggleOpen={handleToggleVendorOpen}
           actionPending={actionPending}
           status={status}
           menuItems={vendorMenuItems}

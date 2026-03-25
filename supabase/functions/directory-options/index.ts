@@ -50,7 +50,7 @@ Deno.serve(async (request) => {
     const statusTable = directory === "vendors" ? "vendors" : "riders";
     const statusColumn = directory === "vendors" ? "is_approved" : "is_verified";
     const selectFields = directory === "vendors"
-      ? `id, full_name, business_name, campus, role, ${statusTable}!inner(profile_id, is_approved)`
+      ? `id, full_name, business_name, campus, role, ${statusTable}!inner(profile_id, is_approved, is_open)`
       : `id, full_name, campus, role, ${statusTable}!inner(profile_id, is_verified, is_online)`;
 
     let query = supabase
@@ -80,6 +80,7 @@ Deno.serve(async (request) => {
         business_name: "business_name" in row ? row.business_name : null,
         campus: "campus" in row ? row.campus : null,
         role: row.role,
+        is_open: directory === "vendors" ? row.vendors?.is_open !== false : undefined,
       })),
     });
   } catch (error) {

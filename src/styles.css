@@ -3261,9 +3261,43 @@ h3 {
   min-width: 0;
 }
 
+.vendor-chip-copy {
+  display: grid;
+  gap: 0.12rem;
+}
+
+.vendor-chip-copy strong {
+  font-size: 0.92rem;
+}
+
 .vendor-card-copy span {
   color: #66786e;
   font-size: 0.88rem;
+}
+
+.vendor-chip-status {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #9a5f22;
+}
+
+.vendor-chip.closed {
+  background: linear-gradient(180deg, rgba(255, 251, 246, 0.95), rgba(250, 239, 229, 0.9));
+  border-color: rgba(212, 135, 64, 0.18);
+  color: var(--text-primary);
+}
+
+.student-menu-shell .vendor-chip.closed.active,
+.vendor-preview-list .vendor-chip.closed.active {
+  background: linear-gradient(135deg, #e6a25a 0%, #bb6f2a 100%);
+  color: #fff;
+  box-shadow: 0 14px 24px rgba(187, 111, 42, 0.22);
+}
+
+.student-menu-shell .vendor-chip.closed.active .vendor-chip-status,
+.vendor-preview-list .vendor-chip.closed.active .vendor-chip-status {
+  color: rgba(255, 244, 232, 0.88);
 }
 
 .vendor-preview-list .vendor-chip.active .vendor-card-copy span {
@@ -3272,6 +3306,16 @@ h3 {
 
 .vendor-preview-list .vendor-chip.active {
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+}
+
+.student-vendor-closed-message,
+.student-order-lock-note {
+  margin-bottom: 0;
+}
+
+.student-order-lock-note {
+  font-size: 0.92rem;
+  line-height: 1.45;
 }
 
 .checkout-card {

@@ -344,7 +344,7 @@ export async function getMyProfile() {
   if (data.role === "vendor") {
     const { data: vendorStatus, error: vendorError } = await supabase
       .from("vendors")
-      .select("is_approved, approved_at, rejected_at, review_note, max_active_orders")
+      .select("is_approved, is_open, approved_at, rejected_at, review_note, max_active_orders")
       .eq("profile_id", userId)
       .maybeSingle();
 
@@ -355,6 +355,7 @@ export async function getMyProfile() {
     return {
       ...data,
       vendor_is_approved: Boolean(vendorStatus?.is_approved),
+      vendor_is_open: vendorStatus?.is_open !== false,
       vendor_approved_at: vendorStatus?.approved_at ?? null,
       vendor_rejected_at: vendorStatus?.rejected_at ?? null,
       vendor_review_note: vendorStatus?.review_note ?? null,
@@ -1198,6 +1199,10 @@ export async function confirmOrderPickup(payload) {
 
 export async function setRiderOnlineState(payload) {
   return invokeFunction("rider-set-online-state", payload);
+}
+
+export async function setVendorOpenState(payload) {
+  return invokeFunction("vendor-set-open-state", payload);
 }
 
 export async function confirmDelivery(payload) {

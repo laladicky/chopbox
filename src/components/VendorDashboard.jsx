@@ -426,6 +426,7 @@ export default function VendorDashboard({
   approvalStatus,
   approvalNote,
   isApproved,
+  isOpen,
   maxActiveOrders = 6,
   orders,
   issues,
@@ -433,6 +434,7 @@ export default function VendorDashboard({
   payoutRequests,
   onTransition,
   onRequestPayout,
+  onToggleOpen,
   actionPending,
   status,
   menuItems,
@@ -506,6 +508,7 @@ export default function VendorDashboard({
           </div>
           <div className="pill-row">
             <span className="pill">{statusLabel}</span>
+            <span className="pill">{isOpen ? "open for orders" : "temporarily closed"}</span>
             <span className="pill">{currentQueueLoad}/{vendorCapacityLimit} active</span>
             <span className="pill">{scheduledOrders.length} scheduled</span>
             <span className="pill">{activeMenuItems.length} active items</span>
@@ -583,6 +586,51 @@ export default function VendorDashboard({
           </p>
         </article>
       ) : null}
+
+      <article className="card full-width">
+        <div className="section-title-row">
+          <div>
+            <p className="eyebrow-label">Availability</p>
+            <h2 className="heading-with-icon">
+              <Store size={17} strokeWidth={1.9} />
+              Store availability
+            </h2>
+          </div>
+          <button
+            type="button"
+            className={isOpen ? "secondary" : ""}
+            onClick={onToggleOpen}
+            aria-busy={actionPending}
+            disabled={actionPending || !isApproved}
+          >
+            <Store size={15} strokeWidth={1.9} />
+            {actionPending ? "Updating..." : isOpen ? "Close store" : "Reopen store"}
+          </button>
+        </div>
+
+        <div className="split-grid">
+          <div className="surface-strip">
+            <span className="eyebrow-label">Now accepting</span>
+            <strong>{isOpen ? "Open for new orders" : "Temporarily closed"}</strong>
+            <span className="muted">
+              {isOpen
+                ? "Students can place new orders right now."
+                : "Students can still browse the menu, but checkout is paused until you reopen."}
+            </span>
+          </div>
+          <div className="surface-strip">
+            <span className="eyebrow-label">Menu item availability</span>
+            <strong>{activeMenuItems.length} active items</strong>
+            <span className="muted">Inactive items stay hidden from students until you mark them active again.</span>
+          </div>
+        </div>
+
+        {!isApproved ? (
+          <p className="message info">
+            Open and closed controls become active after vendor approval is complete.
+          </p>
+        ) : null}
+      </article>
 
       <article className="card full-width">
         <div className="section-title-row">
@@ -1040,7 +1088,7 @@ export default function VendorDashboard({
           </div>
           <Store size={18} strokeWidth={1.9} className="section-icon" />
         </div>
-        <p className="muted">Keep active items visible. Mark items inactive when they are unavailable.</p>
+        <p className="muted">Keep active items visible to students. Mark items inactive when they are unavailable or sold out.</p>
         {actionPending ? <p className="muted">Updating vendor menu...</p> : null}
         {menuItems.length === 0 ? (
           <p className="muted">Add your first menu item.</p>
