@@ -1,19 +1,25 @@
 import { useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, Store } from "lucide-react";
+import sceneOne from "../assets/illustrations/onboarding/scene-1.svg";
+import sceneTwo from "../assets/illustrations/onboarding/scene-2.svg";
+import sceneThree from "../assets/illustrations/onboarding/scene-3.svg";
 
 const STORY_SLIDES = [
   {
     id: "campus-life",
+    illustration: sceneOne,
     title: "Campus life moves fast.",
     subtitle: "You plan your meals... then everything changes.",
   },
   {
     id: "food-falls-through",
+    illustration: sceneTwo,
     title: "Some days, food just doesn't happen.",
     subtitle: "Busy schedule. Long queues. Money gone faster than expected.",
   },
   {
     id: "chopbox-sorted",
+    illustration: sceneThree,
     title: "ChopBox keeps your meals sorted.",
     subtitle: "Top up. Order anytime. Your food budget stays on track.",
   },
@@ -96,6 +102,9 @@ export default function MicroStoryIntro({ onDone }) {
             {STORY_SLIDES.map((slide, index) => (
               <article className="story-slide" key={slide.id}>
                 <span className="story-slide-index">0{index + 1}</span>
+                <div className="story-illustration-shell" aria-hidden="true">
+                  <img className="story-illustration" src={slide.illustration} alt="" />
+                </div>
                 <div className="story-copy">
                   <h2>{slide.title}</h2>
                   <p>{slide.subtitle}</p>

@@ -386,10 +386,11 @@ label span {
 .story-slide {
   min-width: 100%;
   display: grid;
+  grid-template-rows: auto minmax(180px, 1fr) auto;
   gap: 1rem;
   padding: 1.1rem;
   border-radius: var(--radius-lg);
-  min-height: 300px;
+  min-height: 360px;
   background:
     radial-gradient(circle at top right, rgba(240, 139, 62, 0.12), transparent 26%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(245, 249, 246, 0.88));
@@ -411,11 +412,30 @@ label span {
   letter-spacing: 0.08em;
 }
 
+.story-illustration-shell {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  padding: 0.75rem;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.08), transparent 32%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(246, 249, 247, 0.86));
+  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.04);
+}
+
+.story-illustration {
+  width: min(100%, 240px);
+  max-height: 180px;
+  display: block;
+  object-fit: contain;
+}
+
 .story-copy {
   display: grid;
   gap: 0.85rem;
-  align-content: end;
-  min-height: 100%;
+  align-content: start;
+  min-height: 0;
 }
 
 .story-copy h2 {
