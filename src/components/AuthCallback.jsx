@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Store } from "lucide-react";
+import brandFullLogo from "../assets/branding/chopbox-logo-full.png";
 import { getMyProfile, getSession } from "../lib/api.js";
 
 export default function AuthCallback({ onResolved }) {
@@ -55,12 +55,9 @@ export default function AuthCallback({ onResolved }) {
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <div className="brand-lockup auth-brand">
-          <div className="brand-mark">
-            <Store size={18} strokeWidth={2} />
-          </div>
-          <div>
-            <p className="eyebrow">ChopBox</p>
+        <div className="auth-brand auth-logo-block">
+          <img src={brandFullLogo} alt="ChopBox" className="auth-logo-image" />
+          <div className="auth-brand-copy">
             <h1>Finishing sign in</h1>
           </div>
         </div>

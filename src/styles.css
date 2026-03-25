@@ -575,8 +575,25 @@ label span {
   gap: 0.85rem;
 }
 
+.brand-icon-image {
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
 .brand-copy {
+  display: grid;
+  gap: 0.22rem;
   min-width: 0;
+}
+
+.brand-wordmark-image {
+  display: block;
+  width: auto;
+  max-width: min(160px, 100%);
+  height: 1.15rem;
+  object-fit: contain;
 }
 
 .brand-copy h1 {
@@ -597,6 +614,27 @@ label span {
 
 .auth-brand {
   margin-bottom: 1rem;
+}
+
+.auth-logo-block {
+  display: grid;
+  gap: 0.85rem;
+  justify-items: start;
+}
+
+.auth-logo-image {
+  display: block;
+  width: min(300px, 100%);
+  height: auto;
+}
+
+.auth-brand-copy {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.auth-brand-copy h1 {
+  margin-bottom: 0;
 }
 
 .auth-terms-note {
@@ -2205,6 +2243,13 @@ h3 {
   min-width: 0;
 }
 
+.student-mobile-brand-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
 .student-mobile-brand-mark {
   width: 2.65rem;
   height: 2.65rem;
@@ -2219,7 +2264,17 @@ h3 {
 }
 
 .student-mobile-brand-copy {
+  display: grid;
+  gap: 0.2rem;
   min-width: 0;
+}
+
+.student-mobile-wordmark {
+  display: block;
+  width: auto;
+  max-width: min(130px, 100%);
+  height: 0.95rem;
+  object-fit: contain;
 }
 
 .student-mobile-brand-copy h1 {
@@ -4373,6 +4428,16 @@ textarea:focus {
     gap: 0.7rem;
   }
 
+  .brand-icon-image {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+
+  .brand-wordmark-image {
+    max-width: 132px;
+    height: 1rem;
+  }
+
   .brand-mark {
     width: 2.1rem;
     height: 2.1rem;
@@ -4386,6 +4451,10 @@ textarea:focus {
   .brand-copy h1 {
     font-size: 1.25rem;
     line-height: 1.05;
+  }
+
+  .auth-logo-image {
+    width: min(260px, 100%);
   }
 
   .role-picker {

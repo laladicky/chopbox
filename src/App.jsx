@@ -1,5 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, LifeBuoy, LogOut, MailCheck, ReceiptText, RefreshCw, Settings, WalletMinimal, Store } from "lucide-react";
+import { Bell, ChevronDown, LifeBuoy, LogOut, MailCheck, ReceiptText, RefreshCw, Settings, WalletMinimal } from "lucide-react";
+import brandIcon from "./assets/branding/chopbox-icon-64.png";
+import brandWordmark from "./assets/branding/chopbox-wordmark.png";
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
 import ProfileAvatar from "./components/ProfileAvatar.jsx";
@@ -2813,11 +2815,9 @@ export default function App() {
     <main className={`app-shell role-${profile?.role ?? "guest"} ${shellPageClass}`}>
       <header className="app-header">
         <div className="brand-lockup">
-          <div className="brand-mark">
-            <Store size={18} strokeWidth={2} />
-          </div>
+          <img src={brandIcon} alt="" className="brand-icon-image" />
           <div className="brand-copy">
-            <p className="eyebrow">ChopBox</p>
+            <img src={brandWordmark} alt="ChopBox" className="brand-wordmark-image" />
             <h1>{roleTitle(profile?.role)}</h1>
           </div>
         </div>

@@ -18,6 +18,8 @@ import {
   Truck,
   WalletMinimal,
 } from "lucide-react";
+import brandIcon from "../assets/branding/chopbox-icon-64.png";
+import brandWordmark from "../assets/branding/chopbox-wordmark.png";
 import DropoffLocationPicker from "./DropoffLocationPicker.jsx";
 import {
   formatDropoffMeta,
@@ -791,11 +793,9 @@ export default function StudentDashboard({
       <div className={mobileProfileMenuOpen ? "student-mobile-shell menu-open" : "student-mobile-shell"}>
         <div className="student-mobile-header">
           <div className="student-mobile-brand">
-            <div className="student-mobile-brand-mark">
-              <Store size={17} strokeWidth={2} />
-            </div>
+            <img src={brandIcon} alt="" className="student-mobile-brand-icon" />
             <div className="student-mobile-brand-copy">
-              <p className="student-mobile-brand-label">ChopBox</p>
+              <img src={brandWordmark} alt="ChopBox" className="student-mobile-wordmark" />
               <h1>Student</h1>
             </div>
           </div>
