@@ -361,6 +361,7 @@ export default function App() {
   const [termsAcceptedChecked, setTermsAcceptedChecked] = useState(false);
   const profileMenuRef = useRef(null);
   const actionLockRef = useRef(false);
+  const sessionUserId = session?.user?.id ?? "";
 
   function navigateTo(nextPath) {
     if (window.location.pathname === nextPath) return;
@@ -457,7 +458,7 @@ export default function App() {
       setAuthMessage("");
       setAuthError("");
     }
-  }, [session]);
+  }, [sessionUserId]);
 
   useEffect(() => {
     if (!status?.message || status.persist) {
