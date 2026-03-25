@@ -39,12 +39,19 @@ export default function SettingsPage({
   roleLabel,
   pending,
   verificationPending,
+  pushConfigured,
+  pushSupported,
+  pushPermissionState,
+  pushEnabled,
+  pushPending,
   onBack,
   onOpenProfile,
   onOpenSupport,
   onOpenTerms,
   onResendVerification,
   onSaveNotificationPreferences,
+  onEnablePushNotifications,
+  onDisablePushNotifications,
   onChangePassword,
   onSignOut,
 }) {
@@ -66,6 +73,15 @@ export default function SettingsPage({
     [profile?.notification_preferences],
   );
   const preferencesChanged = preferenceSignature !== savedPreferenceSignature;
+  const pushStatusMessage = !pushConfigured
+    ? "Push notifications are not configured for this deployment yet."
+    : !pushSupported
+      ? "This browser does not support push notifications."
+      : pushPermissionState === "denied"
+        ? "Notifications are blocked in this browser. Allow them in browser settings to receive live updates."
+        : pushEnabled
+          ? `This ${roleLabel.toLowerCase()} install can receive live order and delivery updates on this device.`
+          : "Enable push notifications for faster order, payout, and delivery updates on this device.";
 
   async function handlePasswordSubmit(event) {
     event.preventDefault();
@@ -231,6 +247,22 @@ export default function SettingsPage({
           </div>
 
           <div className="stack">
+            <div className={pushEnabled ? "settings-push-callout surface-strip verified" : "settings-push-callout surface-strip"}>
+              <div className="settings-row-copy">
+                <strong>Push notifications</strong>
+                <p className="muted">{pushStatusMessage}</p>
+              </div>
+              <button
+                type="button"
+                className="secondary"
+                onClick={pushEnabled ? onDisablePushNotifications : onEnablePushNotifications}
+                aria-busy={pushPending}
+                disabled={pushPending || !pushConfigured || !pushSupported || pushPermissionState === "denied"}
+              >
+                {pushPending ? "Updating..." : pushEnabled ? "Disable push" : "Enable push"}
+              </button>
+            </div>
+
             {[
               {
                 id: "order_updates",

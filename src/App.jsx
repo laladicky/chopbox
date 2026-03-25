@@ -47,6 +47,7 @@ import {
   assignRider,
   markAllNotificationsRead,
   markNotificationRead,
+  removePushDeviceToken,
   resendVerificationEmail,
   requestPasswordReset,
   requestRiderPayout,
@@ -68,8 +69,11 @@ import {
   updateVendorMenuItem,
   uploadVendorMenuItemImage,
   uploadMyAvatar,
+  upsertPushDeviceToken,
   verifyPaystackTopup,
 } from "./lib/api.js";
+import { deleteCurrentPushToken, getCurrentPushToken, getPushPermissionState, isPushNotificationSupported } from "./lib/push.js";
+import { isPushMessagingConfigured, isRoleDashboardPath, isSpecialAppPath, roleDashboardPath, syncManifestHref } from "./lib/pwa.js";
 import { hasAcceptedCurrentTerms } from "./lib/terms.js";
 
 const DEFAULT_DELIVERY_FEE_MC = 5;
@@ -626,6 +630,10 @@ export default function App() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [studentOrderConfirmation, setStudentOrderConfirmation] = useState(null);
   const [termsAcceptedChecked, setTermsAcceptedChecked] = useState(false);
+  const [pushPending, setPushPending] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushToken, setPushToken] = useState("");
+  const [pushPermissionState, setPushPermissionState] = useState(() => getPushPermissionState());
   const profileMenuRef = useRef(null);
   const actionLockRef = useRef(false);
   const reconcileStateRef = useRef({
@@ -639,6 +647,10 @@ export default function App() {
     if (window.location.pathname === nextPath) return;
     window.history.pushState({}, "", nextPath);
     setPathname(nextPath);
+  }
+
+  function currentRoleInstallScope(roleOverride = profile?.role) {
+    return roleDashboardPath(roleOverride);
   }
 
   function completeStoryIntro() {
@@ -705,6 +717,46 @@ export default function App() {
 
     return () => {
       window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
+
+  useEffect(() => {
+    syncManifestHref(pathname, profile?.role);
+  }, [pathname, profile?.role]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !profile?.role) {
+      return;
+    }
+
+    if (isSpecialAppPath(pathname)) {
+      return;
+    }
+
+    const nextDashboardPath = roleDashboardPath(profile.role);
+
+    if (pathname !== nextDashboardPath) {
+      navigateTo(nextDashboardPath);
+    }
+  }, [pathname, profile?.role]);
+
+  useEffect(() => {
+    if (!isPushNotificationSupported()) {
+      setPushPermissionState("unsupported");
+      return undefined;
+    }
+
+    const syncPermissionState = () => {
+      setPushPermissionState(getPushPermissionState());
+    };
+
+    syncPermissionState();
+    window.addEventListener("focus", syncPermissionState);
+    document.addEventListener("visibilitychange", syncPermissionState);
+
+    return () => {
+      window.removeEventListener("focus", syncPermissionState);
+      document.removeEventListener("visibilitychange", syncPermissionState);
     };
   }, []);
 
@@ -1420,12 +1472,6 @@ export default function App() {
     };
   }, [session, profile?.id, profile?.role]);
 
-  useEffect(() => {
-    if (profile?.role === "admin" && pathname !== "/admin" && pathname !== "/terms" && pathname !== "/profile" && pathname !== "/settings" && pathname !== "/support") {
-      navigateTo("/admin");
-    }
-  }, [profile?.role, pathname]);
-
   async function handleSignIn({ email, password }) {
     const normalizedEmail = String(email ?? "").trim().toLowerCase();
 
@@ -1542,6 +1588,139 @@ export default function App() {
     }
   }
 
+  useEffect(() => {
+    if (!session || !profile?.role) {
+      setPushEnabled(false);
+      setPushToken("");
+      return;
+    }
+
+    if (!isPushMessagingConfigured() || !isPushNotificationSupported()) {
+      setPushEnabled(false);
+      setPushToken("");
+      return;
+    }
+
+    if (getPushPermissionState() !== "granted") {
+      setPushEnabled(false);
+      setPushToken("");
+      return;
+    }
+
+    let cancelled = false;
+
+    async function syncPushToken() {
+      try {
+        const installScope = roleDashboardPath(profile.role);
+        const result = await getCurrentPushToken({ requestPermission: false });
+
+        if (!result.token) {
+          if (!cancelled) {
+            setPushEnabled(false);
+            setPushToken("");
+          }
+          return;
+        }
+
+        await upsertPushDeviceToken({
+          role: profile.role,
+          install_scope: installScope,
+          fcm_token: result.token,
+        });
+
+        if (!cancelled) {
+          setPushPermissionState(result.permission);
+          setPushToken(result.token);
+          setPushEnabled(true);
+        }
+      } catch {
+        if (!cancelled) {
+          setPushEnabled(false);
+          setPushToken("");
+        }
+      }
+    }
+
+    syncPushToken();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user?.id, profile?.role]);
+
+  async function handleEnablePushNotifications() {
+    if (!profile?.role) {
+      return false;
+    }
+
+    try {
+      setPushPending(true);
+      const installScope = currentRoleInstallScope(profile.role);
+      const result = await getCurrentPushToken({ requestPermission: true });
+
+      if (!result.token) {
+        setPushPermissionState(result.permission);
+        setStatus({
+          type: "info",
+          message: result.permission === "denied"
+            ? "Notifications are blocked in this browser."
+            : "Notification permission was not granted.",
+        });
+        return false;
+      }
+
+      await upsertPushDeviceToken({
+        role: profile.role,
+        install_scope: installScope,
+        fcm_token: result.token,
+      });
+
+      setPushPermissionState(result.permission);
+      setPushToken(result.token);
+      setPushEnabled(true);
+      setStatus({
+        type: "success",
+        message: "Push notifications enabled for this device.",
+      });
+      return true;
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Could not enable push notifications",
+      });
+      return false;
+    } finally {
+      setPushPending(false);
+    }
+  }
+
+  async function handleDisablePushNotifications() {
+    if (!profile?.role) {
+      return false;
+    }
+
+    try {
+      setPushPending(true);
+      await deleteCurrentPushToken().catch(() => false);
+      await removePushDeviceToken(currentRoleInstallScope(profile.role));
+      setPushToken("");
+      setPushEnabled(false);
+      setStatus({
+        type: "success",
+        message: "Push notifications disabled for this device.",
+      });
+      return true;
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Could not disable push notifications",
+      });
+      return false;
+    } finally {
+      setPushPending(false);
+    }
+  }
+
   async function handleSignOut() {
     await signOut();
   }
@@ -1588,7 +1767,7 @@ export default function App() {
         message: "Terms accepted.",
       });
       if (pathname === "/terms") {
-        navigateTo(nextProfile.role === "admin" ? "/admin" : "/");
+        navigateTo(roleDashboardPath(nextProfile.role));
       }
     } catch (error) {
       setStatus({
@@ -2715,7 +2894,7 @@ export default function App() {
           acceptanceChecked={termsAcceptedChecked}
           onAcceptanceCheckedChange={setTermsAcceptedChecked}
           onAccept={handleAcceptTerms}
-          onBack={() => navigateTo(session ? (profile?.role === "admin" ? "/admin" : "/") : "/")}
+          onBack={() => navigateTo(session ? roleDashboardPath(profile?.role) : "/")}
         />
       </Suspense>
     );
@@ -2786,7 +2965,7 @@ export default function App() {
           <p className="eyebrow">Admin</p>
           <h1>Admin access only</h1>
           <p className="muted">This route is reserved for ChopBox admin accounts.</p>
-          <button type="button" onClick={() => navigateTo("/")}>
+          <button type="button" onClick={() => navigateTo(roleDashboardPath(profile?.role))}>
             Back to app
           </button>
         </section>
@@ -2800,8 +2979,10 @@ export default function App() {
     && studentOrderTotalMc > 0
     && Number(wallet?.available_balance_mc ?? 0) < studentOrderTotalMc;
   const unreadNotificationCount = notifications.filter((notification) => !notification.is_read).length;
-  const dashboardPath = profile?.role === "admin" ? "/admin" : "/";
+  const dashboardPath = roleDashboardPath(profile?.role);
   const emailVerified = isEmailVerifiedUser(session?.user);
+  const pushConfigured = isPushMessagingConfigured();
+  const pushSupported = isPushNotificationSupported();
   const verificationEmail = String(session?.user?.email ?? pendingVerificationEmail ?? "").trim().toLowerCase();
   const shellPageClass = pathname === "/profile"
     ? "page-profile"
@@ -2979,12 +3160,19 @@ export default function App() {
             roleLabel={roleTitle(profile?.role)}
             pending={profilePending}
             verificationPending={verificationPending}
+            pushConfigured={pushConfigured}
+            pushSupported={pushSupported}
+            pushPermissionState={pushPermissionState}
+            pushEnabled={pushEnabled}
+            pushPending={pushPending}
             onBack={() => navigateTo(dashboardPath)}
             onOpenProfile={() => navigateTo("/profile")}
             onOpenSupport={() => navigateTo("/support")}
             onOpenTerms={() => navigateTo("/terms")}
             onResendVerification={handleResendVerification}
             onSaveNotificationPreferences={handleSaveNotificationPreferences}
+            onEnablePushNotifications={handleEnablePushNotifications}
+            onDisablePushNotifications={handleDisablePushNotifications}
             onChangePassword={handleChangePassword}
             onSignOut={() => {
               setProfileMenuOpen(false);

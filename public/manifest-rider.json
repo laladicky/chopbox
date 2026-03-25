@@ -1,0 +1,23 @@
+{
+  "id": "/rider",
+  "name": "ChopBox Rider",
+  "short_name": "ChopBox",
+  "description": "Rider jobs, delivery flow, and payouts.",
+  "display": "standalone",
+  "start_url": "/rider",
+  "scope": "/",
+  "background_color": "#fcf5e9",
+  "theme_color": "#176b4d",
+  "icons": [
+    {
+      "src": "/icons/chopbox-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/chopbox-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

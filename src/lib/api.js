@@ -714,6 +714,101 @@ export async function getMyNotifications() {
   }, CONNECTION_ISSUE_MESSAGE);
 }
 
+export async function getMyPushDeviceToken(installScope) {
+  return withRequestTimeout(async () => {
+    const userId = await requireCurrentUserId();
+    const normalizedScope = String(installScope ?? "").trim();
+
+    if (!normalizedScope) {
+      throw new Error("Install scope is required.");
+    }
+
+    const { data, error } = await supabase
+      .from("push_device_tokens")
+      .select("id, profile_id, role, install_scope, fcm_token, notifications_enabled, last_seen_at")
+      .eq("profile_id", userId)
+      .eq("install_scope", normalizedScope)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data ?? null;
+  }, CONNECTION_ISSUE_MESSAGE);
+}
+
+export async function upsertPushDeviceToken({
+  role,
+  install_scope,
+  fcm_token,
+  notifications_enabled = true,
+  user_agent = typeof navigator !== "undefined" ? navigator.userAgent : null,
+}) {
+  return withRequestTimeout(async () => {
+    const userId = await requireCurrentUserId();
+    const normalizedScope = String(install_scope ?? "").trim();
+    const normalizedToken = String(fcm_token ?? "").trim();
+
+    if (!role) {
+      throw new Error("Role is required.");
+    }
+
+    if (!normalizedScope) {
+      throw new Error("Install scope is required.");
+    }
+
+    if (!normalizedToken) {
+      throw new Error("Push token is required.");
+    }
+
+    const payload = {
+      profile_id: userId,
+      role,
+      install_scope: normalizedScope,
+      fcm_token: normalizedToken,
+      notifications_enabled: notifications_enabled !== false,
+      user_agent: user_agent ? String(user_agent) : null,
+      last_seen_at: new Date().toISOString(),
+    };
+
+    const { data, error } = await supabase
+      .from("push_device_tokens")
+      .upsert(payload, { onConflict: "profile_id,install_scope" })
+      .select("id, profile_id, role, install_scope, fcm_token, notifications_enabled, last_seen_at")
+      .single();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data;
+  }, CONNECTION_ISSUE_MESSAGE);
+}
+
+export async function removePushDeviceToken(installScope) {
+  return withRequestTimeout(async () => {
+    const userId = await requireCurrentUserId();
+    const normalizedScope = String(installScope ?? "").trim();
+
+    if (!normalizedScope) {
+      throw new Error("Install scope is required.");
+    }
+
+    const { error } = await supabase
+      .from("push_device_tokens")
+      .delete()
+      .eq("profile_id", userId)
+      .eq("install_scope", normalizedScope);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return true;
+  }, CONNECTION_ISSUE_MESSAGE);
+}
+
 export async function getVisibleOrderIssues() {
   return withRequestTimeout(async () => {
     const { data, error } = await supabase

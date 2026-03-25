@@ -2,6 +2,7 @@ import { requirePost, jsonResponse, readJson } from "../_shared/http.ts";
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { callBackendRpc } from "../_shared/wallet-flow.ts";
 import { parseDeliveryConfirmationPayload } from "../_shared/delivery-confirmation.ts";
+import { getOrderPushContext, sendPushNotification } from "../_shared/push.ts";
 
 Deno.serve(async (request) => {
   const earlyResponse = requirePost(request);
@@ -16,6 +17,26 @@ Deno.serve(async (request) => {
       ...payload,
       p_actor_profile_id: user.id,
     });
+
+    try {
+      const order = await getOrderPushContext(payload.p_order_id);
+
+      await sendPushNotification(
+        { profileIds: [order.student_profile_id] },
+        {
+          title: "Order delivered",
+          body: "Meal delivered. You're all set.",
+          url: "/student",
+          tag: `order-delivered-${payload.p_order_id}`,
+          data: {
+            orderId: payload.p_order_id,
+            category: "order",
+          },
+        },
+      );
+    } catch {
+      // Push delivery is best-effort and should not block delivery confirmation.
+    }
 
     return jsonResponse({ data: result });
   } catch (error) {
