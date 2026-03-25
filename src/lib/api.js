@@ -84,6 +84,8 @@ const DEFAULT_NOTIFICATION_PREFERENCES = {
   offers_promotions: false,
   support_updates: true,
 };
+const REQUEST_TIMEOUT_MS = 15000;
+const CONNECTION_ISSUE_MESSAGE = "Connection issue. Please try again.";
 
 function getAppUrl() {
   const configured = import.meta.env.VITE_APP_URL?.trim();
@@ -119,6 +121,38 @@ function normalizeNotificationPreferences(value) {
     offers_promotions: Boolean(source.offers_promotions),
     support_updates: source.support_updates !== false,
   };
+}
+
+function isLikelyConnectionIssue(value) {
+  const text = String(value ?? "").toLowerCase();
+  return text.includes("failed to fetch")
+    || text.includes("fetch failed")
+    || text.includes("networkerror")
+    || text.includes("network request failed")
+    || text.includes("load failed")
+    || text.includes("timed out")
+    || text.includes("timeout")
+    || text.includes("network error")
+    || text.includes("connection issue");
+}
+
+async function withRequestTimeout(work, message = CONNECTION_ISSUE_MESSAGE, timeoutMs = REQUEST_TIMEOUT_MS) {
+  let timeoutId;
+
+  try {
+    return await Promise.race([
+      Promise.resolve().then(work),
+      new Promise((_, reject) => {
+        timeoutId = window.setTimeout(() => {
+          reject(new Error(message));
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timeoutId) {
+      window.clearTimeout(timeoutId);
+    }
+  }
 }
 
 function validateUsername(value) {
@@ -190,6 +224,10 @@ function approvalStatusLabel(isApproved, rejectedAt) {
 }
 
 async function toErrorMessage(name, error, payload) {
+  if (isLikelyConnectionIssue(error?.message)) {
+    return CONNECTION_ISSUE_MESSAGE;
+  }
+
   if (payload?.error) {
     return payload.error;
   }
@@ -216,11 +254,15 @@ async function toErrorMessage(name, error, payload) {
     }
   }
 
-  return error?.message ?? `Failed to call ${name}`;
+  const fallback = error?.message ?? `Failed to call ${name}`;
+  return isLikelyConnectionIssue(fallback) ? CONNECTION_ISSUE_MESSAGE : fallback;
 }
 
 async function requireCurrentUserId() {
-  const { data, error } = await supabase.auth.getUser();
+  const { data, error } = await withRequestTimeout(
+    () => supabase.auth.getUser(),
+    CONNECTION_ISSUE_MESSAGE,
+  );
 
   if (error || !data.user) {
     throw new Error("Authentication required");
@@ -230,9 +272,10 @@ async function requireCurrentUserId() {
 }
 
 async function invokeFunction(name, body) {
-  const { data, error } = await supabase.functions.invoke(name, {
-    body,
-  });
+  const { data, error } = await withRequestTimeout(
+    () => supabase.functions.invoke(name, { body }),
+    CONNECTION_ISSUE_MESSAGE,
+  );
 
   if (error) {
     throw new Error(await toErrorMessage(name, error, data));
@@ -288,9 +331,12 @@ export async function requestPasswordReset(email) {
     throw new Error("Email is required.");
   }
 
-  const { data, error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
-    redirectTo: `${getAppUrl()}/reset-password`,
-  });
+  const { data, error } = await withRequestTimeout(
+    () => supabase.auth.resetPasswordForEmail(normalizedEmail, {
+      redirectTo: `${getAppUrl()}/reset-password`,
+    }),
+    CONNECTION_ISSUE_MESSAGE,
+  );
 
   if (error) {
     throw new Error(error.message);
@@ -306,13 +352,16 @@ export async function resendVerificationEmail(email) {
     throw new Error("Email is required.");
   }
 
-  const { data, error } = await supabase.auth.resend({
-    type: "signup",
-    email: normalizedEmail,
-    options: {
-      emailRedirectTo: `${getAppUrl()}/auth/callback`,
-    },
-  });
+  const { data, error } = await withRequestTimeout(
+    () => supabase.auth.resend({
+      type: "signup",
+      email: normalizedEmail,
+      options: {
+        emailRedirectTo: `${getAppUrl()}/auth/callback`,
+      },
+    }),
+    CONNECTION_ISSUE_MESSAGE,
+  );
 
   if (error) {
     throw new Error(error.message);
@@ -322,7 +371,10 @@ export async function resendVerificationEmail(email) {
 }
 
 export async function signOut() {
-  const { error } = await supabase.auth.signOut();
+  const { error } = await withRequestTimeout(
+    () => supabase.auth.signOut(),
+    CONNECTION_ISSUE_MESSAGE,
+  );
 
   if (error) {
     throw new Error(error.message);
@@ -330,7 +382,10 @@ export async function signOut() {
 }
 
 export async function getSession() {
-  const { data, error } = await supabase.auth.getSession();
+  const { data, error } = await withRequestTimeout(
+    () => supabase.auth.getSession(),
+    CONNECTION_ISSUE_MESSAGE,
+  );
 
   if (error) {
     throw new Error(error.message);
@@ -342,9 +397,12 @@ export async function getSession() {
 export async function updateMyPassword(password) {
   const nextPassword = validatePassword(password);
 
-  const { data, error } = await supabase.auth.updateUser({
-    password: nextPassword,
-  });
+  const { data, error } = await withRequestTimeout(
+    () => supabase.auth.updateUser({
+      password: nextPassword,
+    }),
+    CONNECTION_ISSUE_MESSAGE,
+  );
 
   if (error) {
     throw new Error(error.message);
@@ -360,66 +418,68 @@ export function onAuthStateChange(callback) {
 }
 
 export async function getMyProfile() {
-  const userId = await requireCurrentUserId();
-  const { data, error } = await supabase
-    .from("profiles")
-    .select(MY_PROFILE_SELECT)
-    .eq("id", userId)
-    .single();
+  return withRequestTimeout(async () => {
+    const userId = await requireCurrentUserId();
+    const { data, error } = await supabase
+      .from("profiles")
+      .select(MY_PROFILE_SELECT)
+      .eq("id", userId)
+      .single();
 
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  data.notification_preferences = normalizeNotificationPreferences(data.notification_preferences ?? DEFAULT_NOTIFICATION_PREFERENCES);
-
-  if (data.role === "vendor") {
-    const { data: vendorStatus, error: vendorError } = await supabase
-      .from("vendors")
-      .select("is_approved, is_open, approved_at, rejected_at, review_note, max_active_orders")
-      .eq("profile_id", userId)
-      .maybeSingle();
-
-    if (vendorError) {
-      throw new Error(vendorError.message);
+    if (error) {
+      throw new Error(error.message);
     }
 
-    return {
-      ...data,
-      vendor_is_approved: Boolean(vendorStatus?.is_approved),
-      vendor_is_open: vendorStatus?.is_open !== false,
-      vendor_approved_at: vendorStatus?.approved_at ?? null,
-      vendor_rejected_at: vendorStatus?.rejected_at ?? null,
-      vendor_review_note: vendorStatus?.review_note ?? null,
-      vendor_max_active_orders: Number(vendorStatus?.max_active_orders ?? 6),
-      vendor_status: approvalStatusLabel(vendorStatus?.is_approved, vendorStatus?.rejected_at),
-    };
-  }
+    data.notification_preferences = normalizeNotificationPreferences(data.notification_preferences ?? DEFAULT_NOTIFICATION_PREFERENCES);
 
-  if (data.role === "rider") {
-    const { data: riderStatus, error: riderError } = await supabase
-      .from("riders")
-      .select("is_verified, is_online, verified_at, rejected_at, review_note, max_active_orders")
-      .eq("profile_id", userId)
-      .maybeSingle();
+    if (data.role === "vendor") {
+      const { data: vendorStatus, error: vendorError } = await supabase
+        .from("vendors")
+        .select("is_approved, is_open, approved_at, rejected_at, review_note, max_active_orders")
+        .eq("profile_id", userId)
+        .maybeSingle();
 
-    if (riderError) {
-      throw new Error(riderError.message);
+      if (vendorError) {
+        throw new Error(vendorError.message);
+      }
+
+      return {
+        ...data,
+        vendor_is_approved: Boolean(vendorStatus?.is_approved),
+        vendor_is_open: vendorStatus?.is_open !== false,
+        vendor_approved_at: vendorStatus?.approved_at ?? null,
+        vendor_rejected_at: vendorStatus?.rejected_at ?? null,
+        vendor_review_note: vendorStatus?.review_note ?? null,
+        vendor_max_active_orders: Number(vendorStatus?.max_active_orders ?? 6),
+        vendor_status: approvalStatusLabel(vendorStatus?.is_approved, vendorStatus?.rejected_at),
+      };
     }
 
-    return {
-      ...data,
-      rider_is_verified: Boolean(riderStatus?.is_verified),
-      rider_is_online: Boolean(riderStatus?.is_online),
-      rider_verified_at: riderStatus?.verified_at ?? null,
-      rider_rejected_at: riderStatus?.rejected_at ?? null,
-      rider_review_note: riderStatus?.review_note ?? null,
-      rider_max_active_orders: Number(riderStatus?.max_active_orders ?? 2),
-      rider_status: approvalStatusLabel(riderStatus?.is_verified, riderStatus?.rejected_at),
-    };
-  }
+    if (data.role === "rider") {
+      const { data: riderStatus, error: riderError } = await supabase
+        .from("riders")
+        .select("is_verified, is_online, verified_at, rejected_at, review_note, max_active_orders")
+        .eq("profile_id", userId)
+        .maybeSingle();
 
-  return data;
+      if (riderError) {
+        throw new Error(riderError.message);
+      }
+
+      return {
+        ...data,
+        rider_is_verified: Boolean(riderStatus?.is_verified),
+        rider_is_online: Boolean(riderStatus?.is_online),
+        rider_verified_at: riderStatus?.verified_at ?? null,
+        rider_rejected_at: riderStatus?.rejected_at ?? null,
+        rider_review_note: riderStatus?.review_note ?? null,
+        rider_max_active_orders: Number(riderStatus?.max_active_orders ?? 2),
+        rider_status: approvalStatusLabel(riderStatus?.is_verified, riderStatus?.rejected_at),
+      };
+    }
+
+    return data;
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 export async function completeOnboarding(values) {
@@ -448,37 +508,39 @@ export async function completeOnboarding(values) {
 }
 
 export async function updateMyProfile(values) {
-  const userId = await requireCurrentUserId();
-  const payload = {
-    updated_at: new Date().toISOString(),
-  };
+  return withRequestTimeout(async () => {
+    const userId = await requireCurrentUserId();
+    const payload = {
+      updated_at: new Date().toISOString(),
+    };
 
-  if (Object.prototype.hasOwnProperty.call(values, "username")) {
-    payload.username = validateUsername(values.username);
-  }
+    if (Object.prototype.hasOwnProperty.call(values, "username")) {
+      payload.username = validateUsername(values.username);
+    }
 
-  if (Object.prototype.hasOwnProperty.call(values, "avatar_url")) {
-    payload.avatar_url = normalizeAvatarUrl(values.avatar_url);
-  }
+    if (Object.prototype.hasOwnProperty.call(values, "avatar_url")) {
+      payload.avatar_url = normalizeAvatarUrl(values.avatar_url);
+    }
 
-  if (Object.prototype.hasOwnProperty.call(values, "notification_preferences")) {
-    payload.notification_preferences = normalizeNotificationPreferences(values.notification_preferences);
-  }
+    if (Object.prototype.hasOwnProperty.call(values, "notification_preferences")) {
+      payload.notification_preferences = normalizeNotificationPreferences(values.notification_preferences);
+    }
 
-  const { data, error } = await supabase
-    .from("profiles")
-    .update(payload)
-    .eq("id", userId)
-    .select(MY_PROFILE_SELECT)
-    .single();
+    const { data, error } = await supabase
+      .from("profiles")
+      .update(payload)
+      .eq("id", userId)
+      .select(MY_PROFILE_SELECT)
+      .single();
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  data.notification_preferences = normalizeNotificationPreferences(data.notification_preferences ?? DEFAULT_NOTIFICATION_PREFERENCES);
+    data.notification_preferences = normalizeNotificationPreferences(data.notification_preferences ?? DEFAULT_NOTIFICATION_PREFERENCES);
 
-  return data;
+    return data;
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 export async function uploadMyAvatar(file) {
@@ -601,63 +663,71 @@ export async function acceptCurrentTerms() {
 }
 
 export async function getMyWallet() {
-  const userId = await requireCurrentUserId();
-  const { data, error } = await supabase
-    .from("wallet_accounts")
-    .select("id, available_balance_mc, reserved_balance_mc")
-    .eq("profile_id", userId)
-    .single();
+  return withRequestTimeout(async () => {
+    const userId = await requireCurrentUserId();
+    const { data, error } = await supabase
+      .from("wallet_accounts")
+      .select("id, available_balance_mc, reserved_balance_mc")
+      .eq("profile_id", userId)
+      .single();
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  return data;
+    return data;
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 export async function getMyTopupTransactions() {
-  const userId = await requireCurrentUserId();
-  const { data, error } = await supabase
-    .from("payment_transactions")
-    .select("id, wallet_account_id, gross_amount_ghs, credits_issued_mc, status, metadata, created_at, completed_at, reversed_at")
-    .eq("profile_id", userId)
-    .order("created_at", { ascending: false });
+  return withRequestTimeout(async () => {
+    const userId = await requireCurrentUserId();
+    const { data, error } = await supabase
+      .from("payment_transactions")
+      .select("id, wallet_account_id, gross_amount_ghs, credits_issued_mc, status, metadata, created_at, completed_at, reversed_at")
+      .eq("profile_id", userId)
+      .order("created_at", { ascending: false });
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  return (data ?? []).filter((row) => row?.metadata?.manual_topup_request || row?.metadata?.paystack_topup);
+    return (data ?? []).filter((row) => row?.metadata?.manual_topup_request || row?.metadata?.paystack_topup);
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 export async function getMyNotifications() {
-  const userId = await requireCurrentUserId();
-  const { data, error } = await supabase
-    .from("notifications")
-    .select("id, order_id, title, body, category, is_read, read_at, created_at")
-    .eq("profile_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(20);
+  return withRequestTimeout(async () => {
+    const userId = await requireCurrentUserId();
+    const { data, error } = await supabase
+      .from("notifications")
+      .select("id, order_id, title, body, category, is_read, read_at, created_at")
+      .eq("profile_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(20);
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  return data ?? [];
+    return data ?? [];
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 export async function getVisibleOrderIssues() {
-  const { data, error } = await supabase
-    .from("order_issues")
-    .select(ORDER_ISSUE_SELECT)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  return withRequestTimeout(async () => {
+    const { data, error } = await supabase
+      .from("order_issues")
+      .select(ORDER_ISSUE_SELECT)
+      .order("created_at", { ascending: false })
+      .limit(50);
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  return data ?? [];
+    return data ?? [];
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 export async function markNotificationRead(notificationId) {
@@ -695,9 +765,10 @@ export async function markAllNotificationsRead() {
 }
 
 export async function getOrdersForRole() {
-  const { data, error } = await supabase
-    .from("orders")
-    .select(`
+  return withRequestTimeout(async () => {
+    const { data, error } = await supabase
+      .from("orders")
+      .select(`
       id,
       order_code,
       student_profile_id,
@@ -744,42 +815,45 @@ export async function getOrdersForRole() {
         unit_price_mc,
         line_total_mc
       )
-    `)
-    .order("placed_at", { ascending: false });
+      `)
+      .order("placed_at", { ascending: false });
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  return data ?? [];
+    return data ?? [];
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 export async function getMyVendorEarnings() {
-  const userId = await requireCurrentUserId();
-  const { data, error } = await supabase
-    .from("vendor_earnings")
-    .select(`
-      id,
-      order_id,
-      vendor_profile_id,
-      net_amount_mc,
-      settlement_status,
-      available_at,
-      settled_at,
-      created_at,
-      payout_request_items (
+  return withRequestTimeout(async () => {
+    const userId = await requireCurrentUserId();
+    const { data, error } = await supabase
+      .from("vendor_earnings")
+      .select(`
         id,
-        payout_request_id
-      )
-    `)
-    .eq("vendor_profile_id", userId)
-    .order("created_at", { ascending: false });
+        order_id,
+        vendor_profile_id,
+        net_amount_mc,
+        settlement_status,
+        available_at,
+        settled_at,
+        created_at,
+        payout_request_items (
+          id,
+          payout_request_id
+        )
+      `)
+      .eq("vendor_profile_id", userId)
+      .order("created_at", { ascending: false });
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  return data ?? [];
+    return data ?? [];
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 async function getAdminAuditLogs() {
@@ -807,30 +881,31 @@ async function getAdminAuditLogs() {
 }
 
 export async function getAdminOpsSnapshot() {
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  const endOfToday = new Date(startOfToday);
-  endOfToday.setDate(endOfToday.getDate() + 1);
+  return withRequestTimeout(async () => {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const endOfToday = new Date(startOfToday);
+    endOfToday.setDate(endOfToday.getDate() + 1);
 
-  const [
-    latestOrdersResult,
-    operationalOrdersResult,
-    completedPerformanceOrdersResult,
-    todayOrdersResult,
-    orderEventsResult,
-    walletLedgerResult,
-    paymentTransactionsResult,
-    vendorEarningsResult,
-    riderEarningsResult,
-    payoutRequestsResult,
-    adminAuditLogsResult,
-    vendorProfilesResult,
-    vendorStatusesResult,
-    riderProfilesResult,
-    riderStatusesResult,
-    orderIssuesResult,
-    operationalSettingsResult,
-  ] = await Promise.all([
+    const [
+      latestOrdersResult,
+      operationalOrdersResult,
+      completedPerformanceOrdersResult,
+      todayOrdersResult,
+      orderEventsResult,
+      walletLedgerResult,
+      paymentTransactionsResult,
+      vendorEarningsResult,
+      riderEarningsResult,
+      payoutRequestsResult,
+      adminAuditLogsResult,
+      vendorProfilesResult,
+      vendorStatusesResult,
+      riderProfilesResult,
+      riderStatusesResult,
+      orderIssuesResult,
+      operationalSettingsResult,
+    ] = await Promise.all([
     supabase
       .from("orders")
       .select("id, order_code, student_profile_id, vendor_profile_id, rider_profile_id, student_username, rider_username, status, total_amount_mc, delivery_location, dropoff_location_id, dropoff_location_code, dropoff_location_name, dropoff_lat, dropoff_lng, dropoff_zone, dropoff_room_note, dropoff_display_address, gross_order_amount, platform_fee_amount, vendor_net_amount, rider_earning_amount, rider_earning_status, settlement_locked, scheduled_for, placed_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at, rejected_at, needs_admin_attention, admin_attention_note, admin_attention_flagged_at")
@@ -937,182 +1012,183 @@ export async function getAdminOpsSnapshot() {
       .from("operational_settings")
       .select("setting_key, value_integer, updated_at, updated_by_profile_id")
       .order("setting_key", { ascending: true }),
-  ]);
+    ]);
 
-  const results = [
-    latestOrdersResult,
-    operationalOrdersResult,
-    completedPerformanceOrdersResult,
-    todayOrdersResult,
-    orderEventsResult,
-    walletLedgerResult,
-    paymentTransactionsResult,
-    vendorEarningsResult,
-    riderEarningsResult,
-    payoutRequestsResult,
-    adminAuditLogsResult,
-    vendorProfilesResult,
-    vendorStatusesResult,
-    riderProfilesResult,
-    riderStatusesResult,
-    orderIssuesResult,
-    operationalSettingsResult,
-  ];
+    const results = [
+      latestOrdersResult,
+      operationalOrdersResult,
+      completedPerformanceOrdersResult,
+      todayOrdersResult,
+      orderEventsResult,
+      walletLedgerResult,
+      paymentTransactionsResult,
+      vendorEarningsResult,
+      riderEarningsResult,
+      payoutRequestsResult,
+      adminAuditLogsResult,
+      vendorProfilesResult,
+      vendorStatusesResult,
+      riderProfilesResult,
+      riderStatusesResult,
+      orderIssuesResult,
+      operationalSettingsResult,
+    ];
 
-  for (const result of results) {
-    if (result.error) {
-      throw new Error(result.error.message);
+    for (const result of results) {
+      if (result.error) {
+        throw new Error(result.error.message);
+      }
     }
-  }
 
-  const vendorStatusById = new Map((vendorStatusesResult.data ?? []).map((row) => [row.profile_id, row]));
-  const riderStatusById = new Map((riderStatusesResult.data ?? []).map((row) => [row.profile_id, row]));
-  const operationalOrders = operationalOrdersResult.data ?? [];
-  const activeIssueRows = (orderIssuesResult.data ?? []).filter((issue) => ["open", "in_review"].includes(issue.status));
-  const activeIssueOrderIds = new Set(activeIssueRows.map((issue) => issue.order_id));
-  const zoneRows = Array.from(
-    operationalOrders.reduce((map, order) => {
-      const zoneKey = order.dropoff_zone || "unassigned";
-      const current = map.get(zoneKey) ?? {
-        zone: zoneKey,
-        orders: 0,
-        delayed_orders: 0,
-      };
+    const vendorStatusById = new Map((vendorStatusesResult.data ?? []).map((row) => [row.profile_id, row]));
+    const riderStatusById = new Map((riderStatusesResult.data ?? []).map((row) => [row.profile_id, row]));
+    const operationalOrders = operationalOrdersResult.data ?? [];
+    const activeIssueRows = (orderIssuesResult.data ?? []).filter((issue) => ["open", "in_review"].includes(issue.status));
+    const activeIssueOrderIds = new Set(activeIssueRows.map((issue) => issue.order_id));
+    const zoneRows = Array.from(
+      operationalOrders.reduce((map, order) => {
+        const zoneKey = order.dropoff_zone || "unassigned";
+        const current = map.get(zoneKey) ?? {
+          zone: zoneKey,
+          orders: 0,
+          delayed_orders: 0,
+        };
 
-      current.orders += 1;
-      if (isAdminDelayedOrder(order)) {
-        current.delayed_orders += 1;
+        current.orders += 1;
+        if (isAdminDelayedOrder(order)) {
+          current.delayed_orders += 1;
+        }
+
+        map.set(zoneKey, current);
+        return map;
+      }, new Map()).values(),
+    ).sort((left, right) => {
+      if (right.orders !== left.orders) return right.orders - left.orders;
+      return left.zone.localeCompare(right.zone);
+    });
+    const issueTypeRows = Array.from(
+      activeIssueRows.reduce((map, issue) => {
+        map.set(issue.issue_type, (map.get(issue.issue_type) ?? 0) + 1);
+        return map;
+      }, new Map()).entries(),
+    ).map(([issue_type, count]) => ({ issue_type, count }))
+      .sort((left, right) => right.count - left.count);
+    const topVendorIssueRows = Array.from(
+      activeIssueRows.reduce((map, issue) => {
+        if (!issue.vendor_profile_id) return map;
+        map.set(issue.vendor_profile_id, (map.get(issue.vendor_profile_id) ?? 0) + 1);
+        return map;
+      }, new Map()).entries(),
+    ).map(([profile_id, issue_count]) => ({ profile_id, issue_count }))
+      .sort((left, right) => right.issue_count - left.issue_count)
+      .slice(0, 3);
+    const topRiderIssueRows = Array.from(
+      activeIssueRows.reduce((map, issue) => {
+        if (!issue.rider_profile_id) return map;
+        map.set(issue.rider_profile_id, (map.get(issue.rider_profile_id) ?? 0) + 1);
+        return map;
+      }, new Map()).entries(),
+    ).map(([profile_id, issue_count]) => ({ profile_id, issue_count }))
+      .sort((left, right) => right.issue_count - left.issue_count)
+      .slice(0, 3);
+    const activeVendorLoadById = operationalOrders.reduce((map, order) => {
+      if (!order.vendor_profile_id || !["placed", "accepted", "preparing", "ready_for_pickup", "rider_assigned"].includes(order.status)) {
+        return map;
       }
 
-      map.set(zoneKey, current);
+      map.set(order.vendor_profile_id, (map.get(order.vendor_profile_id) ?? 0) + 1);
       return map;
-    }, new Map()).values(),
-  ).sort((left, right) => {
-    if (right.orders !== left.orders) return right.orders - left.orders;
-    return left.zone.localeCompare(right.zone);
-  });
-  const issueTypeRows = Array.from(
-    activeIssueRows.reduce((map, issue) => {
-      map.set(issue.issue_type, (map.get(issue.issue_type) ?? 0) + 1);
-      return map;
-    }, new Map()).entries(),
-  ).map(([issue_type, count]) => ({ issue_type, count }))
-    .sort((left, right) => right.count - left.count);
-  const topVendorIssueRows = Array.from(
-    activeIssueRows.reduce((map, issue) => {
-      if (!issue.vendor_profile_id) return map;
-      map.set(issue.vendor_profile_id, (map.get(issue.vendor_profile_id) ?? 0) + 1);
-      return map;
-    }, new Map()).entries(),
-  ).map(([profile_id, issue_count]) => ({ profile_id, issue_count }))
-    .sort((left, right) => right.issue_count - left.issue_count)
-    .slice(0, 3);
-  const topRiderIssueRows = Array.from(
-    activeIssueRows.reduce((map, issue) => {
-      if (!issue.rider_profile_id) return map;
-      map.set(issue.rider_profile_id, (map.get(issue.rider_profile_id) ?? 0) + 1);
-      return map;
-    }, new Map()).entries(),
-  ).map(([profile_id, issue_count]) => ({ profile_id, issue_count }))
-    .sort((left, right) => right.issue_count - left.issue_count)
-    .slice(0, 3);
-  const activeVendorLoadById = operationalOrders.reduce((map, order) => {
-    if (!order.vendor_profile_id || !["placed", "accepted", "preparing", "ready_for_pickup", "rider_assigned"].includes(order.status)) {
-      return map;
-    }
+    }, new Map());
+    const activeRiderLoadById = operationalOrders.reduce((map, order) => {
+      if (!order.rider_profile_id || !["rider_assigned", "picked_up", "in_transit"].includes(order.status)) {
+        return map;
+      }
 
-    map.set(order.vendor_profile_id, (map.get(order.vendor_profile_id) ?? 0) + 1);
-    return map;
-  }, new Map());
-  const activeRiderLoadById = operationalOrders.reduce((map, order) => {
-    if (!order.rider_profile_id || !["rider_assigned", "picked_up", "in_transit"].includes(order.status)) {
+      map.set(order.rider_profile_id, (map.get(order.rider_profile_id) ?? 0) + 1);
       return map;
-    }
-
-    map.set(order.rider_profile_id, (map.get(order.rider_profile_id) ?? 0) + 1);
-    return map;
-  }, new Map());
-  const vendorApprovalRows = (vendorProfilesResult.data ?? []).map((row) => {
-    const status = vendorStatusById.get(row.id);
-    return {
-      ...row,
-      is_approved: Boolean(status?.is_approved),
-      is_open: status?.is_open !== false,
-      approved_at: status?.approved_at ?? null,
-      rejected_at: status?.rejected_at ?? null,
-      review_note: status?.review_note ?? null,
-      max_active_orders: Number(status?.max_active_orders ?? 6),
-      status: approvalStatusLabel(status?.is_approved, status?.rejected_at),
+    }, new Map());
+    const vendorApprovalRows = (vendorProfilesResult.data ?? []).map((row) => {
+      const status = vendorStatusById.get(row.id);
+      return {
+        ...row,
+        is_approved: Boolean(status?.is_approved),
+        is_open: status?.is_open !== false,
+        approved_at: status?.approved_at ?? null,
+        rejected_at: status?.rejected_at ?? null,
+        review_note: status?.review_note ?? null,
+        max_active_orders: Number(status?.max_active_orders ?? 6),
+        status: approvalStatusLabel(status?.is_approved, status?.rejected_at),
+      };
+    });
+    const riderVerificationRows = (riderProfilesResult.data ?? []).map((row) => {
+      const status = riderStatusById.get(row.id);
+      return {
+        ...row,
+        is_verified: Boolean(status?.is_verified),
+        is_online: Boolean(status?.is_online),
+        verified_at: status?.verified_at ?? null,
+        rejected_at: status?.rejected_at ?? null,
+        review_note: status?.review_note ?? null,
+        max_active_orders: Number(status?.max_active_orders ?? 2),
+        status: approvalStatusLabel(status?.is_verified, status?.rejected_at),
+      };
+    });
+    const operationalSettings = mapOperationalSettings(operationalSettingsResult.data ?? []);
+    const todayOrders = todayOrdersResult.data ?? [];
+    const topStrip = {
+      orders_today: todayOrders.length,
+      active_orders: operationalOrders.length,
+      completed_today: todayOrders.filter((order) => order.status === "delivered").length,
+      ready_for_pickup: operationalOrders.filter((order) => order.status === "ready_for_pickup").length,
+      delayed_orders: operationalOrders.filter((order) => isAdminDelayedOrder(order)).length,
+      flagged_orders: activeIssueOrderIds.size,
+      active_riders: riderVerificationRows.filter((row) => row.is_verified && row.is_online).length,
+      riders_at_capacity: riderVerificationRows.filter((row) => (
+        row.is_verified && (activeRiderLoadById.get(row.id) ?? 0) >= Number(row.max_active_orders ?? 2)
+      )).length,
+      vendors_at_capacity: vendorApprovalRows.filter((row) => (
+        row.is_approved && (activeVendorLoadById.get(row.id) ?? 0) >= Number(row.max_active_orders ?? 6)
+      )).length,
+      transaction_value_today: todayOrders.reduce((sum, order) => sum + Number(order.total_amount_mc ?? 0), 0),
     };
-  });
-  const riderVerificationRows = (riderProfilesResult.data ?? []).map((row) => {
-    const status = riderStatusById.get(row.id);
-    return {
-      ...row,
-      is_verified: Boolean(status?.is_verified),
-      is_online: Boolean(status?.is_online),
-      verified_at: status?.verified_at ?? null,
-      rejected_at: status?.rejected_at ?? null,
-      review_note: status?.review_note ?? null,
-      max_active_orders: Number(status?.max_active_orders ?? 2),
-      status: approvalStatusLabel(status?.is_verified, status?.rejected_at),
+    const performance = {
+      avg_order_to_pickup_minutes: averageMinutes(completedPerformanceOrdersResult.data ?? [], (order) => {
+        if (!order?.placed_at || !order?.picked_up_at) return null;
+        return (new Date(order.picked_up_at).getTime() - new Date(order.placed_at).getTime()) / 60000;
+      }),
+      avg_pickup_to_delivery_minutes: averageMinutes(completedPerformanceOrdersResult.data ?? [], (order) => {
+        if (!order?.picked_up_at || !order?.delivered_at) return null;
+        return (new Date(order.delivered_at).getTime() - new Date(order.picked_up_at).getTime()) / 60000;
+      }),
     };
-  });
-  const operationalSettings = mapOperationalSettings(operationalSettingsResult.data ?? []);
-  const todayOrders = todayOrdersResult.data ?? [];
-  const topStrip = {
-    orders_today: todayOrders.length,
-    active_orders: operationalOrders.length,
-    completed_today: todayOrders.filter((order) => order.status === "delivered").length,
-    ready_for_pickup: operationalOrders.filter((order) => order.status === "ready_for_pickup").length,
-    delayed_orders: operationalOrders.filter((order) => isAdminDelayedOrder(order)).length,
-    flagged_orders: activeIssueOrderIds.size,
-    active_riders: riderVerificationRows.filter((row) => row.is_verified && row.is_online).length,
-    riders_at_capacity: riderVerificationRows.filter((row) => (
-      row.is_verified && (activeRiderLoadById.get(row.id) ?? 0) >= Number(row.max_active_orders ?? 2)
-    )).length,
-    vendors_at_capacity: vendorApprovalRows.filter((row) => (
-      row.is_approved && (activeVendorLoadById.get(row.id) ?? 0) >= Number(row.max_active_orders ?? 6)
-    )).length,
-    transaction_value_today: todayOrders.reduce((sum, order) => sum + Number(order.total_amount_mc ?? 0), 0),
-  };
-  const performance = {
-    avg_order_to_pickup_minutes: averageMinutes(completedPerformanceOrdersResult.data ?? [], (order) => {
-      if (!order?.placed_at || !order?.picked_up_at) return null;
-      return (new Date(order.picked_up_at).getTime() - new Date(order.placed_at).getTime()) / 60000;
-    }),
-    avg_pickup_to_delivery_minutes: averageMinutes(completedPerformanceOrdersResult.data ?? [], (order) => {
-      if (!order?.picked_up_at || !order?.delivered_at) return null;
-      return (new Date(order.delivered_at).getTime() - new Date(order.picked_up_at).getTime()) / 60000;
-    }),
-  };
 
-  return {
-    latestOrders: latestOrdersResult.data ?? [],
-    operationalOrders,
-    orderEvents: orderEventsResult.data ?? [],
-    walletLedger: walletLedgerResult.data ?? [],
-    manualTopupRequests: paymentTransactionsResult.data ?? [],
-    vendorEarnings: vendorEarningsResult.data ?? [],
-    riderEarnings: riderEarningsResult.data ?? [],
-    payoutRequests: payoutRequestsResult.data ?? [],
-    adminAuditLogs: adminAuditLogsResult.data ?? [],
-    orderIssues: orderIssuesResult.data ?? [],
-    metrics: {
-      topStrip,
-      zones: zoneRows,
-      issues: {
-        open_count: activeIssueRows.length,
-        by_type: issueTypeRows,
-        top_vendors: topVendorIssueRows,
-        top_riders: topRiderIssueRows,
+    return {
+      latestOrders: latestOrdersResult.data ?? [],
+      operationalOrders,
+      orderEvents: orderEventsResult.data ?? [],
+      walletLedger: walletLedgerResult.data ?? [],
+      manualTopupRequests: paymentTransactionsResult.data ?? [],
+      vendorEarnings: vendorEarningsResult.data ?? [],
+      riderEarnings: riderEarningsResult.data ?? [],
+      payoutRequests: payoutRequestsResult.data ?? [],
+      adminAuditLogs: adminAuditLogsResult.data ?? [],
+      orderIssues: orderIssuesResult.data ?? [],
+      metrics: {
+        topStrip,
+        zones: zoneRows,
+        issues: {
+          open_count: activeIssueRows.length,
+          by_type: issueTypeRows,
+          top_vendors: topVendorIssueRows,
+          top_riders: topRiderIssueRows,
+        },
+        performance,
       },
-      performance,
-    },
-    operationalSettings,
-    vendorApprovals: vendorApprovalRows,
-    riderVerifications: riderVerificationRows,
-  };
+      operationalSettings,
+      vendorApprovals: vendorApprovalRows,
+      riderVerifications: riderVerificationRows,
+    };
+  }, CONNECTION_ISSUE_MESSAGE, REQUEST_TIMEOUT_MS + 5000);
 }
 
 export async function getDirectoryOptions(directory) {
@@ -1120,31 +1196,35 @@ export async function getDirectoryOptions(directory) {
 }
 
 export async function getDropoffLocations() {
-  const { data, error } = await supabase
-    .from("dropoff_locations")
-    .select("id, code, name, category, zone, lat, lng, sort_order, search_text")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
+  return withRequestTimeout(async () => {
+    const { data, error } = await supabase
+      .from("dropoff_locations")
+      .select("id, code, name, category, zone, lat, lng, sort_order, search_text")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  return data ?? [];
+    return data ?? [];
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 export async function getVendorMenuItems(vendorProfileId) {
-  const { data, error } = await supabase
-    .from("vendor_menu_items")
-    .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active")
-    .eq("vendor_profile_id", vendorProfileId)
-    .order("name", { ascending: true });
+  return withRequestTimeout(async () => {
+    const { data, error } = await supabase
+      .from("vendor_menu_items")
+      .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active")
+      .eq("vendor_profile_id", vendorProfileId)
+      .order("name", { ascending: true });
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  return data ?? [];
+    return data ?? [];
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 export async function createVendorMenuItem(payload) {
@@ -1194,45 +1274,49 @@ export async function getRiderAvailableJobs() {
 }
 
 export async function getMyRiderEarnings() {
-  const userId = await requireCurrentUserId();
-  const { data, error } = await supabase
-    .from("rider_earnings")
-    .select(`
-      id,
-      order_id,
-      rider_profile_id,
-      net_amount_mc,
-      settlement_status,
-      available_at,
-      created_at,
-      payout_request_items (
+  return withRequestTimeout(async () => {
+    const userId = await requireCurrentUserId();
+    const { data, error } = await supabase
+      .from("rider_earnings")
+      .select(`
         id,
-        payout_request_id
-      )
-    `)
-    .eq("rider_profile_id", userId)
-    .order("created_at", { ascending: false });
+        order_id,
+        rider_profile_id,
+        net_amount_mc,
+        settlement_status,
+        available_at,
+        created_at,
+        payout_request_items (
+          id,
+          payout_request_id
+        )
+      `)
+      .eq("rider_profile_id", userId)
+      .order("created_at", { ascending: false });
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  return data ?? [];
+    return data ?? [];
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 export async function getMyPayoutRequests() {
-  const userId = await requireCurrentUserId();
-  const { data, error } = await supabase
-    .from("payout_requests")
-    .select("id, request_type, status, total_amount_mc, requested_at, approved_at, rejected_at, paid_at")
-    .eq("beneficiary_profile_id", userId)
-    .order("requested_at", { ascending: false });
+  return withRequestTimeout(async () => {
+    const userId = await requireCurrentUserId();
+    const { data, error } = await supabase
+      .from("payout_requests")
+      .select("id, request_type, status, total_amount_mc, requested_at, approved_at, rejected_at, paid_at")
+      .eq("beneficiary_profile_id", userId)
+      .order("requested_at", { ascending: false });
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  return data ?? [];
+    return data ?? [];
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 export async function placeOrder(payload) {
@@ -1300,9 +1384,12 @@ export async function rejectManualTopup(payload) {
 }
 
 export async function initializePaystackTopup(payload) {
-  const { data, error } = await supabase.functions.invoke("paystack-initialize-topup", {
-    body: payload,
-  });
+  const { data, error } = await withRequestTimeout(
+    () => supabase.functions.invoke("paystack-initialize-topup", {
+      body: payload,
+    }),
+    CONNECTION_ISSUE_MESSAGE,
+  );
 
   if (error) {
     throw new Error(await toErrorMessage("paystack-initialize-topup", error, data));
@@ -1317,6 +1404,10 @@ export async function initializePaystackTopup(payload) {
 
 export async function verifyPaystackTopup(payload) {
   return invokeFunction("paystack-verify-topup", payload);
+}
+
+export async function runSystemReconcile(payload = {}) {
+  return invokeFunction("system-reconcile", payload);
 }
 
 export async function adminFlagOrderAttention(payload) {

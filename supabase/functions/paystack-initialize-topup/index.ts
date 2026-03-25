@@ -14,9 +14,14 @@ function parsePayload(body: unknown) {
     throw new Error("callback_url is required");
   }
 
+  const clientRequestKey = typeof payload.client_request_key === "string"
+    ? payload.client_request_key.trim()
+    : "";
+
   return {
     amountGhs: Math.round(payload.amount_ghs),
     callbackUrl: payload.callback_url.trim(),
+    clientRequestKey: clientRequestKey || null,
   };
 }
 
@@ -30,7 +35,7 @@ Deno.serve(async (request) => {
 
   try {
     const user = await requireAuthenticatedUser(request);
-    const { amountGhs, callbackUrl } = parsePayload(await readJson<unknown>(request));
+    const { amountGhs, callbackUrl, clientRequestKey } = parsePayload(await readJson<unknown>(request));
 
     if (!user.email) {
       throw new Error("Authenticated user email is required for Paystack checkout");
@@ -45,6 +50,36 @@ Deno.serve(async (request) => {
 
     if (walletError || !wallet) {
       throw new Error(walletError?.message ?? "Wallet account not found");
+    }
+
+    if (clientRequestKey) {
+      const { data: existingPayment, error: existingPaymentError } = await supabase
+        .from("payment_transactions")
+        .select("id, external_reference, metadata")
+        .eq("profile_id", user.id)
+        .eq("status", "pending")
+        .contains("metadata", {
+          paystack_topup: true,
+          client_request_key: clientRequestKey,
+        })
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (existingPaymentError) {
+        throw new Error(existingPaymentError.message);
+      }
+
+      if (existingPayment) {
+        return jsonResponse({
+          data: {
+            payment_transaction_id: existingPayment.id,
+            reference: existingPayment.external_reference,
+            authorization_url: existingPayment.metadata?.authorization_url ?? null,
+            reused: true,
+          },
+        });
+      }
     }
 
     const reference = buildReference();
@@ -72,6 +107,7 @@ Deno.serve(async (request) => {
         status: "pending",
         metadata: {
           paystack_topup: true,
+          client_request_key: clientRequestKey,
           authorization_url: paystackResponse?.data?.authorization_url ?? null,
           access_code: paystackResponse?.data?.access_code ?? null,
         },

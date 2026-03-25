@@ -53,6 +53,7 @@ import {
   removeVendorMenuItemImage,
   rejectManualTopup,
   initializePaystackTopup,
+  runSystemReconcile,
   completeOnboarding,
   setRiderOnlineState,
   setVendorOpenState,
@@ -76,6 +77,11 @@ const SCHEDULE_ORDER_LEAD_TIME_MINUTES = 15;
 const ONBOARDING_COMPLETED_STORAGE_KEY = "onboarding_completed";
 const FIRST_ENTRY_FLOW_STORAGE_KEY = "has_seen_first_entry_flow";
 const LEGACY_MICRO_STORY_STORAGE_KEY = "chopbox.microStoryIntroSeen.v1";
+const PENDING_ORDER_REQUEST_STORAGE_KEY = "chopbox.pendingOrderRequest.v1";
+const PENDING_TOPUP_REQUEST_STORAGE_KEY = "chopbox.pendingTopupRequest.v1";
+const PENDING_ORDER_INTENT_TTL_MS = 10 * 60 * 1000;
+const PENDING_TOPUP_INTENT_TTL_MS = 30 * 60 * 1000;
+const SYSTEM_RECONCILE_COOLDOWN_MS = 60 * 1000;
 const EMPTY_VENDOR_MENU_FORM = {
   name: "",
   description: "",
@@ -199,8 +205,128 @@ function transitionSuccessMessage(nextStatus) {
   return `Order moved to ${nextStatus}.`;
 }
 
+function isConnectionIssueMessage(message) {
+  const text = String(message ?? "").toLowerCase();
+  return text.includes("connection issue")
+    || text.includes("failed to fetch")
+    || text.includes("fetch failed")
+    || text.includes("network error")
+    || text.includes("timeout")
+    || text.includes("timed out");
+}
+
+function createClientRequestKey() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+
+  return `cbx-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function normalizeItemsForFingerprint(items) {
+  return [...items]
+    .map((item) => ({
+      menu_item_id: String(item.menu_item_id),
+      quantity: Number(item.quantity),
+    }))
+    .sort((left, right) => left.menu_item_id.localeCompare(right.menu_item_id));
+}
+
+function buildOrderRequestFingerprint({
+  profileId,
+  vendorProfileId,
+  items,
+  deliveryFeeMc,
+  scheduledForIso,
+  dropoffLocationId,
+  dropoffRoomNote,
+}) {
+  return JSON.stringify({
+    profileId: String(profileId ?? ""),
+    vendorProfileId: String(vendorProfileId ?? ""),
+    items: normalizeItemsForFingerprint(items),
+    deliveryFeeMc: Number(deliveryFeeMc ?? 0).toFixed(2),
+    scheduledForIso: scheduledForIso ?? null,
+    dropoffLocationId: String(dropoffLocationId ?? ""),
+    dropoffRoomNote: String(dropoffRoomNote ?? "").trim(),
+  });
+}
+
+function buildTopupRequestFingerprint(profileId, amountGhs) {
+  return JSON.stringify({
+    profileId: String(profileId ?? ""),
+    amountGhs: Number(amountGhs ?? 0).toFixed(2),
+  });
+}
+
+function readStoredIntent(storageKey) {
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredIntent(storageKey, value) {
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(value));
+  } catch {
+    // Ignore storage failures and continue with the current request.
+  }
+}
+
+function clearPendingIntent(storageKey, profileId = null) {
+  try {
+    if (!profileId) {
+      window.localStorage.removeItem(storageKey);
+      return;
+    }
+
+    const existing = readStoredIntent(storageKey);
+    if (!existing || existing.profileId === profileId) {
+      window.localStorage.removeItem(storageKey);
+    }
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+function getOrCreatePendingIntent(storageKey, { profileId, fingerprint, ttlMs }) {
+  const existing = readStoredIntent(storageKey);
+  const now = Date.now();
+
+  if (
+    existing
+    && existing.profileId === profileId
+    && existing.fingerprint === fingerprint
+    && typeof existing.client_request_key === "string"
+    && existing.client_request_key
+    && Number(existing.createdAt ?? 0) > 0
+    && (now - Number(existing.createdAt)) < ttlMs
+  ) {
+    return existing;
+  }
+
+  const next = {
+    profileId,
+    fingerprint,
+    client_request_key: createClientRequestKey(),
+    createdAt: now,
+  };
+
+  writeStoredIntent(storageKey, next);
+  return next;
+}
+
 function blockedActionMessage(message, fallback) {
   const text = (message ?? "").toLowerCase();
+
+  if (isConnectionIssueMessage(text)) {
+    return "Connection issue. Please try again.";
+  }
 
   if (text.includes("invalid jwt")) {
     return "Your session expired. Refresh the page and sign in again, then retry.";
@@ -216,6 +342,34 @@ function blockedActionMessage(message, fallback) {
 
   if (text.includes("not allowed") || text.includes("forbidden")) {
     return "This action is blocked for your account or the order's current state.";
+  }
+
+  if (text.includes("must be handled through its dedicated workflow")) {
+    return "This order is already in a later step. Use the matching pickup or delivery action for its current state.";
+  }
+
+  if (text.includes("must be ready_for_pickup before a rider can be assigned")) {
+    return "This order is no longer ready for rider assignment.";
+  }
+
+  if (text.includes("must be rider_assigned before pickup can be confirmed")) {
+    return "This order is no longer waiting for pickup confirmation.";
+  }
+
+  if (text.includes("must be in_transit before delivery can be confirmed")) {
+    return "This order is not ready for delivery confirmation yet.";
+  }
+
+  if (text.includes("current status is delivered")) {
+    return "This order is already completed.";
+  }
+
+  if (text.includes("current status is picked_up")) {
+    return "Pickup was already confirmed for this order.";
+  }
+
+  if (text.includes("current status is in_transit")) {
+    return "Delivery is already in progress for this order.";
   }
 
   if (text.includes("pending approval")) {
@@ -268,6 +422,10 @@ function blockedActionMessage(message, fallback) {
 
   if (text.includes("insufficient available balance")) {
     return "Insufficient meal balance. Add funds or reduce your order total and try again.";
+  }
+
+  if (text.includes("no rider")) {
+    return "No rider available right now. Please try again shortly.";
   }
 
   if (text.includes("maximum number of active orders right now")) {
@@ -436,6 +594,11 @@ export default function App() {
   const [termsAcceptedChecked, setTermsAcceptedChecked] = useState(false);
   const profileMenuRef = useRef(null);
   const actionLockRef = useRef(false);
+  const reconcileStateRef = useRef({
+    inFlight: false,
+    lastAttemptAt: 0,
+    lastUserId: "",
+  });
   const sessionUserId = session?.user?.id ?? "";
 
   function navigateTo(nextPath) {
@@ -468,6 +631,38 @@ export default function App() {
   function endActionLock() {
     actionLockRef.current = false;
     setActionPending(false);
+  }
+
+  async function maybeRunSystemReconcile() {
+    if (!sessionUserId) {
+      return;
+    }
+
+    const state = reconcileStateRef.current;
+    const now = Date.now();
+
+    if (state.inFlight) {
+      return;
+    }
+
+    if (
+      state.lastUserId === sessionUserId
+      && (now - state.lastAttemptAt) < SYSTEM_RECONCILE_COOLDOWN_MS
+    ) {
+      return;
+    }
+
+    state.inFlight = true;
+    state.lastAttemptAt = now;
+    state.lastUserId = sessionUserId;
+
+    try {
+      await runSystemReconcile({});
+    } catch {
+      // Reconcile is best-effort and should never block normal app refreshes.
+    } finally {
+      state.inFlight = false;
+    }
   }
 
   useEffect(() => {
@@ -582,6 +777,8 @@ export default function App() {
 
   useEffect(() => {
     if (!session) {
+      clearPendingIntent(PENDING_ORDER_REQUEST_STORAGE_KEY);
+      clearPendingIntent(PENDING_TOPUP_REQUEST_STORAGE_KEY);
       setProfile(null);
       setWallet(null);
       setOrders([]);
@@ -626,6 +823,7 @@ export default function App() {
     async function loadAppData() {
       try {
         setLoadingApp(true);
+        await maybeRunSystemReconcile();
         const nextProfile = await getMyProfile();
         if (ignore) return;
 
@@ -878,6 +1076,7 @@ export default function App() {
   async function refreshRoleData() {
     if (!profile) return;
 
+    await maybeRunSystemReconcile();
     const nextProfile = await getMyProfile();
     setProfile(nextProfile);
 
@@ -992,6 +1191,7 @@ export default function App() {
         const previousBalance = Number(wallet?.available_balance_mc ?? 0);
         const result = await verifyPaystackTopup({ reference });
         if (cancelled) return;
+        clearPendingIntent(PENDING_TOPUP_REQUEST_STORAGE_KEY, profile?.id ?? sessionUserId);
         const refreshed = await refreshStudentData();
         const nextBalance = Number(refreshed?.wallet?.available_balance_mc ?? previousBalance);
         const creditedAmount = Number(result?.credits_issued_mc ?? 0);
@@ -1294,9 +1494,19 @@ export default function App() {
       });
       return result;
     } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      const normalizedMessage = message.toLowerCase();
+
+      if (
+        normalizedMessage.includes("current status is")
+        || normalizedMessage.includes("must be handled through its dedicated workflow")
+      ) {
+        await refreshRoleData().catch(() => {});
+      }
+
       setStatus({
         type: "error",
-        message: blockedActionMessage(error instanceof Error ? error.message : "", "Action failed"),
+        message: blockedActionMessage(message, "Action failed"),
       });
       return null;
     } finally {
@@ -1377,6 +1587,7 @@ export default function App() {
     const scheduledForIso = studentForm.timing === "later"
       ? toIsoStringFromDatetimeLocal(studentForm.scheduled_for)
       : null;
+    const normalizedRoomNote = studentForm.dropoff_room_note.trim() || null;
     const minimumScheduledTime = Date.now() + (SCHEDULE_ORDER_LEAD_TIME_MINUTES * 60 * 1000);
 
     if (studentForm.timing === "later" && !scheduledForIso) {
@@ -1412,6 +1623,19 @@ export default function App() {
     }
 
     let result = null;
+    const pendingIntent = getOrCreatePendingIntent(PENDING_ORDER_REQUEST_STORAGE_KEY, {
+      profileId: profile?.id ?? sessionUserId,
+      fingerprint: buildOrderRequestFingerprint({
+        profileId: profile?.id ?? sessionUserId,
+        vendorProfileId: studentForm.vendor_profile_id,
+        items,
+        deliveryFeeMc: DEFAULT_DELIVERY_FEE_MC,
+        scheduledForIso,
+        dropoffLocationId: selectedDropoffLocation.id,
+        dropoffRoomNote: normalizedRoomNote,
+      }),
+      ttlMs: PENDING_ORDER_INTENT_TTL_MS,
+    });
 
     if (!beginActionLock()) {
       return;
@@ -1424,12 +1648,16 @@ export default function App() {
         delivery_fee_mc: DEFAULT_DELIVERY_FEE_MC,
         scheduled_for: scheduledForIso,
         dropoff_location_id: selectedDropoffLocation.id,
-        dropoff_room_note: studentForm.dropoff_room_note.trim() || null,
+        dropoff_room_note: normalizedRoomNote,
+        metadata: {
+          client_request_key: pendingIntent.client_request_key,
+        },
       });
+      clearPendingIntent(PENDING_ORDER_REQUEST_STORAGE_KEY, profile?.id ?? sessionUserId);
       await refreshRoleData();
       setStatus(null);
       setStudentOrderConfirmation({
-        orderId: result?.id ?? null,
+        orderId: result?.order_id ?? result?.id ?? null,
         scheduled: Boolean(scheduledForIso),
         amountMc: totalAmountMc,
       });
@@ -1437,11 +1665,15 @@ export default function App() {
       const message = error instanceof Error ? error.message : "Action failed";
 
       if (message.toLowerCase().includes("insufficient available balance")) {
+        clearPendingIntent(PENDING_ORDER_REQUEST_STORAGE_KEY, profile?.id ?? sessionUserId);
         setStatus({
           type: "error",
           message: `Insufficient meal balance. Available: ${formatGhs(availableBalanceMc)}. Order total: ${formatGhs(totalAmountMc)}.`,
         });
       } else {
+        if (!isConnectionIssueMessage(message)) {
+          clearPendingIntent(PENDING_ORDER_REQUEST_STORAGE_KEY, profile?.id ?? sessionUserId);
+        }
         setStatus({
           type: "error",
           message: blockedActionMessage(message, "Order could not be completed."),
@@ -1528,10 +1760,26 @@ export default function App() {
         message: "Pickup confirmed. Match this same code on the package before you leave the vendor.",
       });
     } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      const normalizedMessage = message.toLowerCase();
+
+      if (
+        normalizedMessage.includes("current status is picked_up")
+        || normalizedMessage.includes("current status is in_transit")
+        || normalizedMessage.includes("current status is delivered")
+      ) {
+        await refreshRoleData().catch(() => {});
+        setStatus({
+          type: "info",
+          message: "Pickup was already confirmed for this order.",
+        });
+        return;
+      }
+
       setStatus({
         type: "error",
         message: pickupActionMessage(
-          error instanceof Error ? error.message : "",
+          message,
           orderId,
           normalizedOrderCode,
           knownOrders,
@@ -1636,13 +1884,41 @@ export default function App() {
       return;
     }
 
-    const result = await runAction(
-      async () => confirmDelivery({
+    let result = null;
+
+    if (!beginActionLock()) {
+      return;
+    }
+
+    try {
+      result = await confirmDelivery({
         order_id: orderId,
         delivery_pin: pin,
-      }),
-      "Order completed. The student's payment was captured and your earnings were created.",
-    );
+      });
+      await refreshRoleData();
+      setStatus({
+        type: "success",
+        message: "Order completed. The student's payment was captured and your earnings were created.",
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      const normalizedMessage = message.toLowerCase();
+
+      if (normalizedMessage.includes("current status is delivered")) {
+        await refreshRoleData().catch(() => {});
+        setStatus({
+          type: "info",
+          message: "Delivery was already confirmed for this order.",
+        });
+      } else {
+        setStatus({
+          type: "error",
+          message: blockedActionMessage(message, "Delivery could not be confirmed."),
+        });
+      }
+    } finally {
+      endActionLock();
+    }
 
     if (result) {
       setPins((current) => ({
@@ -1683,18 +1959,30 @@ export default function App() {
     }
 
     try {
+      const profileId = profile?.id ?? sessionUserId;
       const callbackUrl = new URL(window.location.href);
       callbackUrl.searchParams.set("paystack_topup", "1");
       callbackUrl.searchParams.delete("reference");
+      const pendingIntent = getOrCreatePendingIntent(PENDING_TOPUP_REQUEST_STORAGE_KEY, {
+        profileId,
+        fingerprint: buildTopupRequestFingerprint(profileId, amountGhs),
+        ttlMs: PENDING_TOPUP_INTENT_TTL_MS,
+      });
 
       const result = await initializePaystackTopup({
         amount_ghs: amountGhs,
         callback_url: callbackUrl.toString(),
+        client_request_key: pendingIntent.client_request_key,
       });
 
       if (!result?.authorization_url) {
         throw new Error("Paystack checkout URL was not returned");
       }
+
+      writeStoredIntent(PENDING_TOPUP_REQUEST_STORAGE_KEY, {
+        ...pendingIntent,
+        reference: result.reference ?? null,
+      });
 
       setStatus({
         type: "info",
@@ -1703,10 +1991,16 @@ export default function App() {
 
       window.location.assign(result.authorization_url);
     } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+
+      if (!isConnectionIssueMessage(message)) {
+        clearPendingIntent(PENDING_TOPUP_REQUEST_STORAGE_KEY, profile?.id ?? sessionUserId);
+      }
+
       setStatus({
         type: "error",
         message: blockedActionMessage(
-          error instanceof Error ? error.message : "",
+          message,
           "Failed to start Paystack top-up. No payment was created.",
         ),
       });

@@ -4,9 +4,83 @@ import { createServiceRoleClient } from "../_shared/service-role.ts";
 
 const STUCK_READY_MINUTES = 45;
 const ABANDONED_PAYSTACK_MINUTES = 30;
+const STUCK_ORDER_THRESHOLDS_MINUTES: Record<string, number> = {
+  placed: 20,
+  accepted: 30,
+  preparing: 40,
+  ready_for_pickup: STUCK_READY_MINUTES,
+  rider_assigned: STUCK_READY_MINUTES,
+  picked_up: 45,
+  in_transit: 50,
+};
 
 function minutesAgoIso(minutes: number) {
   return new Date(Date.now() - (minutes * 60 * 1000)).toISOString();
+}
+
+function orderStatusTimestamp(order: Record<string, string | null>) {
+  if (order.status === "placed") return order.placed_at;
+  if (order.status === "accepted" || order.status === "preparing") {
+    return order.accepted_at ?? order.placed_at;
+  }
+
+  if (order.status === "ready_for_pickup" || order.status === "rider_assigned") {
+    return order.ready_at ?? order.accepted_at ?? order.placed_at;
+  }
+
+  if (order.status === "picked_up" || order.status === "in_transit") {
+    return order.picked_up_at ?? order.ready_at ?? order.accepted_at ?? order.placed_at;
+  }
+
+  return order.placed_at;
+}
+
+function buildAttentionDetails(order: { id: string; status: string; order_code: string | null }) {
+  if (order.status === "placed") {
+    return {
+      reason: "waiting_for_vendor_too_long",
+      note: "Vendor has not responded in time. Order was flagged automatically for admin attention.",
+      notificationBody: `Your order ${order.order_code ?? order.id} is taking longer than expected for vendor confirmation. Our team has been alerted.`,
+    };
+  }
+
+  if (order.status === "accepted") {
+    return {
+      reason: "accepted_without_progress",
+      note: "Accepted order has not moved into preparation in time. Order was flagged automatically for admin attention.",
+      notificationBody: `Your order ${order.order_code ?? order.id} is taking longer than expected after vendor acceptance. Our team has been alerted.`,
+    };
+  }
+
+  if (order.status === "preparing") {
+    return {
+      reason: "preparing_too_long",
+      note: "Meal has been preparing longer than expected. Order was flagged automatically for admin attention.",
+      notificationBody: `Your order ${order.order_code ?? order.id} is taking longer than expected in the kitchen. Our team has been alerted.`,
+    };
+  }
+
+  if (order.status === "picked_up") {
+    return {
+      reason: "delivery_not_started",
+      note: "Pickup was confirmed but delivery has not started in time. Order was flagged automatically for admin attention.",
+      notificationBody: `Your order ${order.order_code ?? order.id} was picked up but delivery has not started as expected. Our team has been alerted.`,
+    };
+  }
+
+  if (order.status === "in_transit") {
+    return {
+      reason: "delivery_completion_delay",
+      note: "Delivery has been in transit longer than expected. Order was flagged automatically for admin attention.",
+      notificationBody: `Your order ${order.order_code ?? order.id} is taking longer than expected in transit. Our team has been alerted.`,
+    };
+  }
+
+  return {
+    reason: "stuck_ready_for_pickup",
+    note: "No rider has accepted this order yet. It was flagged automatically for admin attention.",
+    notificationBody: `We're having trouble finding a rider for your order ${order.order_code ?? order.id}. Our team has been alerted.`,
+  };
 }
 
 Deno.serve(async (request) => {
@@ -20,9 +94,8 @@ Deno.serve(async (request) => {
 
     const { data: staleOrders, error: staleOrdersError } = await supabase
       .from("orders")
-      .select("id, student_profile_id, status, rider_profile_id, needs_admin_attention, admin_attention_note, ready_at")
-      .in("status", ["ready_for_pickup", "rider_assigned"])
-      .lt("ready_at", minutesAgoIso(STUCK_READY_MINUTES));
+      .select("id, order_code, student_profile_id, status, rider_profile_id, needs_admin_attention, admin_attention_note, placed_at, accepted_at, ready_at, picked_up_at")
+      .in("status", ["placed", "accepted", "preparing", "ready_for_pickup", "rider_assigned", "picked_up", "in_transit"]);
 
     if (staleOrdersError) {
       throw new Error(staleOrdersError.message);
@@ -32,6 +105,14 @@ Deno.serve(async (request) => {
     let releasedClaims = 0;
 
     for (const order of staleOrders ?? []) {
+      const thresholdMinutes = STUCK_ORDER_THRESHOLDS_MINUTES[order.status];
+      const thresholdCutoff = thresholdMinutes ? minutesAgoIso(thresholdMinutes) : null;
+      const orderTimestamp = orderStatusTimestamp(order);
+
+      if (!thresholdMinutes || !thresholdCutoff || !orderTimestamp || orderTimestamp >= thresholdCutoff) {
+        continue;
+      }
+
       if (order.status === "rider_assigned" && order.rider_profile_id) {
         const note = "Rider assignment was released automatically after pickup delay.";
         const { error: updateError } = await supabase
@@ -86,12 +167,12 @@ Deno.serve(async (request) => {
       }
 
       if (!order.needs_admin_attention) {
-        const note = "No rider has accepted this order yet. It was flagged automatically for admin attention.";
+        const details = buildAttentionDetails(order);
         const { error: updateError } = await supabase
           .from("orders")
           .update({
             needs_admin_attention: true,
-            admin_attention_note: note,
+            admin_attention_note: details.note,
             admin_attention_flagged_at: nowIso,
           })
           .eq("id", order.id);
@@ -111,8 +192,8 @@ Deno.serve(async (request) => {
             to_status: order.status,
             metadata: {
               automatic_recovery: true,
-              reason: "stuck_ready_for_pickup",
-              threshold_minutes: STUCK_READY_MINUTES,
+              reason: details.reason,
+              threshold_minutes: thresholdMinutes,
             },
           });
 
@@ -123,7 +204,7 @@ Deno.serve(async (request) => {
         const { error: notificationError } = await supabase.rpc("create_notification", {
           p_profile_id: order.student_profile_id,
           p_title: "Order issue update",
-          p_body: `We're having trouble finding a rider for your order ${order.id}. Our team has been alerted.`,
+          p_body: details.notificationBody,
           p_category: "order_issue",
           p_order_id: order.id,
         });
