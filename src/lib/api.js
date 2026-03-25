@@ -68,6 +68,7 @@ const ORDER_ISSUE_SELECT = `
 const MY_PROFILE_SELECT = "id, role, full_name, username, avatar_url, notification_preferences, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at, terms_accepted_at, terms_version";
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 const AVATAR_FILE_SIZE_LIMIT_BYTES = 5 * 1024 * 1024;
+const MENU_ITEM_IMAGE_FILE_SIZE_LIMIT_BYTES = 5 * 1024 * 1024;
 const DEFAULT_NOTIFICATION_PREFERENCES = {
   order_updates: true,
   offers_promotions: false,
@@ -132,6 +133,44 @@ function avatarExtension(file) {
   if (file?.type === "image/png") return "png";
   if (file?.type === "image/webp") return "webp";
   return "jpg";
+}
+
+function storageObjectPathFromPublicUrl(bucketId, publicUrl) {
+  const normalizedUrl = String(publicUrl ?? "").trim();
+
+  if (!normalizedUrl) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(normalizedUrl);
+    const marker = `/storage/v1/object/public/${bucketId}/`;
+    const markerIndex = parsed.pathname.indexOf(marker);
+
+    if (markerIndex === -1) {
+      return null;
+    }
+
+    return decodeURIComponent(parsed.pathname.slice(markerIndex + marker.length));
+  } catch {
+    return null;
+  }
+}
+
+async function removeStorageObjectIfPresent(bucketId, publicUrl) {
+  const objectPath = storageObjectPathFromPublicUrl(bucketId, publicUrl);
+
+  if (!objectPath) {
+    return;
+  }
+
+  const { error } = await supabase.storage
+    .from(bucketId)
+    .remove([objectPath]);
+
+  if (error && !String(error.message ?? "").toLowerCase().includes("not found")) {
+    throw new Error(error.message);
+  }
 }
 
 function approvalStatusLabel(isApproved, rejectedAt) {
@@ -450,6 +489,61 @@ export async function uploadMyAvatar(file) {
     path: filePath,
     publicUrl: data.publicUrl,
   };
+}
+
+export async function uploadVendorMenuItemImage(itemId, file, existingImageUrl = null) {
+  const userId = await requireCurrentUserId();
+
+  if (!itemId) {
+    throw new Error("Choose a menu item before uploading an image.");
+  }
+
+  if (!file) {
+    throw new Error("Choose an image to upload.");
+  }
+
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Menu item images must be JPG, PNG, or WebP.");
+  }
+
+  if (file.size > MENU_ITEM_IMAGE_FILE_SIZE_LIMIT_BYTES) {
+    throw new Error("Menu item images must be 5MB or smaller.");
+  }
+
+  const extension = avatarExtension(file);
+  const filePath = `${userId}/${itemId}/menu-item-${Date.now()}.${extension}`;
+  const { error: uploadError } = await supabase.storage
+    .from("menu-item-images")
+    .upload(filePath, file, {
+      cacheControl: "3600",
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw new Error(uploadError.message);
+  }
+
+  const { data } = supabase.storage
+    .from("menu-item-images")
+    .getPublicUrl(filePath);
+
+  if (!data?.publicUrl) {
+    throw new Error("Menu item image uploaded, but its public URL could not be created.");
+  }
+
+  if (existingImageUrl) {
+    await removeStorageObjectIfPresent("menu-item-images", existingImageUrl);
+  }
+
+  return {
+    path: filePath,
+    publicUrl: data.publicUrl,
+  };
+}
+
+export async function removeVendorMenuItemImage(publicUrl) {
+  await removeStorageObjectIfPresent("menu-item-images", publicUrl);
 }
 
 export async function acceptCurrentTerms() {
@@ -983,7 +1077,7 @@ export async function getDropoffLocations() {
 export async function getVendorMenuItems(vendorProfileId) {
   const { data, error } = await supabase
     .from("vendor_menu_items")
-    .select("id, vendor_profile_id, name, description, price_mc, is_active")
+    .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active")
     .eq("vendor_profile_id", vendorProfileId)
     .order("name", { ascending: true });
 
@@ -1002,9 +1096,10 @@ export async function createVendorMenuItem(payload) {
       name: payload.name,
       description: payload.description,
       price_mc: payload.price_mc,
+      image_url: normalizeAvatarUrl(payload.image_url),
       is_active: true,
     })
-    .select("id, vendor_profile_id, name, description, price_mc, is_active")
+    .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active")
     .single();
 
   if (error) {
@@ -1015,11 +1110,17 @@ export async function createVendorMenuItem(payload) {
 }
 
 export async function updateVendorMenuItem(itemId, values) {
+  const payload = { ...values };
+
+  if (Object.prototype.hasOwnProperty.call(values, "image_url")) {
+    payload.image_url = normalizeAvatarUrl(values.image_url);
+  }
+
   const { data, error } = await supabase
     .from("vendor_menu_items")
-    .update(values)
+    .update(payload)
     .eq("id", itemId)
-    .select("id, vendor_profile_id, name, description, price_mc, is_active")
+    .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active")
     .single();
 
   if (error) {

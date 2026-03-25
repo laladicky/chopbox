@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Bike, Clock3, HandCoins, ReceiptText, ShieldQuestion, Store, Truck, UtensilsCrossed, WalletMinimal } from "lucide-react";
 import {
   formatDropoffDisplayAddress,
@@ -81,6 +81,21 @@ function payoutStatusLabel(status) {
   return "Unknown";
 }
 
+function visualSeed(value) {
+  return String(value ?? "")
+    .split("")
+    .reduce((sum, char) => sum + char.charCodeAt(0), 0);
+}
+
+function initials(value) {
+  return String(value ?? "")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("") || "CB";
+}
+
 function shortOrderId(orderId) {
   if (!orderId) return "";
   return String(orderId).replace(/-/g, "").slice(0, 8).toUpperCase();
@@ -128,6 +143,8 @@ function getInitialDrafts(menuItems) {
       name: item.name ?? "",
       description: item.description ?? "",
       price_mc: String(item.price_mc ?? ""),
+      image_url: item.image_url ?? null,
+      imageFile: null,
     };
     return drafts;
   }, {});
@@ -156,11 +173,43 @@ function getVendorEarningsSummary(earnings) {
   }, { total: 0, available: 0, onHold: 0, reserved: 0, settled: 0 });
 }
 
+function MenuItemImagePreview({ name, imageUrl, seed, className = "" }) {
+  if (imageUrl) {
+    return (
+      <div className={`food-thumb menu-photo-thumb ${className}`.trim()}>
+        <img src={imageUrl} alt={name ? `${name} menu item` : "Menu item"} loading="lazy" />
+      </div>
+    );
+  }
+
+  return (
+    <span className={`food-thumb ${className} tone-${(visualSeed(seed ?? name) % 4) + 1}`.trim()}>
+      {initials(name)}
+    </span>
+  );
+}
+
 function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPending }) {
   const trimmedName = draft.name.trim();
   const numericPrice = Number(draft.price_mc);
   const isPriceValid = Number.isFinite(numericPrice) && numericPrice > 0;
   const canSave = trimmedName && isPriceValid && !actionPending;
+  const fileInputRef = useRef(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+
+  useEffect(() => {
+    if (!draft.imageFile) {
+      setPreviewUrl("");
+      return undefined;
+    }
+
+    const objectUrl = URL.createObjectURL(draft.imageFile);
+    setPreviewUrl(objectUrl);
+
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [draft.imageFile]);
 
   return (
     <div className="card nested">
@@ -170,6 +219,60 @@ function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPe
           <p className="muted">{item.is_active ? "Active item" : "Inactive item"}</p>
         </div>
         <strong>GHS {formatAmount(item.price_mc)}</strong>
+      </div>
+
+      <div className="menu-editor-media">
+        <MenuItemImagePreview
+          name={draft.name || item.name}
+          imageUrl={previewUrl || draft.image_url}
+          seed={item.id}
+          className="menu-editor-thumb"
+        />
+        <div className="menu-editor-media-copy">
+          <strong>{previewUrl ? "Photo ready to save" : draft.image_url ? "Menu photo" : "Add a photo"}</strong>
+          <p className="muted">
+            {previewUrl
+              ? "Save changes to publish this image to students."
+              : draft.image_url
+                ? "Shown in the student menu for faster scanning."
+                : "A single photo helps the item feel easier to browse."}
+          </p>
+          <input
+            ref={fileInputRef}
+            className="profile-upload-input"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={(event) => onDraftChange("imageFile", event.target.files?.[0] ?? null)}
+          />
+          <div className="actions">
+            <button
+              type="button"
+              className="secondary compact-button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={actionPending}
+            >
+              {previewUrl || draft.image_url ? "Replace photo" : "Upload photo"}
+            </button>
+            <button
+              type="button"
+              className="ghost compact-button"
+              onClick={() => {
+                if (previewUrl) {
+                  onDraftChange("imageFile", null);
+                } else {
+                  onDraftChange("image_url", null);
+                }
+
+                if (fileInputRef.current) {
+                  fileInputRef.current.value = "";
+                }
+              }}
+              disabled={actionPending || (!previewUrl && !draft.image_url)}
+            >
+              {previewUrl ? "Clear selection" : "Remove photo"}
+            </button>
+          </div>
+        </div>
       </div>
 
       <form
@@ -345,12 +448,28 @@ export default function VendorDashboard({
   const activeOrders = visibleOrders.filter((order) => !isOrderScheduledLater(order) && !["delivered", "cancelled", "rejected"].includes(order.status));
   const [drafts, setDrafts] = useState(() => getInitialDrafts(menuItems));
   const [orderView, setOrderView] = useState("all");
+  const createImageInputRef = useRef(null);
+  const [createPreviewUrl, setCreatePreviewUrl] = useState("");
   const issueByOrderId = new Map((issues ?? []).map((issue) => [issue.order_id, latestOrderIssueForOrder(issues, issue.order_id)]));
   const visibleIssues = (issues ?? []).slice(0, 4);
 
   useEffect(() => {
     setDrafts(getInitialDrafts(menuItems));
   }, [menuItems]);
+
+  useEffect(() => {
+    if (!menuForm.imageFile) {
+      setCreatePreviewUrl("");
+      return undefined;
+    }
+
+    const objectUrl = URL.createObjectURL(menuForm.imageFile);
+    setCreatePreviewUrl(objectUrl);
+
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [menuForm.imageFile]);
 
   const activeMenuItems = menuItems.filter((item) => item.is_active);
   const inactiveMenuItems = menuItems.filter((item) => !item.is_active);
@@ -827,6 +946,53 @@ export default function VendorDashboard({
             onCreateMenuItem();
           }}
         >
+          <div className="menu-editor-media create-menu-media">
+            <MenuItemImagePreview
+              name={menuForm.name || "Menu item"}
+              imageUrl={createPreviewUrl}
+              seed={menuForm.name || "create"}
+              className="menu-editor-thumb"
+            />
+            <div className="menu-editor-media-copy">
+              <strong>{createPreviewUrl ? "Image ready to upload" : "Add a menu photo"}</strong>
+              <p className="muted">
+                {createPreviewUrl
+                  ? "This preview will be published when you add the menu item."
+                  : "A clean photo makes the menu easier to browse and more appetizing."}
+              </p>
+              <input
+                ref={createImageInputRef}
+                className="profile-upload-input"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(event) => onMenuFormChange("imageFile", event.target.files?.[0] ?? null)}
+              />
+              <div className="actions">
+                <button
+                  type="button"
+                  className="secondary compact-button"
+                  onClick={() => createImageInputRef.current?.click()}
+                  disabled={actionPending}
+                >
+                  {createPreviewUrl ? "Replace photo" : "Upload photo"}
+                </button>
+                <button
+                  type="button"
+                  className="ghost compact-button"
+                  onClick={() => {
+                    onMenuFormChange("imageFile", null);
+                    if (createImageInputRef.current) {
+                      createImageInputRef.current.value = "";
+                    }
+                  }}
+                  disabled={actionPending || !createPreviewUrl}
+                >
+                  Clear selection
+                </button>
+              </div>
+            </div>
+          </div>
+
           <label>
             <span>Item name</span>
             <input
@@ -890,12 +1056,24 @@ export default function VendorDashboard({
                     <MenuItemEditor
                       key={item.id}
                       item={item}
-                      draft={drafts[item.id] ?? { name: item.name, description: item.description ?? "", price_mc: String(item.price_mc ?? "") }}
+                      draft={drafts[item.id] ?? {
+                        name: item.name,
+                        description: item.description ?? "",
+                        price_mc: String(item.price_mc ?? ""),
+                        image_url: item.image_url ?? null,
+                        imageFile: null,
+                      }}
                       onDraftChange={(field, value) => {
                         setDrafts((current) => ({
                           ...current,
                           [item.id]: {
-                            ...(current[item.id] ?? { name: item.name, description: item.description ?? "", price_mc: String(item.price_mc ?? "") }),
+                            ...(current[item.id] ?? {
+                              name: item.name,
+                              description: item.description ?? "",
+                              price_mc: String(item.price_mc ?? ""),
+                              image_url: item.image_url ?? null,
+                              imageFile: null,
+                            }),
                             [field]: value,
                           },
                         }));
@@ -919,12 +1097,24 @@ export default function VendorDashboard({
                     <MenuItemEditor
                       key={item.id}
                       item={item}
-                      draft={drafts[item.id] ?? { name: item.name, description: item.description ?? "", price_mc: String(item.price_mc ?? "") }}
+                      draft={drafts[item.id] ?? {
+                        name: item.name,
+                        description: item.description ?? "",
+                        price_mc: String(item.price_mc ?? ""),
+                        image_url: item.image_url ?? null,
+                        imageFile: null,
+                      }}
                       onDraftChange={(field, value) => {
                         setDrafts((current) => ({
                           ...current,
                           [item.id]: {
-                            ...(current[item.id] ?? { name: item.name, description: item.description ?? "", price_mc: String(item.price_mc ?? "") }),
+                            ...(current[item.id] ?? {
+                              name: item.name,
+                              description: item.description ?? "",
+                              price_mc: String(item.price_mc ?? ""),
+                              image_url: item.image_url ?? null,
+                              imageFile: null,
+                            }),
                             [field]: value,
                           },
                         }));

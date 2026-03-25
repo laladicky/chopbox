@@ -896,9 +896,15 @@ export default function StudentDashboard({
                   <div className="menu-item-row student-product-card" key={item.id}>
                     <div className="menu-item-info">
                       <div className="menu-item-identity">
-                        <span className={`food-thumb tone-${(visualSeed(item.id) % 4) + 1}`}>
-                          {initials(item.name)}
-                        </span>
+                        {item.image_url ? (
+                          <div className="food-thumb menu-photo-thumb">
+                            <img src={item.image_url} alt={item.name ? `${item.name} menu item` : "Menu item"} loading="lazy" />
+                          </div>
+                        ) : (
+                          <span className={`food-thumb tone-${(visualSeed(item.id) % 4) + 1}`}>
+                            {initials(item.name)}
+                          </span>
+                        )}
                         <div className="student-product-copy">
                           <div className="student-product-topline">
                             <strong>{item.name}</strong>

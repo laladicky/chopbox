@@ -59,6 +59,7 @@ import {
   requestRiderPayout,
   requestVendorPayout,
   reportOrderIssue,
+  removeVendorMenuItemImage,
   rejectManualTopup,
   initializePaystackTopup,
   completeOnboarding,
@@ -70,6 +71,7 @@ import {
   updateMyPassword,
   updateMyProfile,
   updateVendorMenuItem,
+  uploadVendorMenuItemImage,
   uploadMyAvatar,
   verifyPaystackTopup,
 } from "./lib/api.js";
@@ -79,6 +81,12 @@ const DEFAULT_DELIVERY_FEE_MC = 5;
 const ACTIVE_RIDER_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
 const RIDER_PAYOUT_MINIMUM_MC = 50;
 const SCHEDULE_ORDER_LEAD_TIME_MINUTES = 15;
+const EMPTY_VENDOR_MENU_FORM = {
+  name: "",
+  description: "",
+  price_mc: "10.00",
+  imageFile: null,
+};
 
 function roleTitle(role) {
   if (role === "student") return "Student";
@@ -278,11 +286,7 @@ export default function App() {
     dropoff_location_id: "",
     dropoff_room_note: "",
   });
-  const [vendorMenuForm, setVendorMenuForm] = useState({
-    name: "",
-    description: "",
-    price_mc: "10.00",
-  });
+  const [vendorMenuForm, setVendorMenuForm] = useState(EMPTY_VENDOR_MENU_FORM);
   const [manualTopupForm, setManualTopupForm] = useState({
     amount_ghs: "20",
   });
@@ -416,11 +420,7 @@ export default function App() {
       setNotifications([]);
       setManualTopupRequests([]);
       setAdminOps(null);
-      setVendorMenuForm({
-        name: "",
-        description: "",
-        price_mc: "10.00",
-      });
+      setVendorMenuForm(EMPTY_VENDOR_MENU_FORM);
       setStudentForm({
         vendor_profile_id: "",
         timing: "now",
@@ -1550,21 +1550,48 @@ export default function App() {
       return;
     }
 
-    await runAction(
-      async () => createVendorMenuItem({
-        vendor_profile_id: profile.id,
-        name: trimmedName,
-        description: vendorMenuForm.description.trim() || null,
-        price_mc: numericPrice,
-      }),
+    const createResult = await runAction(
+      async () => {
+        const nextItem = await createVendorMenuItem({
+          vendor_profile_id: profile.id,
+          name: trimmedName,
+          description: vendorMenuForm.description.trim() || null,
+          price_mc: numericPrice,
+        });
+
+        let imageError = null;
+
+        if (vendorMenuForm.imageFile) {
+          try {
+            const uploadedImage = await uploadVendorMenuItemImage(nextItem.id, vendorMenuForm.imageFile);
+            await updateVendorMenuItem(nextItem.id, {
+              image_url: uploadedImage.publicUrl,
+            });
+          } catch (error) {
+            imageError = error instanceof Error ? error.message : "Image upload failed.";
+          }
+        }
+
+        return { nextItem, imageError };
+      },
       "Menu item added.",
     );
 
-    setVendorMenuForm({
-      name: "",
-      description: "",
-      price_mc: "10.00",
-    });
+    if (createResult?.nextItem) {
+      setVendorMenuForm(EMPTY_VENDOR_MENU_FORM);
+
+      if (createResult.imageError) {
+        setStatus({
+          type: "error",
+          message: `Menu item added, but the image could not be uploaded: ${createResult.imageError}`,
+        });
+      } else if (vendorMenuForm.imageFile) {
+        setStatus({
+          type: "success",
+          message: "Menu item and image added.",
+        });
+      }
+    }
   }
 
   async function handleToggleMenuItem(itemId, isActive) {
@@ -1579,6 +1606,7 @@ export default function App() {
   async function handleUpdateMenuItem(itemId, values) {
     const trimmedName = String(values.name ?? "").trim();
     const numericPrice = Number(values.price_mc);
+    const existingItem = vendorMenuItems.find((item) => item.id === itemId) ?? null;
 
     if (!trimmedName) {
       setStatus({
@@ -1596,14 +1624,59 @@ export default function App() {
       return;
     }
 
-    await runAction(
-      async () => updateVendorMenuItem(itemId, {
-        name: trimmedName,
-        description: String(values.description ?? "").trim() || null,
-        price_mc: numericPrice,
-      }),
+    const updateResult = await runAction(
+      async () => {
+        const nextValues = {
+          name: trimmedName,
+          description: String(values.description ?? "").trim() || null,
+          price_mc: numericPrice,
+        };
+        let imageState = null;
+
+        await updateVendorMenuItem(itemId, nextValues);
+
+        if (values.imageFile) {
+          try {
+            const uploadedImage = await uploadVendorMenuItemImage(itemId, values.imageFile, existingItem?.image_url ?? null);
+            await updateVendorMenuItem(itemId, {
+              image_url: uploadedImage.publicUrl,
+            });
+            imageState = "updated";
+          } catch (error) {
+            imageState = {
+              kind: "error",
+              message: error instanceof Error ? error.message : "Image upload failed.",
+            };
+          }
+        } else if (!values.image_url && existingItem?.image_url) {
+          await removeVendorMenuItemImage(existingItem.image_url);
+          await updateVendorMenuItem(itemId, {
+            image_url: null,
+          });
+          imageState = "removed";
+        }
+
+        return { imageState };
+      },
       "Menu item updated.",
     );
+
+    if (updateResult?.imageState === "updated") {
+      setStatus({
+        type: "success",
+        message: "Menu item photo updated.",
+      });
+    } else if (updateResult?.imageState === "removed") {
+      setStatus({
+        type: "success",
+        message: "Menu item photo removed.",
+      });
+    } else if (updateResult?.imageState?.kind === "error") {
+      setStatus({
+        type: "error",
+        message: `Menu item details saved, but the image could not be uploaded: ${updateResult.imageState.message}`,
+      });
+    }
   }
 
   async function handleMarkNotificationRead(notificationId) {
