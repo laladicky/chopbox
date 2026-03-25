@@ -370,6 +370,7 @@ export default function StudentDashboard({
   vendorProfileId,
   deliveryFeeMc,
   availableBalanceMc,
+  firstEntryActive = false,
   emailVerified,
   insufficientBalance,
   scheduledLeadTimeMinutes,
@@ -403,7 +404,7 @@ export default function StudentDashboard({
   onOpenTerms,
   onSignOut,
 }) {
-  const [activeView, setActiveView] = useState("home");
+  const [activeView, setActiveView] = useState(() => (firstEntryActive ? "menu" : "home"));
   const [ordersView, setOrdersView] = useState("active");
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -427,6 +428,7 @@ export default function StudentDashboard({
   const vendorPreview = vendors.slice(0, 4);
   const selectedVendor = vendors.find((vendor) => vendor.id === vendorProfileId) ?? null;
   const vendorIsClosed = selectedVendor?.is_open === false;
+  const walletEmpty = Number(wallet?.available_balance_mc ?? 0) <= 0;
   const canSubmitOrder = !vendorIsClosed
     && emailVerified
     && !actionPending
@@ -480,6 +482,12 @@ export default function StudentDashboard({
       setTrackedOrderId(activeOrders[0].id);
     }
   }, [activeOrders, trackedOrderId]);
+
+  useEffect(() => {
+    if (firstEntryActive) {
+      setActiveView("menu");
+    }
+  }, [firstEntryActive]);
 
   useEffect(() => {
     if (!mobileProfileMenuOpen) return undefined;
@@ -638,7 +646,12 @@ export default function StudentDashboard({
         </div>
 
         <nav
-          className={mobileProfileMenuOpen ? "mobile-tabs student-mobile-tabs menu-dimmed" : "mobile-tabs student-mobile-tabs"}
+          className={[
+            "mobile-tabs",
+            "student-mobile-tabs",
+            mobileProfileMenuOpen ? "menu-dimmed" : "",
+            firstEntryActive ? "student-first-entry-nav" : "",
+          ].filter(Boolean).join(" ")}
           aria-label="Student navigation"
         >
           {[
@@ -652,7 +665,11 @@ export default function StudentDashboard({
               <button
                 key={view.id}
                 type="button"
-                className={activeView === view.id ? "tab-chip active" : "tab-chip"}
+                className={[
+                  activeView === view.id ? "tab-chip active" : "tab-chip",
+                  firstEntryActive && view.id !== "menu" ? "student-first-entry-secondary-tab" : "",
+                  firstEntryActive && view.id === "menu" ? "student-first-entry-primary-tab" : "",
+                ].filter(Boolean).join(" ")}
                 onClick={() => {
                   setMobileProfileMenuOpen(false);
                   setActiveView(view.id);
@@ -825,6 +842,31 @@ export default function StudentDashboard({
       </div>
 
       <div className="mobile-stack student-menu-layout view-pane" hidden={activeView !== "menu"} aria-hidden={activeView !== "menu"}>
+          {firstEntryActive ? (
+            <article className={walletEmpty ? "mobile-card student-first-entry-callout wallet-empty" : "mobile-card student-first-entry-callout"}>
+              <div className="student-first-entry-copy">
+                <p className="eyebrow-label">First order</p>
+                <h3>{walletEmpty ? "Add funds to start ordering meals" : "Browse meals from campus kitchens"}</h3>
+                <p className="muted">
+                  {walletEmpty
+                    ? "ChopBox uses your meal wallet for campus orders. Top up first, then choose what you want to eat."
+                    : "Start with the marketplace. Pick a kitchen, browse the menu, and add a meal when you are ready."}
+                </p>
+              </div>
+              {walletEmpty ? (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={onRequestTopup}
+                  disabled={actionPending}
+                >
+                  <CreditCard size={16} strokeWidth={1.9} />
+                  {actionPending ? "Opening..." : "Top up wallet"}
+                </button>
+              ) : null}
+            </article>
+          ) : null}
+
           <article className="mobile-card student-menu-shell">
             <div className="student-menu-toolbar">
               <div className="student-menu-search">

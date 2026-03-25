@@ -85,6 +85,7 @@ const ACTIVE_RIDER_STATUSES = new Set(["rider_assigned", "picked_up", "in_transi
 const RIDER_PAYOUT_MINIMUM_MC = 50;
 const SCHEDULE_ORDER_LEAD_TIME_MINUTES = 15;
 const ONBOARDING_COMPLETED_STORAGE_KEY = "onboarding_completed";
+const FIRST_ENTRY_FLOW_STORAGE_KEY = "has_seen_first_entry_flow";
 const LEGACY_MICRO_STORY_STORAGE_KEY = "chopbox.microStoryIntroSeen.v1";
 const EMPTY_VENDOR_MENU_FORM = {
   name: "",
@@ -99,6 +100,49 @@ function readMicroStoryIntroSeen() {
       || window.localStorage.getItem(LEGACY_MICRO_STORY_STORAGE_KEY) === "1";
   } catch {
     return true;
+  }
+}
+
+function readFirstEntryFlowFlags() {
+  try {
+    const raw = window.localStorage.getItem(FIRST_ENTRY_FLOW_STORAGE_KEY);
+
+    if (!raw) {
+      return {};
+    }
+
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function hasSeenFirstEntryFlow(profileId) {
+  if (!profileId) {
+    return true;
+  }
+
+  const flags = readFirstEntryFlowFlags();
+  return flags[profileId] === true;
+}
+
+function markFirstEntryFlowSeen(profileId) {
+  if (!profileId) {
+    return;
+  }
+
+  try {
+    const flags = readFirstEntryFlowFlags();
+    window.localStorage.setItem(
+      FIRST_ENTRY_FLOW_STORAGE_KEY,
+      JSON.stringify({
+        ...flags,
+        [profileId]: true,
+      }),
+    );
+  } catch {
+    // Ignore storage failures and continue with the current session.
   }
 }
 
@@ -340,6 +384,7 @@ export default function App() {
   const [authMessage, setAuthMessage] = useState("");
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState("");
   const [status, setStatus] = useState(null);
+  const [studentFirstEntryActive, setStudentFirstEntryActive] = useState(false);
   const [studentForm, setStudentForm] = useState({
     vendor_profile_id: "",
     timing: "now",
@@ -464,6 +509,29 @@ export default function App() {
   }, [sessionUserId]);
 
   useEffect(() => {
+    if (!sessionUserId || !profile || profile.role !== "student") {
+      setStudentFirstEntryActive(false);
+      return;
+    }
+
+    if (!profile.onboarding_completed_at || !hasAcceptedCurrentTerms(profile)) {
+      return;
+    }
+
+    if (!hasSeenFirstEntryFlow(profile.id)) {
+      setStudentFirstEntryActive(true);
+      markFirstEntryFlowSeen(profile.id);
+    }
+  }, [
+    sessionUserId,
+    profile?.id,
+    profile?.role,
+    profile?.onboarding_completed_at,
+    profile?.terms_accepted_at,
+    profile?.terms_version,
+  ]);
+
+  useEffect(() => {
     if (!status?.message || status.persist) {
       return undefined;
     }
@@ -521,6 +589,7 @@ export default function App() {
       setAuthMessage("");
       setPendingVerificationEmail("");
       setTermsAcceptedChecked(false);
+      setStudentFirstEntryActive(false);
       return;
     }
 
@@ -2416,6 +2485,7 @@ export default function App() {
           vendorProfileId={studentForm.vendor_profile_id}
           deliveryFeeMc={DEFAULT_DELIVERY_FEE_MC}
           availableBalanceMc={Number(wallet?.available_balance_mc ?? 0)}
+          firstEntryActive={studentFirstEntryActive}
           emailVerified={emailVerified}
           insufficientBalance={studentHasInsufficientBalance}
           scheduledLeadTimeMinutes={SCHEDULE_ORDER_LEAD_TIME_MINUTES}
