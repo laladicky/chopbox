@@ -391,6 +391,7 @@ function CurrentRunCard({ orders, activeTab, canAddToRun }) {
 export default function RiderDashboard({
   verificationStatus,
   verificationNote,
+  emailVerified = true,
   isVerified,
   isOnline,
   maxActiveOrders = 2,
@@ -420,7 +421,7 @@ export default function RiderDashboard({
   const deliveriesCompleted = (orders ?? []).filter((order) => order.status === "delivered").length;
   const payoutShortfall = Math.max(0, payoutMinimumMc - earningsSummary.available);
   const activePayoutRequest = (payoutRequests ?? []).find((request) => ["requested", "approved"].includes(request.status)) ?? null;
-  const isPayoutEligible = earningsSummary.available >= payoutMinimumMc && !activePayoutRequest;
+  const isPayoutEligible = emailVerified && earningsSummary.available >= payoutMinimumMc && !activePayoutRequest;
   const statusLabel = verificationStatus === "rejected" ? "Rejected" : verificationStatus === "approved" ? "Verified" : "Pending";
   const verificationMessage = verificationStatus === "rejected"
     ? (verificationNote || "Verification rejected. Contact admin.")
@@ -817,6 +818,12 @@ export default function RiderDashboard({
         {activePayoutRequest ? (
           <p className="message info">
             You already have a payout request in progress. Wait for it to be approved, rejected, or marked paid before submitting another.
+          </p>
+        ) : null}
+
+        {!emailVerified ? (
+          <p className="message info">
+            Please verify your email to continue. Payout requests unlock after your email address is confirmed.
           </p>
         ) : null}
 

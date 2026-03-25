@@ -425,6 +425,7 @@ function OrderCard({ order, issue, actionPending, onTransition }) {
 export default function VendorDashboard({
   approvalStatus,
   approvalNote,
+  emailVerified = true,
   isApproved,
   isOpen,
   maxActiveOrders = 6,
@@ -495,7 +496,7 @@ export default function VendorDashboard({
   const isAtCapacity = currentQueueLoad >= vendorCapacityLimit;
   const isNearCapacity = !isAtCapacity && currentQueueLoad >= Math.max(1, vendorCapacityLimit - 1);
   const activePayoutRequest = (payoutRequests ?? []).find((request) => ["requested", "approved"].includes(request.status)) ?? null;
-  const isPayoutEligible = earningsSummary.available > 0 && !activePayoutRequest;
+  const isPayoutEligible = emailVerified && earningsSummary.available > 0 && !activePayoutRequest;
 
   return (
     <section className="grid-role">
@@ -677,6 +678,12 @@ export default function VendorDashboard({
         {activePayoutRequest ? (
           <p className="message info">
             You already have a payout request in progress. Review continues until it is approved, rejected, or marked paid.
+          </p>
+        ) : null}
+
+        {!emailVerified ? (
+          <p className="message info">
+            Please verify your email to continue. Payout requests unlock after your email address is confirmed.
           </p>
         ) : null}
 

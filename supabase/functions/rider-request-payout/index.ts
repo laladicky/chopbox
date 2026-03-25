@@ -1,5 +1,5 @@
 import { requirePost, jsonResponse, readJson } from "../_shared/http.ts";
-import { requireAuthenticatedUser } from "../_shared/auth.ts";
+import { requireAuthenticatedUser, requireVerifiedUser } from "../_shared/auth.ts";
 import { callBackendRpc } from "../_shared/wallet-flow.ts";
 import { parseRequestPayoutPayload } from "../_shared/payouts.ts";
 
@@ -9,6 +9,7 @@ Deno.serve(async (request) => {
 
   try {
     const user = await requireAuthenticatedUser(request);
+    requireVerifiedUser(user, "Please verify your email before requesting a payout.");
     const body = await readJson<unknown>(request);
     const payload = parseRequestPayoutPayload(body);
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, LifeBuoy, LogOut, ReceiptText, RefreshCw, Settings, WalletMinimal, Store } from "lucide-react";
+import { Bell, ChevronDown, LifeBuoy, LogOut, MailCheck, ReceiptText, RefreshCw, Settings, WalletMinimal, Store } from "lucide-react";
 import AuthScreen from "./components/AuthScreen.jsx";
 import AuthCallback from "./components/AuthCallback.jsx";
 import ResetPasswordPage from "./components/ResetPasswordPage.jsx";
@@ -55,6 +55,7 @@ import {
   placeOrder,
   markAllNotificationsRead,
   markNotificationRead,
+  resendVerificationEmail,
   requestPasswordReset,
   requestRiderPayout,
   requestVendorPayout,
@@ -139,6 +140,10 @@ function blockedActionMessage(message, fallback) {
 
   if (text.includes("invalid jwt")) {
     return "Your session expired. Refresh the page and sign in again, then retry.";
+  }
+
+  if (text.includes("verify your email")) {
+    return "Please verify your email to continue.";
   }
 
   if (text.includes("scheduled") && text.includes("before")) {
@@ -266,6 +271,34 @@ function identityErrorMessage(error) {
   return message;
 }
 
+function isEmailVerifiedUser(user) {
+  return Boolean(
+    user?.email_confirmed_at
+      || user?.confirmed_at
+      || user?.email_verified
+      || user?.user_metadata?.email_verified,
+  );
+}
+
+function isEmailVerificationPendingMessage(message) {
+  const text = String(message ?? "").toLowerCase();
+  return text.includes("email not confirmed")
+    || text.includes("confirm your email")
+    || text.includes("verify your email");
+}
+
+function verificationRestrictionMessage(role) {
+  if (role === "student") {
+    return "Please verify your email to continue. Ordering stays locked until your address is confirmed.";
+  }
+
+  if (role === "vendor" || role === "rider") {
+    return "Please verify your email to continue. Payout requests stay locked until your address is confirmed.";
+  }
+
+  return "Please verify your email to continue.";
+}
+
 export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const [session, setSession] = useState(null);
@@ -286,11 +319,13 @@ export default function App() {
   const [adminOps, setAdminOps] = useState(null);
   const [loadingApp, setLoadingApp] = useState(true);
   const [authPending, setAuthPending] = useState(false);
+  const [verificationPending, setVerificationPending] = useState(false);
   const [onboardingPending, setOnboardingPending] = useState(false);
   const [actionPending, setActionPending] = useState(false);
   const [profilePending, setProfilePending] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authMessage, setAuthMessage] = useState("");
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState("");
   const [status, setStatus] = useState(null);
   const [studentForm, setStudentForm] = useState({
     vendor_profile_id: "",
@@ -396,6 +431,14 @@ export default function App() {
   }, [profileMenuOpen]);
 
   useEffect(() => {
+    if (session?.user && isEmailVerifiedUser(session.user)) {
+      setPendingVerificationEmail("");
+      setAuthMessage("");
+      setAuthError("");
+    }
+  }, [session]);
+
+  useEffect(() => {
     if (!status?.message || status.persist) {
       return undefined;
     }
@@ -451,6 +494,7 @@ export default function App() {
         entered: {},
       });
       setAuthMessage("");
+      setPendingVerificationEmail("");
       setTermsAcceptedChecked(false);
       return;
     }
@@ -941,27 +985,42 @@ export default function App() {
   }, [profile?.role, pathname]);
 
   async function handleSignIn({ email, password }) {
+    const normalizedEmail = String(email ?? "").trim().toLowerCase();
+
     try {
       setAuthPending(true);
       setAuthError("");
       setAuthMessage("");
+      setPendingVerificationEmail("");
       await signInWithPassword(email, password);
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "Sign-in failed");
+      const message = error instanceof Error ? error.message : "Sign-in failed";
+
+      if (isEmailVerificationPendingMessage(message)) {
+        setPendingVerificationEmail(normalizedEmail);
+        setAuthMessage("Please verify your email to continue.");
+        setAuthError("");
+      } else {
+        setAuthError(message);
+      }
     } finally {
       setAuthPending(false);
     }
   }
 
   async function handleSignUp({ email, password, role, full_name, business_name }) {
+    const normalizedEmail = String(email ?? "").trim().toLowerCase();
+
     try {
       setAuthPending(true);
       setAuthError("");
       setAuthMessage("");
+      setPendingVerificationEmail("");
       const result = await signUp({ email, password, role, full_name, business_name });
 
       if (!result.session) {
-        setAuthMessage("Check your email to confirm your account, then sign in.");
+        setPendingVerificationEmail(normalizedEmail);
+        setAuthMessage("Check your email to verify your account before continuing.");
       }
     } catch (error) {
       setAuthError(identityErrorMessage(error) || "Failed to create account");
@@ -983,6 +1042,61 @@ export default function App() {
       return false;
     } finally {
       setAuthPending(false);
+    }
+  }
+
+  async function handleResendVerification(emailOverride) {
+    const nextEmail = String(emailOverride ?? session?.user?.email ?? pendingVerificationEmail ?? "").trim().toLowerCase();
+
+    if (!nextEmail) {
+      if (session) {
+        setStatus({
+          type: "error",
+          message: "Email address not available for verification resend.",
+        });
+      } else {
+        setAuthError("Email address not available for verification resend.");
+      }
+      return false;
+    }
+
+    try {
+      setVerificationPending(true);
+
+      if (session) {
+        setStatus(null);
+      } else {
+        setAuthError("");
+      }
+
+      await resendVerificationEmail(nextEmail);
+      setPendingVerificationEmail(nextEmail);
+
+      if (session) {
+        setStatus({
+          type: "success",
+          message: `Verification email sent to ${nextEmail}.`,
+        });
+      } else {
+        setAuthMessage(`Verification email sent to ${nextEmail}.`);
+      }
+
+      return true;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not resend verification email";
+
+      if (session) {
+        setStatus({
+          type: "error",
+          message,
+        });
+      } else {
+        setAuthError(message);
+      }
+
+      return false;
+    } finally {
+      setVerificationPending(false);
     }
   }
 
@@ -1068,7 +1182,23 @@ export default function App() {
     }
   }
 
+  function requireVerifiedEmailForAction(message) {
+    if (isEmailVerifiedUser(session?.user)) {
+      return true;
+    }
+
+    setStatus({
+      type: "error",
+      message,
+    });
+    return false;
+  }
+
   async function handlePlaceOrder() {
+    if (!requireVerifiedEmailForAction("Please verify your email to place orders.")) {
+      return;
+    }
+
     if (!studentForm.vendor_profile_id) {
       setStatus({
         type: "error",
@@ -1309,6 +1439,10 @@ export default function App() {
   }
 
   async function handleRequestRiderPayout(requestedAmountGhs) {
+    if (!requireVerifiedEmailForAction("Please verify your email before requesting a payout.")) {
+      return;
+    }
+
     if (!Number.isFinite(requestedAmountGhs) || requestedAmountGhs <= 0) {
       setStatus({
         type: "error",
@@ -1326,6 +1460,10 @@ export default function App() {
   }
 
   async function handleRequestVendorPayout(requestedAmountGhs) {
+    if (!requireVerifiedEmailForAction("Please verify your email before requesting a payout.")) {
+      return;
+    }
+
     if (!Number.isFinite(requestedAmountGhs) || requestedAmountGhs <= 0) {
       setStatus({
         type: "error",
@@ -1961,10 +2099,13 @@ export default function App() {
         onSignIn={handleSignIn}
         onSignUp={handleSignUp}
         onRequestPasswordReset={handleRequestPasswordReset}
+        onResendVerification={handleResendVerification}
         onOpenTerms={() => navigateTo("/terms")}
         pending={authPending}
+        verificationPending={verificationPending}
         error={authError}
         message={authMessage}
+        verificationEmail={pendingVerificationEmail}
       />
     );
   }
@@ -2018,6 +2159,8 @@ export default function App() {
     && Number(wallet?.available_balance_mc ?? 0) < studentOrderTotalMc;
   const unreadNotificationCount = notifications.filter((notification) => !notification.is_read).length;
   const dashboardPath = profile?.role === "admin" ? "/admin" : "/";
+  const emailVerified = isEmailVerifiedUser(session?.user);
+  const verificationEmail = String(session?.user?.email ?? pendingVerificationEmail ?? "").trim().toLowerCase();
   const shellPageClass = pathname === "/profile"
     ? "page-profile"
     : pathname === "/settings"
@@ -2148,6 +2291,28 @@ export default function App() {
 
       <StatusBanner status={status} />
 
+      {profile?.role !== "admin" && !emailVerified ? (
+        <section className="email-verification-banner surface-strip">
+          <div className="email-verification-copy">
+            <span className="section-icon-badge">
+              <MailCheck size={16} strokeWidth={1.9} />
+            </span>
+            <div>
+              <strong>Please verify your email to continue</strong>
+              <p className="muted">{verificationRestrictionMessage(profile?.role)}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="secondary compact-button"
+            onClick={() => handleResendVerification(verificationEmail)}
+            disabled={verificationPending || !verificationEmail}
+          >
+            {verificationPending ? "Sending..." : "Resend verification"}
+          </button>
+        </section>
+      ) : null}
+
       {profile?.role !== "admin" && notificationsOpen ? (
         <div className="notification-overlay" onClick={() => setNotificationsOpen(false)}>
           <div className="notification-sheet" onClick={(event) => event.stopPropagation()}>
@@ -2169,12 +2334,15 @@ export default function App() {
         <SettingsPage
           profile={profile}
           email={session?.user?.email ?? ""}
+          emailVerified={emailVerified}
           roleLabel={roleTitle(profile?.role)}
           pending={profilePending}
+          verificationPending={verificationPending}
           onBack={() => navigateTo(dashboardPath)}
           onOpenProfile={() => navigateTo("/profile")}
           onOpenSupport={() => navigateTo("/support")}
           onOpenTerms={() => navigateTo("/terms")}
+          onResendVerification={handleResendVerification}
           onSaveNotificationPreferences={handleSaveNotificationPreferences}
           onChangePassword={handleChangePassword}
           onSignOut={() => {
@@ -2219,6 +2387,7 @@ export default function App() {
           vendorProfileId={studentForm.vendor_profile_id}
           deliveryFeeMc={DEFAULT_DELIVERY_FEE_MC}
           availableBalanceMc={Number(wallet?.available_balance_mc ?? 0)}
+          emailVerified={emailVerified}
           insufficientBalance={studentHasInsufficientBalance}
           scheduledLeadTimeMinutes={SCHEDULE_ORDER_LEAD_TIME_MINUTES}
           scheduleMode={studentForm.timing}
@@ -2315,6 +2484,7 @@ export default function App() {
         <VendorDashboard
           approvalStatus={profile.vendor_status}
           approvalNote={profile.vendor_review_note}
+          emailVerified={emailVerified}
           isApproved={Boolean(profile.vendor_is_approved)}
           isOpen={Boolean(profile.vendor_is_open)}
           maxActiveOrders={profile.vendor_max_active_orders ?? 6}
@@ -2342,6 +2512,7 @@ export default function App() {
         <RiderDashboard
           verificationStatus={profile.rider_status}
           verificationNote={profile.rider_review_note}
+          emailVerified={emailVerified}
           isVerified={Boolean(profile.rider_is_verified)}
           isOnline={Boolean(profile.rider_is_online)}
           maxActiveOrders={profile.rider_max_active_orders ?? 2}

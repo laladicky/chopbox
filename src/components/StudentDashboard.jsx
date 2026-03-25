@@ -370,6 +370,7 @@ export default function StudentDashboard({
   vendorProfileId,
   deliveryFeeMc,
   availableBalanceMc,
+  emailVerified,
   insufficientBalance,
   scheduledLeadTimeMinutes,
   scheduleMode,
@@ -427,6 +428,7 @@ export default function StudentDashboard({
   const selectedVendor = vendors.find((vendor) => vendor.id === vendorProfileId) ?? null;
   const vendorIsClosed = selectedVendor?.is_open === false;
   const canSubmitOrder = !vendorIsClosed
+    && emailVerified
     && !actionPending
     && Boolean(vendorProfileId)
     && subtotalMc > 0
@@ -1078,6 +1080,11 @@ export default function StudentDashboard({
                 Ordering is paused until this vendor reopens. Your wallet balance stays untouched until you place a new order.
               </p>
             ) : null}
+            {!emailVerified ? (
+              <p className="message info student-vendor-closed-message">
+                Please verify your email to continue. Ordering unlocks as soon as you confirm your address.
+              </p>
+            ) : null}
 
             <div className="student-checkout-footer">
               <p className="muted student-checkout-note">
@@ -1091,7 +1098,7 @@ export default function StudentDashboard({
                 disabled={!canSubmitOrder}
               >
                 <ShoppingBag size={16} strokeWidth={1.9} />
-                {actionPending ? "Placing..." : vendorIsClosed ? "Kitchen Closed" : insufficientBalance ? "Top Up to Order" : "Place Order"}
+                {actionPending ? "Placing..." : !emailVerified ? "Verify Email to Order" : vendorIsClosed ? "Kitchen Closed" : insufficientBalance ? "Top Up to Order" : "Place Order"}
               </button>
             </div>
           </article>

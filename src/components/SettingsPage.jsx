@@ -35,12 +35,15 @@ function normalizePreferences(value) {
 export default function SettingsPage({
   profile,
   email,
+  emailVerified,
   roleLabel,
   pending,
+  verificationPending,
   onBack,
   onOpenProfile,
   onOpenSupport,
   onOpenTerms,
+  onResendVerification,
   onSaveNotificationPreferences,
   onChangePassword,
   onSignOut,
@@ -146,6 +149,27 @@ export default function SettingsPage({
               </span>
               <strong>{roleLabel}</strong>
             </div>
+          </div>
+
+          <div className={emailVerified ? "settings-verification-callout surface-strip verified" : "settings-verification-callout surface-strip"}>
+            <div className="settings-row-copy">
+              <strong>{emailVerified ? "Email verified" : "Please verify your email to continue"}</strong>
+              <p className="muted">
+                {emailVerified
+                  ? "Your email has been confirmed for trusted ordering and payout actions."
+                  : `Orders and payout requests stay locked until you confirm ${email || "this email address"}.`}
+              </p>
+            </div>
+            {!emailVerified ? (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => onResendVerification?.(email)}
+                disabled={verificationPending || !email}
+              >
+                {verificationPending ? "Sending..." : "Resend verification"}
+              </button>
+            ) : null}
           </div>
 
           <div className="settings-row">

@@ -12,10 +12,13 @@ export default function AuthScreen({
   onSignIn,
   onSignUp,
   onRequestPasswordReset,
+  onResendVerification,
   onOpenTerms,
   pending,
+  verificationPending,
   error,
   message,
+  verificationEmail,
 }) {
   const [mode, setMode] = useState("signin");
   const [email, setEmail] = useState("");
@@ -241,6 +244,19 @@ export default function AuthScreen({
         {formError ? <p className="message error">{formError}</p> : null}
         {message ? <p className="message info">{message}</p> : null}
         {error ? <p className="message error">{error}</p> : null}
+        {verificationEmail ? (
+          <div className="auth-verification-actions">
+            <p className="muted">Verification email: {verificationEmail}</p>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => onResendVerification?.(verificationEmail)}
+              disabled={pending || verificationPending}
+            >
+              {verificationPending ? "Sending..." : "Resend verification email"}
+            </button>
+          </div>
+        ) : null}
       </section>
     </main>
   );

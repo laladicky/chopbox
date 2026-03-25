@@ -1,5 +1,20 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+function userEmailVerified(user: Record<string, unknown> | null | undefined) {
+  if (!user) {
+    return false;
+  }
+
+  const metadata = user.user_metadata as Record<string, unknown> | undefined;
+
+  return Boolean(
+    user.email_confirmed_at
+      || user.confirmed_at
+      || user.email_verified
+      || metadata?.email_verified,
+  );
+}
+
 export async function requireAuthenticatedUser(request: Request) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -36,4 +51,10 @@ export async function requireAuthenticatedUser(request: Request) {
   }
 
   return data.user;
+}
+
+export function requireVerifiedUser(user: Record<string, unknown>, message = "Please verify your email to continue.") {
+  if (!userEmailVerified(user)) {
+    throw new Error(message);
+  }
 }
