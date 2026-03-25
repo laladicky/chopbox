@@ -34,6 +34,7 @@ import ProfileAvatar from "./ProfileAvatar.jsx";
 
 const MENU_FILTERS = ["all", "meals", "rice", "drinks", "snacks"];
 const HISTORY_STORAGE_KEY = "chopbox-cleared-history";
+const DELIVERY_CELEBRATION_STORAGE_KEY = "chopbox-seen-delivery-celebrations.v1";
 
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
@@ -206,6 +207,85 @@ function groupHistoryOrders(orders) {
     groups[key].push(order);
     return groups;
   }, {});
+}
+
+function orderCompletedAt(order) {
+  return new Date(order?.delivered_at ?? order?.updated_at ?? order?.created_at ?? 0).getTime();
+}
+
+function canQuickReorder(order) {
+  return Boolean(order?.vendor_profile_id) && Array.isArray(order?.order_items) && order.order_items.length > 0;
+}
+
+function normalizeMenuReference(value) {
+  return String(value ?? "").trim().toLowerCase();
+}
+
+function buildVendorOrderCounts(orders) {
+  return orders.reduce((counts, order) => {
+    if (order?.status !== "delivered" || !order?.vendor_profile_id) {
+      return counts;
+    }
+
+    counts.set(order.vendor_profile_id, (counts.get(order.vendor_profile_id) ?? 0) + 1);
+    return counts;
+  }, new Map());
+}
+
+function buildMenuItemOrderCounts(orders) {
+  const counts = new Map();
+
+  for (const order of orders) {
+    if (order?.status !== "delivered") {
+      continue;
+    }
+
+    for (const item of order.order_items ?? []) {
+      const key = item?.menu_item_id ?? normalizeMenuReference(item?.item_name);
+      if (!key) {
+        continue;
+      }
+
+      counts.set(key, (counts.get(key) ?? 0) + Number(item?.quantity ?? 0));
+    }
+  }
+
+  return counts;
+}
+
+function isLowMealBalance(balanceMc, deliveryFeeMc) {
+  const balance = Number(balanceMc ?? 0);
+  const threshold = Math.max(20, Number(deliveryFeeMc ?? 0) + 12);
+  return balance > 0 && balance < threshold;
+}
+
+function readSeenDeliveryCelebrations() {
+  if (typeof window === "undefined") return {};
+
+  try {
+    const value = window.localStorage.getItem(DELIVERY_CELEBRATION_STORAGE_KEY);
+    const parsed = value ? JSON.parse(value) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeSeenDeliveryCelebrations(value) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(DELIVERY_CELEBRATION_STORAGE_KEY, JSON.stringify(value));
+}
+
+function markDeliveryCelebrationSeen(orderId) {
+  if (!orderId || typeof window === "undefined") {
+    return;
+  }
+
+  const nextValue = {
+    ...readSeenDeliveryCelebrations(),
+    [orderId]: true,
+  };
+  writeSeenDeliveryCelebrations(nextValue);
 }
 
 function readClearedHistory() {
@@ -406,6 +486,7 @@ export default function StudentDashboard({
   onVendorChange,
   onQuantityChange,
   onPlaceOrder,
+  onReorder,
   onCancelScheduledOrder,
   onReportIssue,
   onTopupAmountChange,
@@ -437,6 +518,8 @@ export default function StudentDashboard({
   const [issueDescription, setIssueDescription] = useState("");
   const [quantityFeedbackItemId, setQuantityFeedbackItemId] = useState("");
   const [mobileProfileMenuOpen, setMobileProfileMenuOpen] = useState(false);
+  const [deliveryCelebrationOrderId, setDeliveryCelebrationOrderId] = useState("");
+  const [reorderPendingOrderId, setReorderPendingOrderId] = useState("");
   const mobileProfileMenuRef = useRef(null);
   const quantityFeedbackTimeoutRef = useRef(null);
   const currentOrder = orders[0] ?? null;
@@ -446,13 +529,47 @@ export default function StudentDashboard({
   const currentOrderCanCancel = canStudentCancelOrder(currentOrder);
   const currentOrderHasActiveDeliveryPin = hasActiveDeliveryPin(currentOrder);
   const reservationOrders = orders.filter((order) => isOrderHoldingReservation(order));
-  const vendorPreview = vendors.slice(0, 4);
   const selectedVendor = vendors.find((vendor) => vendor.id === vendorProfileId) ?? null;
   const vendorIsClosed = selectedVendor?.is_open === false;
-  const walletEmpty = Number(wallet?.available_balance_mc ?? 0) <= 0;
+  const availableBalance = Number(wallet?.available_balance_mc ?? 0);
+  const walletEmpty = availableBalance <= 0;
+  const lowBalance = isLowMealBalance(availableBalance, deliveryFeeMc);
   const weeklyMealSpendMc = useMemo(
     () => deliveredMealSpendThisWeek(orders),
     [orders],
+  );
+  const deliveredOrders = useMemo(
+    () => orders.filter((order) => order?.status === "delivered"),
+    [orders],
+  );
+  const vendorOrderCounts = useMemo(
+    () => buildVendorOrderCounts(orders),
+    [orders],
+  );
+  const prioritizedVendors = useMemo(() => {
+    const indexedVendors = vendors.map((vendor, index) => ({ vendor, index }));
+
+    indexedVendors.sort((left, right) => {
+      const leftCount = vendorOrderCounts.get(left.vendor.id) ?? 0;
+      const rightCount = vendorOrderCounts.get(right.vendor.id) ?? 0;
+
+      if (rightCount !== leftCount) {
+        return rightCount - leftCount;
+      }
+
+      if ((left.vendor.is_open === false) !== (right.vendor.is_open === false)) {
+        return left.vendor.is_open === false ? 1 : -1;
+      }
+
+      return left.index - right.index;
+    });
+
+    return indexedVendors.map(({ vendor }) => vendor);
+  }, [vendorOrderCounts, vendors]);
+  const vendorPreview = prioritizedVendors.slice(0, 4);
+  const recentItemCounts = useMemo(
+    () => buildMenuItemOrderCounts(deliveredOrders),
+    [deliveredOrders],
   );
   const canSubmitOrder = !vendorIsClosed
     && emailVerified
@@ -462,9 +579,26 @@ export default function StudentDashboard({
     && !insufficientBalance
     && Boolean(selectedDropoffLocationId);
 
-  const filteredMenuItems = useMemo(
-    () => menuItems.filter((item) => filterMatches(item, searchTerm, categoryFilter)),
-    [menuItems, searchTerm, categoryFilter],
+  const filteredMenuItems = useMemo(() => {
+    const filtered = menuItems.filter((item) => filterMatches(item, searchTerm, categoryFilter));
+    const originalIndex = new Map(menuItems.map((item, index) => [item.id, index]));
+
+    filtered.sort((left, right) => {
+      const leftCount = recentItemCounts.get(left.id) ?? recentItemCounts.get(normalizeMenuReference(left.name)) ?? 0;
+      const rightCount = recentItemCounts.get(right.id) ?? recentItemCounts.get(normalizeMenuReference(right.name)) ?? 0;
+
+      if (rightCount !== leftCount) {
+        return rightCount - leftCount;
+      }
+
+      return (originalIndex.get(left.id) ?? 0) - (originalIndex.get(right.id) ?? 0);
+    });
+
+    return filtered;
+  }, [menuItems, recentItemCounts, searchTerm, categoryFilter]);
+  const familiarVendor = useMemo(
+    () => prioritizedVendors.find((vendor) => (vendorOrderCounts.get(vendor.id) ?? 0) > 0 && vendor.is_open !== false) ?? null,
+    [prioritizedVendors, vendorOrderCounts],
   );
   const activeOrders = useMemo(
     () => orders.filter((order) => isActiveStudentOrder(order)),
@@ -485,6 +619,50 @@ export default function StudentDashboard({
       : null),
     [orderConfirmation, orders],
   );
+  const recentVendorItems = useMemo(() => {
+    if (!selectedVendor) {
+      return [];
+    }
+
+    const menuItemsById = new Map(menuItems.map((item) => [item.id, item]));
+    const menuItemsByName = new Map(menuItems.map((item) => [normalizeMenuReference(item.name), item]));
+    const seenIds = new Set();
+    const matches = [];
+
+    for (const order of deliveredOrders) {
+      if (order.vendor_profile_id !== selectedVendor.id) {
+        continue;
+      }
+
+      for (const orderedItem of order.order_items ?? []) {
+        const matchedItem = menuItemsById.get(orderedItem.menu_item_id)
+          ?? menuItemsByName.get(normalizeMenuReference(orderedItem.item_name));
+
+        if (!matchedItem || seenIds.has(matchedItem.id)) {
+          continue;
+        }
+
+        seenIds.add(matchedItem.id);
+        matches.push(matchedItem);
+      }
+
+      if (matches.length >= 3) {
+        break;
+      }
+    }
+
+    return matches.slice(0, 3);
+  }, [deliveredOrders, menuItems, selectedVendor]);
+  const deliveryCelebrationOrder = useMemo(
+    () => (deliveryCelebrationOrderId
+      ? orders.find((order) => order.id === deliveryCelebrationOrderId) ?? null
+      : null),
+    [deliveryCelebrationOrderId, orders],
+  );
+  const lunchtimePromptVisible = useMemo(() => {
+    const hour = new Date().getHours();
+    return hour >= 11 && hour < 15 && activeOrders.length === 0;
+  }, [activeOrders.length]);
   const issueByOrderId = useMemo(() => {
     const map = new Map();
 
@@ -513,6 +691,23 @@ export default function StudentDashboard({
       setActiveView("menu");
     }
   }, [firstEntryActive]);
+
+  useEffect(() => {
+    const seen = readSeenDeliveryCelebrations();
+    const nextCelebrationOrder = [...deliveredOrders]
+      .sort((left, right) => orderCompletedAt(right) - orderCompletedAt(left))
+      .find((order) => {
+        const completedAt = orderCompletedAt(order);
+        return Number.isFinite(completedAt)
+          && completedAt > 0
+          && (Date.now() - completedAt) <= (12 * 60 * 60 * 1000)
+          && !seen[order.id];
+      });
+
+    if (nextCelebrationOrder && !deliveryCelebrationOrderId) {
+      setDeliveryCelebrationOrderId(nextCelebrationOrder.id);
+    }
+  }, [deliveredOrders, deliveryCelebrationOrderId]);
 
   useEffect(() => {
     if (!mobileProfileMenuOpen) return undefined;
@@ -558,6 +753,36 @@ export default function StudentDashboard({
     quantityFeedbackTimeoutRef.current = window.setTimeout(() => {
       setQuantityFeedbackItemId("");
     }, 260);
+  }
+
+  function dismissDeliveryCelebration() {
+    if (!deliveryCelebrationOrderId) {
+      return;
+    }
+
+    markDeliveryCelebrationSeen(deliveryCelebrationOrderId);
+    setDeliveryCelebrationOrderId("");
+  }
+
+  async function handleOrderAgain(order) {
+    if (!order?.id || reorderPendingOrderId === order.id) {
+      return;
+    }
+
+    setReorderPendingOrderId(order.id);
+    const reordered = await onReorder(order);
+    setReorderPendingOrderId("");
+
+    if (!reordered) {
+      return;
+    }
+
+    if (deliveryCelebrationOrderId === order?.id) {
+      dismissDeliveryCelebration();
+    }
+
+    setActiveView("menu");
+    setOrdersView("history");
   }
 
   return (
@@ -731,6 +956,57 @@ export default function StudentDashboard({
               </button>
             </div>
           </article>
+
+          {walletEmpty || lowBalance ? (
+            <article className={walletEmpty ? "mobile-card student-retention-prompt wallet-empty" : "mobile-card student-retention-prompt"}>
+              <div className="student-retention-copy">
+                <p className="eyebrow-label">Meal balance</p>
+                <h3>{walletEmpty ? "Add funds to start ordering meals" : "You're running low on meal balance"}</h3>
+                <p className="muted">
+                  {walletEmpty
+                    ? "Top up your meal credits so you can place your next ChopBox order without delay."
+                    : "Top up before your next meal so checkout stays quick when you're ready to order."}
+                </p>
+              </div>
+              <button type="button" className="secondary" onClick={onRequestTopup} disabled={actionPending}>
+                <CreditCard size={16} strokeWidth={1.9} />
+                {actionPending ? "Opening..." : "Top up"}
+              </button>
+            </article>
+          ) : null}
+
+          {!walletEmpty && familiarVendor ? (
+            <article className="mobile-card student-retention-prompt">
+              <div className="student-retention-copy">
+                <p className="eyebrow-label">Open now</p>
+                <h3>Your usual vendor is open</h3>
+                <p className="muted">{vendorDisplayName(familiarVendor)} is available if you want to reorder something familiar.</p>
+              </div>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  onVendorChange(familiarVendor.id);
+                  setActiveView("menu");
+                }}
+              >
+                <Store size={16} strokeWidth={1.9} />
+                See menu
+              </button>
+            </article>
+          ) : lunchtimePromptVisible ? (
+            <article className="mobile-card student-retention-prompt">
+              <div className="student-retention-copy">
+                <p className="eyebrow-label">Reminder</p>
+                <h3>Lunch window is open</h3>
+                <p className="muted">Browse meals before queues build and get your order in while vendors are active.</p>
+              </div>
+              <button type="button" className="secondary" onClick={() => setActiveView("menu")}>
+                <ShoppingBag size={16} strokeWidth={1.9} />
+                Browse meals
+              </button>
+            </article>
+          ) : null}
 
           <article className="mobile-card">
             <div className="section-title-row">
@@ -946,7 +1222,7 @@ export default function StudentDashboard({
                   </span>
                 </div>
                 <div className="vendor-chip-row">
-                  {vendors.map((vendor) => (
+                  {prioritizedVendors.map((vendor) => (
                     <button
                       key={vendor.id}
                       type="button"
@@ -977,6 +1253,31 @@ export default function StudentDashboard({
               <span className="muted">{selectedItemCount(cart)} items</span>
             </div>
             <p className="muted student-menu-list-note">Choose what sounds good, then add it straight to your bag.</p>
+            {recentVendorItems.length > 0 ? (
+              <div className="student-repeat-strip">
+                <div className="student-repeat-strip-header">
+                  <span className="eyebrow-label">Order again</span>
+                  <span className="muted">Recent picks from this kitchen</span>
+                </div>
+                <div className="student-repeat-chip-row">
+                  {recentVendorItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="student-repeat-chip"
+                      onClick={() => handleQuantityAdjust(item.id, Math.max(1, (cart[item.id] ?? 0) + 1))}
+                      disabled={actionPending || vendorIsClosed}
+                    >
+                      <span>
+                        <strong>{item.name}</strong>
+                        <span>{formatGhs(item.price_mc)}</span>
+                      </span>
+                      <span className="student-repeat-chip-action">Add</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             {vendorIsClosed ? (
               <p className="message info student-vendor-closed-message">
                 This kitchen is temporarily closed. You can still browse the menu, but new orders are paused right now.
@@ -1316,17 +1617,30 @@ export default function StudentDashboard({
                                   <span className="eyebrow-label">Total</span>
                                   <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
                                 </div>
-                                {canReportIssue(order) ? (
-                                  <button
-                                    type="button"
-                                    className="subtle compact-button"
-                                    onClick={() => openIssueModal(order)}
-                                    disabled={actionPending || Boolean(issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)))}
-                                  >
-                                    <ShieldQuestion size={14} strokeWidth={1.9} />
-                                    {issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)) ? "Issue open" : "Report issue"}
-                                  </button>
-                                ) : null}
+                                <div className="row-inline student-order-listing-actions">
+                                  {canQuickReorder(order) ? (
+                                    <button
+                                      type="button"
+                                      className="compact-button"
+                                      onClick={() => handleOrderAgain(order)}
+                                      disabled={actionPending || reorderPendingOrderId === order.id}
+                                    >
+                                      <ShoppingBag size={14} strokeWidth={1.9} />
+                                      {reorderPendingOrderId === order.id ? "Loading..." : "Order again"}
+                                    </button>
+                                  ) : null}
+                                  {canReportIssue(order) ? (
+                                    <button
+                                      type="button"
+                                      className="subtle compact-button"
+                                      onClick={() => openIssueModal(order)}
+                                      disabled={actionPending || Boolean(issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)))}
+                                    >
+                                      <ShieldQuestion size={14} strokeWidth={1.9} />
+                                      {issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)) ? "Issue open" : "Report issue"}
+                                    </button>
+                                  ) : null}
+                                </div>
                               </div>
                             </div>
                           ))}
@@ -1518,6 +1832,41 @@ export default function StudentDashboard({
               >
                 <ShoppingBag size={15} strokeWidth={1.9} />
                 Back to menu
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {deliveryCelebrationOrder ? (
+        <div className="modal-overlay" onClick={dismissDeliveryCelebration}>
+          <div className="confirm-modal order-success-modal delivery-celebration-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="order-success-emblem delivery-celebration-emblem" aria-hidden="true">
+              <CheckCircle2 size={24} strokeWidth={2} />
+            </div>
+            <div className="order-success-badge">Delivered</div>
+            <h3>Meal delivered. You&apos;re all set.</h3>
+            <p className="muted">That meal made it to {formatDropoffTitle(deliveryCelebrationOrder) || "your drop-off point"}. Want the same order again?</p>
+            <div className="mobile-card order-success-summary">
+              <strong>{displayOrderCode(deliveryCelebrationOrder)}</strong>
+              <p className="muted">{vendorDisplayName(deliveryCelebrationOrder.vendor_profile)}</p>
+              <p className="muted">Total {formatGhs(deliveryCelebrationOrder.total_amount_mc)}</p>
+            </div>
+            <div className="actions order-success-actions">
+              <button
+                type="button"
+                onClick={() => handleOrderAgain(deliveryCelebrationOrder)}
+                disabled={actionPending || reorderPendingOrderId === deliveryCelebrationOrder.id}
+              >
+                <ShoppingBag size={16} strokeWidth={1.9} />
+                {reorderPendingOrderId === deliveryCelebrationOrder.id ? "Loading..." : "Order again"}
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={dismissDeliveryCelebration}
+              >
+                Done
               </button>
             </div>
           </div>

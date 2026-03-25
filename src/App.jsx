@@ -259,6 +259,38 @@ function buildTopupRequestFingerprint(profileId, amountGhs) {
   });
 }
 
+function normalizeMenuItemLabel(value) {
+  return String(value ?? "").trim().toLowerCase();
+}
+
+function buildReorderCart(order, activeMenuItems) {
+  const byId = new Map((activeMenuItems ?? []).map((item) => [item.id, item]));
+  const byName = new Map(
+    (activeMenuItems ?? []).map((item) => [normalizeMenuItemLabel(item.name), item]),
+  );
+  const nextCart = {};
+  let matchedCount = 0;
+
+  for (const item of order?.order_items ?? []) {
+    const match = byId.get(item.menu_item_id)
+      ?? byName.get(normalizeMenuItemLabel(item.item_name));
+    const quantity = Math.max(0, Number(item.quantity ?? 0));
+
+    if (!match || quantity <= 0) {
+      continue;
+    }
+
+    nextCart[match.id] = (nextCart[match.id] ?? 0) + quantity;
+    matchedCount += 1;
+  }
+
+  return {
+    cart: nextCart,
+    matchedCount,
+    missingCount: Math.max(0, Number(order?.order_items?.length ?? 0) - matchedCount),
+  };
+}
+
 function readStoredIntent(storageKey) {
   try {
     const raw = window.localStorage.getItem(storageKey);
@@ -1108,6 +1140,92 @@ export default function App() {
       setNotifications([]);
       setManualTopupRequests([]);
       setAdminOps(snapshot);
+    }
+  }
+
+  async function fetchActiveStudentMenuItems(vendorId) {
+    if (!vendorId) {
+      return [];
+    }
+
+    const nextMenuItems = await getVendorMenuItems(vendorId);
+    return nextMenuItems.filter((item) => item.is_active);
+  }
+
+  async function handleStudentVendorChange(vendorId) {
+    setStudentForm((current) => ({
+      ...current,
+      vendor_profile_id: vendorId,
+    }));
+    setStudentCart({});
+
+    if (!vendorId) {
+      setStudentMenuItems([]);
+      return;
+    }
+
+    try {
+      const nextMenuItems = await fetchActiveStudentMenuItems(vendorId);
+      setStudentMenuItems(nextMenuItems);
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Failed to load vendor menu",
+      });
+    }
+  }
+
+  async function handleReorder(order) {
+    if (!order?.vendor_profile_id) {
+      setStatus({
+        type: "error",
+        message: "This order can’t be reordered right now.",
+      });
+      return false;
+    }
+
+    try {
+      const nextMenuItems = await fetchActiveStudentMenuItems(order.vendor_profile_id);
+      const reorderSelection = buildReorderCart(order, nextMenuItems);
+
+      if (reorderSelection.matchedCount === 0) {
+        setStatus({
+          type: "info",
+          message: "That meal isn't available to reorder right now.",
+        });
+        return false;
+      }
+
+      const orderDropoffId = dropoffLocations.some((location) => location.id === order.dropoff_location_id)
+        ? order.dropoff_location_id
+        : "";
+
+      setStudentMenuItems(nextMenuItems);
+      setStudentCart(reorderSelection.cart);
+      setStudentFirstEntryActive(false);
+      setStudentOrderConfirmation(null);
+      setStudentForm((current) => ({
+        ...current,
+        vendor_profile_id: order.vendor_profile_id,
+        timing: "now",
+        scheduled_for: "",
+        dropoff_location_id: current.dropoff_location_id || orderDropoffId,
+        dropoff_room_note: current.dropoff_room_note || order.dropoff_room_note || "",
+      }));
+
+      setStatus({
+        type: reorderSelection.missingCount > 0 ? "info" : "success",
+        message: reorderSelection.missingCount > 0
+          ? "Some items from that meal are unavailable, so we added the ones you can still order."
+          : "That meal is back in your bag.",
+      });
+      return true;
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Couldn't load that meal again.",
+      });
+      return false;
     }
   }
 
@@ -2949,28 +3067,7 @@ export default function App() {
                 dropoff_room_note: value,
               }));
             }}
-            onVendorChange={async (vendorId) => {
-              setStudentForm((current) => ({
-                ...current,
-                vendor_profile_id: vendorId,
-              }));
-              setStudentCart({});
-
-              if (!vendorId) {
-                setStudentMenuItems([]);
-                return;
-              }
-
-              try {
-                const nextMenuItems = await getVendorMenuItems(vendorId);
-                setStudentMenuItems(nextMenuItems.filter((item) => item.is_active));
-              } catch (error) {
-                setStatus({
-                  type: "error",
-                  message: error instanceof Error ? error.message : "Failed to load vendor menu",
-                });
-              }
-            }}
+            onVendorChange={handleStudentVendorChange}
             onQuantityChange={(itemId, quantity) => {
               setStudentCart((current) => ({
                 ...current,
@@ -2978,6 +3075,7 @@ export default function App() {
               }));
             }}
             onPlaceOrder={handlePlaceOrder}
+            onReorder={handleReorder}
             onCancelScheduledOrder={handleCancelScheduledOrder}
             onReportIssue={handleReportOrderIssue}
             onTopupAmountChange={(value) => {

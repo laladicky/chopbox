@@ -810,6 +810,7 @@ export async function getOrdersForRole() {
       ),
       order_items (
         id,
+        menu_item_id,
         item_name,
         quantity,
         unit_price_mc,
