@@ -1,22 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, LifeBuoy, LogOut, MailCheck, ReceiptText, RefreshCw, Settings, WalletMinimal, Store } from "lucide-react";
-import AuthScreen from "./components/AuthScreen.jsx";
-import AuthCallback from "./components/AuthCallback.jsx";
-import MicroStoryIntro from "./components/MicroStoryIntro.jsx";
-import ResetPasswordPage from "./components/ResetPasswordPage.jsx";
-import OnboardingScreen from "./components/OnboardingScreen.jsx";
-import TermsPage from "./components/TermsPage.jsx";
-import TermsAcceptanceGate from "./components/TermsAcceptanceGate.jsx";
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
 import ProfileAvatar from "./components/ProfileAvatar.jsx";
-import ProfilePage from "./components/ProfilePage.jsx";
-import SettingsPage from "./components/SettingsPage.jsx";
-import SupportPage from "./components/SupportPage.jsx";
-import StudentDashboard from "./components/StudentDashboard.jsx";
-import VendorDashboard from "./components/VendorDashboard.jsx";
-import RiderDashboard from "./components/RiderDashboard.jsx";
-import AdminDashboard from "./components/AdminDashboard.jsx";
 import { supabase } from "./lib/supabase.js";
 import {
   approveManualTopup,
@@ -93,6 +79,21 @@ const EMPTY_VENDOR_MENU_FORM = {
   price_mc: "10.00",
   imageFile: null,
 };
+
+const AuthScreen = lazy(() => import("./components/AuthScreen.jsx"));
+const AuthCallback = lazy(() => import("./components/AuthCallback.jsx"));
+const MicroStoryIntro = lazy(() => import("./components/MicroStoryIntro.jsx"));
+const ResetPasswordPage = lazy(() => import("./components/ResetPasswordPage.jsx"));
+const OnboardingScreen = lazy(() => import("./components/OnboardingScreen.jsx"));
+const TermsPage = lazy(() => import("./components/TermsPage.jsx"));
+const TermsAcceptanceGate = lazy(() => import("./components/TermsAcceptanceGate.jsx"));
+const ProfilePage = lazy(() => import("./components/ProfilePage.jsx"));
+const SettingsPage = lazy(() => import("./components/SettingsPage.jsx"));
+const SupportPage = lazy(() => import("./components/SupportPage.jsx"));
+const StudentDashboard = lazy(() => import("./components/StudentDashboard.jsx"));
+const VendorDashboard = lazy(() => import("./components/VendorDashboard.jsx"));
+const RiderDashboard = lazy(() => import("./components/RiderDashboard.jsx"));
+const AdminDashboard = lazy(() => import("./components/AdminDashboard.jsx"));
 
 function readMicroStoryIntroSeen() {
   try {
@@ -361,6 +362,22 @@ function verificationRestrictionMessage(role) {
   }
 
   return "Please verify your email to continue.";
+}
+
+function FullScreenLoader({ message }) {
+  return (
+    <main className="auth-shell">
+      <p>{message}</p>
+    </main>
+  );
+}
+
+function ShellContentLoader({ message }) {
+  return (
+    <section className="card full-width">
+      <p>{message}</p>
+    </section>
+  );
 }
 
 export default function App() {
@@ -2160,16 +2177,22 @@ export default function App() {
   }
 
   if (pathname === "/auth/callback") {
-    return <AuthCallback onResolved={() => setPathname(window.location.pathname)} />;
+    return (
+      <Suspense fallback={<FullScreenLoader message="Loading sign-in..." />}>
+        <AuthCallback onResolved={() => setPathname(window.location.pathname)} />
+      </Suspense>
+    );
   }
 
   if (pathname === "/reset-password") {
     return (
-      <ResetPasswordPage
-        pending={authPending}
-        onResetPassword={handleResetPassword}
-        onReturnToSignIn={handleReturnToSignIn}
-      />
+      <Suspense fallback={<FullScreenLoader message="Loading password reset..." />}>
+        <ResetPasswordPage
+          pending={authPending}
+          onResetPassword={handleResetPassword}
+          onReturnToSignIn={handleReturnToSignIn}
+        />
+      </Suspense>
     );
   }
 
@@ -2183,37 +2206,45 @@ export default function App() {
     }
 
     return (
-      <TermsPage
-        isAuthenticated={Boolean(session)}
-        canAccept={Boolean(profile) && !hasAcceptedCurrentTerms(profile)}
-        accepted={Boolean(profile) && hasAcceptedCurrentTerms(profile)}
-        pending={actionPending}
-        acceptanceChecked={termsAcceptedChecked}
-        onAcceptanceCheckedChange={setTermsAcceptedChecked}
-        onAccept={handleAcceptTerms}
-        onBack={() => navigateTo(session ? (profile?.role === "admin" ? "/admin" : "/") : "/")}
-      />
+      <Suspense fallback={<FullScreenLoader message="Loading terms..." />}>
+        <TermsPage
+          isAuthenticated={Boolean(session)}
+          canAccept={Boolean(profile) && !hasAcceptedCurrentTerms(profile)}
+          accepted={Boolean(profile) && hasAcceptedCurrentTerms(profile)}
+          pending={actionPending}
+          acceptanceChecked={termsAcceptedChecked}
+          onAcceptanceCheckedChange={setTermsAcceptedChecked}
+          onAccept={handleAcceptTerms}
+          onBack={() => navigateTo(session ? (profile?.role === "admin" ? "/admin" : "/") : "/")}
+        />
+      </Suspense>
     );
   }
 
   if (!session) {
     if (pathname === "/" && !storyIntroSeen) {
-      return <MicroStoryIntro onDone={completeStoryIntro} />;
+      return (
+        <Suspense fallback={<FullScreenLoader message="Loading intro..." />}>
+          <MicroStoryIntro onDone={completeStoryIntro} />
+        </Suspense>
+      );
     }
 
     return (
-      <AuthScreen
-        onSignIn={handleSignIn}
-        onSignUp={handleSignUp}
-        onRequestPasswordReset={handleRequestPasswordReset}
-        onResendVerification={handleResendVerification}
-        onOpenTerms={() => navigateTo("/terms")}
-        pending={authPending}
-        verificationPending={verificationPending}
-        error={authError}
-        message={authMessage}
-        verificationEmail={pendingVerificationEmail}
-      />
+      <Suspense fallback={<FullScreenLoader message="Loading sign-in..." />}>
+        <AuthScreen
+          onSignIn={handleSignIn}
+          onSignUp={handleSignUp}
+          onRequestPasswordReset={handleRequestPasswordReset}
+          onResendVerification={handleResendVerification}
+          onOpenTerms={() => navigateTo("/terms")}
+          pending={authPending}
+          verificationPending={verificationPending}
+          error={authError}
+          message={authMessage}
+          verificationEmail={pendingVerificationEmail}
+        />
+      </Suspense>
     );
   }
 
@@ -2223,24 +2254,28 @@ export default function App() {
 
   if (!profile?.onboarding_completed_at) {
     return (
-      <OnboardingScreen
-        profile={profile}
-        pending={onboardingPending}
-        error={authError}
-        onComplete={handleCompleteOnboarding}
-      />
+      <Suspense fallback={<FullScreenLoader message="Loading onboarding..." />}>
+        <OnboardingScreen
+          profile={profile}
+          pending={onboardingPending}
+          error={authError}
+          onComplete={handleCompleteOnboarding}
+        />
+      </Suspense>
     );
   }
 
   if (!hasAcceptedCurrentTerms(profile)) {
     return (
-      <TermsAcceptanceGate
-        checked={termsAcceptedChecked}
-        pending={actionPending}
-        onCheckedChange={setTermsAcceptedChecked}
-        onAccept={handleAcceptTerms}
-        onOpenTerms={() => navigateTo("/terms")}
-      />
+      <Suspense fallback={<FullScreenLoader message="Loading terms..." />}>
+        <TermsAcceptanceGate
+          checked={termsAcceptedChecked}
+          pending={actionPending}
+          onCheckedChange={setTermsAcceptedChecked}
+          onAccept={handleAcceptTerms}
+          onOpenTerms={() => navigateTo("/terms")}
+        />
+      </Suspense>
     );
   }
 
@@ -2438,272 +2473,286 @@ export default function App() {
       {loadingApp ? <p>Refreshing data...</p> : null}
 
       {pathname === "/settings" ? (
-        <SettingsPage
-          profile={profile}
-          email={session?.user?.email ?? ""}
-          emailVerified={emailVerified}
-          roleLabel={roleTitle(profile?.role)}
-          pending={profilePending}
-          verificationPending={verificationPending}
-          onBack={() => navigateTo(dashboardPath)}
-          onOpenProfile={() => navigateTo("/profile")}
-          onOpenSupport={() => navigateTo("/support")}
-          onOpenTerms={() => navigateTo("/terms")}
-          onResendVerification={handleResendVerification}
-          onSaveNotificationPreferences={handleSaveNotificationPreferences}
-          onChangePassword={handleChangePassword}
-          onSignOut={() => {
-            setProfileMenuOpen(false);
-            handleSignOut();
-          }}
-        />
+        <Suspense fallback={<ShellContentLoader message="Loading settings..." />}>
+          <SettingsPage
+            profile={profile}
+            email={session?.user?.email ?? ""}
+            emailVerified={emailVerified}
+            roleLabel={roleTitle(profile?.role)}
+            pending={profilePending}
+            verificationPending={verificationPending}
+            onBack={() => navigateTo(dashboardPath)}
+            onOpenProfile={() => navigateTo("/profile")}
+            onOpenSupport={() => navigateTo("/support")}
+            onOpenTerms={() => navigateTo("/terms")}
+            onResendVerification={handleResendVerification}
+            onSaveNotificationPreferences={handleSaveNotificationPreferences}
+            onChangePassword={handleChangePassword}
+            onSignOut={() => {
+              setProfileMenuOpen(false);
+              handleSignOut();
+            }}
+          />
+        </Suspense>
       ) : null}
 
       {pathname === "/support" ? (
-        <SupportPage
-          onBack={() => navigateTo("/settings")}
-          onOpenTerms={() => navigateTo("/terms")}
-        />
+        <Suspense fallback={<ShellContentLoader message="Loading help..." />}>
+          <SupportPage
+            onBack={() => navigateTo("/settings")}
+            onOpenTerms={() => navigateTo("/terms")}
+          />
+        </Suspense>
       ) : null}
 
       {pathname === "/profile" ? (
-        <ProfilePage
-          profile={profile}
-          email={session?.user?.email ?? ""}
-          roleLabel={roleTitle(profile?.role)}
-          pending={profilePending}
-          onBack={() => navigateTo("/settings")}
-          onSaveUsername={handleSaveProfileUsername}
-          onUploadAvatar={handleUploadProfileAvatar}
-          onRemoveAvatar={handleRemoveProfileAvatar}
-        />
+        <Suspense fallback={<ShellContentLoader message="Loading profile..." />}>
+          <ProfilePage
+            profile={profile}
+            email={session?.user?.email ?? ""}
+            roleLabel={roleTitle(profile?.role)}
+            pending={profilePending}
+            onBack={() => navigateTo("/settings")}
+            onSaveUsername={handleSaveProfileUsername}
+            onUploadAvatar={handleUploadProfileAvatar}
+            onRemoveAvatar={handleRemoveProfileAvatar}
+          />
+        </Suspense>
       ) : null}
 
       {pathname !== "/profile" && pathname !== "/settings" && pathname !== "/support" && profile?.role === "student" ? (
-        <StudentDashboard
-          profileName={profile?.full_name ?? ""}
-          wallet={wallet}
-          orders={orders}
-          issues={orderIssues}
-          topupRequests={manualTopupRequests}
-          topupAmountGhs={manualTopupForm.amount_ghs}
-          vendors={vendors}
-          dropoffLocations={dropoffLocations}
-          menuItems={studentMenuItems}
-          cart={studentCart}
-          vendorProfileId={studentForm.vendor_profile_id}
-          deliveryFeeMc={DEFAULT_DELIVERY_FEE_MC}
-          availableBalanceMc={Number(wallet?.available_balance_mc ?? 0)}
-          firstEntryActive={studentFirstEntryActive}
-          emailVerified={emailVerified}
-          insufficientBalance={studentHasInsufficientBalance}
-          scheduledLeadTimeMinutes={SCHEDULE_ORDER_LEAD_TIME_MINUTES}
-          scheduleMode={studentForm.timing}
-          scheduledFor={studentForm.scheduled_for}
-          selectedDropoffLocationId={studentForm.dropoff_location_id}
-          dropoffRoomNote={studentForm.dropoff_room_note}
-          onScheduleModeChange={(mode) => {
-            setStudentForm((current) => ({
-              ...current,
-              timing: mode,
-              scheduled_for: mode === "now" ? "" : current.scheduled_for,
-            }));
-          }}
-          onScheduledForChange={(value) => {
-            setStudentForm((current) => ({
-              ...current,
-              scheduled_for: value,
-            }));
-          }}
-          onDropoffLocationChange={(value) => {
-            setStudentForm((current) => ({
-              ...current,
-              dropoff_location_id: value,
-            }));
-          }}
-          onDropoffRoomNoteChange={(value) => {
-            setStudentForm((current) => ({
-              ...current,
-              dropoff_room_note: value,
-            }));
-          }}
-          onVendorChange={async (vendorId) => {
-            setStudentForm((current) => ({
-              ...current,
-              vendor_profile_id: vendorId,
-            }));
-            setStudentCart({});
+        <Suspense fallback={<ShellContentLoader message="Loading student dashboard..." />}>
+          <StudentDashboard
+            profileName={profile?.full_name ?? ""}
+            wallet={wallet}
+            orders={orders}
+            issues={orderIssues}
+            topupRequests={manualTopupRequests}
+            topupAmountGhs={manualTopupForm.amount_ghs}
+            vendors={vendors}
+            dropoffLocations={dropoffLocations}
+            menuItems={studentMenuItems}
+            cart={studentCart}
+            vendorProfileId={studentForm.vendor_profile_id}
+            deliveryFeeMc={DEFAULT_DELIVERY_FEE_MC}
+            availableBalanceMc={Number(wallet?.available_balance_mc ?? 0)}
+            firstEntryActive={studentFirstEntryActive}
+            emailVerified={emailVerified}
+            insufficientBalance={studentHasInsufficientBalance}
+            scheduledLeadTimeMinutes={SCHEDULE_ORDER_LEAD_TIME_MINUTES}
+            scheduleMode={studentForm.timing}
+            scheduledFor={studentForm.scheduled_for}
+            selectedDropoffLocationId={studentForm.dropoff_location_id}
+            dropoffRoomNote={studentForm.dropoff_room_note}
+            onScheduleModeChange={(mode) => {
+              setStudentForm((current) => ({
+                ...current,
+                timing: mode,
+                scheduled_for: mode === "now" ? "" : current.scheduled_for,
+              }));
+            }}
+            onScheduledForChange={(value) => {
+              setStudentForm((current) => ({
+                ...current,
+                scheduled_for: value,
+              }));
+            }}
+            onDropoffLocationChange={(value) => {
+              setStudentForm((current) => ({
+                ...current,
+                dropoff_location_id: value,
+              }));
+            }}
+            onDropoffRoomNoteChange={(value) => {
+              setStudentForm((current) => ({
+                ...current,
+                dropoff_room_note: value,
+              }));
+            }}
+            onVendorChange={async (vendorId) => {
+              setStudentForm((current) => ({
+                ...current,
+                vendor_profile_id: vendorId,
+              }));
+              setStudentCart({});
 
-            if (!vendorId) {
-              setStudentMenuItems([]);
-              return;
-            }
+              if (!vendorId) {
+                setStudentMenuItems([]);
+                return;
+              }
 
-            try {
-              const nextMenuItems = await getVendorMenuItems(vendorId);
-              setStudentMenuItems(nextMenuItems.filter((item) => item.is_active));
-            } catch (error) {
-              setStatus({
-                type: "error",
-                message: error instanceof Error ? error.message : "Failed to load vendor menu",
-              });
-            }
-          }}
-          onQuantityChange={(itemId, quantity) => {
-            setStudentCart((current) => ({
-              ...current,
-              [itemId]: quantity,
-            }));
-          }}
-          onPlaceOrder={handlePlaceOrder}
-          onCancelScheduledOrder={handleCancelScheduledOrder}
-          onReportIssue={handleReportOrderIssue}
-          onTopupAmountChange={(value) => {
-            setManualTopupForm({ amount_ghs: value });
-          }}
-          onRequestTopup={handleRequestManualTopup}
-          actionPending={actionPending}
-          orderConfirmation={studentOrderConfirmation}
-          onDismissOrderConfirmation={() => setStudentOrderConfirmation(null)}
-          unreadNotificationCount={unreadNotificationCount}
-          notificationsOpen={notificationsOpen}
-          onToggleNotifications={() => {
-            setNotificationsOpen((current) => !current);
-            setProfileMenuOpen(false);
-          }}
-          onRefresh={() => {
-            setProfileMenuOpen(false);
-            refreshRoleData();
-          }}
-          refreshPending={loadingApp || actionPending}
-          profileUsername={profile?.username ?? ""}
-          profileAvatarUrl={profile?.avatar_url ?? ""}
-          onOpenProfile={() => navigateTo("/settings")}
-          onOpenSupport={() => navigateTo("/support")}
-          onOpenTerms={() => navigateTo("/terms")}
-          onSignOut={() => {
-            setProfileMenuOpen(false);
-            handleSignOut();
-          }}
-        />
+              try {
+                const nextMenuItems = await getVendorMenuItems(vendorId);
+                setStudentMenuItems(nextMenuItems.filter((item) => item.is_active));
+              } catch (error) {
+                setStatus({
+                  type: "error",
+                  message: error instanceof Error ? error.message : "Failed to load vendor menu",
+                });
+              }
+            }}
+            onQuantityChange={(itemId, quantity) => {
+              setStudentCart((current) => ({
+                ...current,
+                [itemId]: quantity,
+              }));
+            }}
+            onPlaceOrder={handlePlaceOrder}
+            onCancelScheduledOrder={handleCancelScheduledOrder}
+            onReportIssue={handleReportOrderIssue}
+            onTopupAmountChange={(value) => {
+              setManualTopupForm({ amount_ghs: value });
+            }}
+            onRequestTopup={handleRequestManualTopup}
+            actionPending={actionPending}
+            orderConfirmation={studentOrderConfirmation}
+            onDismissOrderConfirmation={() => setStudentOrderConfirmation(null)}
+            unreadNotificationCount={unreadNotificationCount}
+            notificationsOpen={notificationsOpen}
+            onToggleNotifications={() => {
+              setNotificationsOpen((current) => !current);
+              setProfileMenuOpen(false);
+            }}
+            onRefresh={() => {
+              setProfileMenuOpen(false);
+              refreshRoleData();
+            }}
+            refreshPending={loadingApp || actionPending}
+            profileUsername={profile?.username ?? ""}
+            profileAvatarUrl={profile?.avatar_url ?? ""}
+            onOpenProfile={() => navigateTo("/settings")}
+            onOpenSupport={() => navigateTo("/support")}
+            onOpenTerms={() => navigateTo("/terms")}
+            onSignOut={() => {
+              setProfileMenuOpen(false);
+              handleSignOut();
+            }}
+          />
+        </Suspense>
       ) : null}
 
       {pathname !== "/profile" && pathname !== "/settings" && pathname !== "/support" && profile?.role === "vendor" ? (
-        <VendorDashboard
-          approvalStatus={profile.vendor_status}
-          approvalNote={profile.vendor_review_note}
-          emailVerified={emailVerified}
-          isApproved={Boolean(profile.vendor_is_approved)}
-          isOpen={Boolean(profile.vendor_is_open)}
-          maxActiveOrders={profile.vendor_max_active_orders ?? 6}
-          orders={orders}
-          issues={orderIssues}
-          earnings={vendorEarnings}
-          payoutRequests={payoutRequests}
-          onTransition={handleTransition}
-          onRequestPayout={handleRequestVendorPayout}
-          onToggleOpen={handleToggleVendorOpen}
-          actionPending={actionPending}
-          status={status}
-          menuItems={vendorMenuItems}
-          menuForm={vendorMenuForm}
-          onMenuFormChange={(field, value) => {
-            setVendorMenuForm((current) => ({ ...current, [field]: value }));
-          }}
-          onCreateMenuItem={handleCreateMenuItem}
-          onUpdateMenuItem={handleUpdateMenuItem}
-          onToggleMenuItem={handleToggleMenuItem}
-        />
+        <Suspense fallback={<ShellContentLoader message="Loading vendor dashboard..." />}>
+          <VendorDashboard
+            approvalStatus={profile.vendor_status}
+            approvalNote={profile.vendor_review_note}
+            emailVerified={emailVerified}
+            isApproved={Boolean(profile.vendor_is_approved)}
+            isOpen={Boolean(profile.vendor_is_open)}
+            maxActiveOrders={profile.vendor_max_active_orders ?? 6}
+            orders={orders}
+            issues={orderIssues}
+            earnings={vendorEarnings}
+            payoutRequests={payoutRequests}
+            onTransition={handleTransition}
+            onRequestPayout={handleRequestVendorPayout}
+            onToggleOpen={handleToggleVendorOpen}
+            actionPending={actionPending}
+            status={status}
+            menuItems={vendorMenuItems}
+            menuForm={vendorMenuForm}
+            onMenuFormChange={(field, value) => {
+              setVendorMenuForm((current) => ({ ...current, [field]: value }));
+            }}
+            onCreateMenuItem={handleCreateMenuItem}
+            onUpdateMenuItem={handleUpdateMenuItem}
+            onToggleMenuItem={handleToggleMenuItem}
+          />
+        </Suspense>
       ) : null}
 
       {pathname !== "/profile" && pathname !== "/settings" && pathname !== "/support" && profile?.role === "rider" ? (
-        <RiderDashboard
-          verificationStatus={profile.rider_status}
-          verificationNote={profile.rider_review_note}
-          emailVerified={emailVerified}
-          isVerified={Boolean(profile.rider_is_verified)}
-          isOnline={Boolean(profile.rider_is_online)}
-          maxActiveOrders={profile.rider_max_active_orders ?? 2}
-          orders={orders}
-          availableJobs={availableJobs}
-          issues={orderIssues}
-          activeJobs={riderActiveJobs}
-          earnings={riderEarnings}
-          payoutRequests={payoutRequests}
-          payoutMinimumMc={RIDER_PAYOUT_MINIMUM_MC}
-          pins={pins}
-          onPinChange={(orderId, pin) => {
-            setPins((current) => ({
-              ...current,
-              entered: {
-                ...current.entered,
-                [orderId]: pin,
-              },
-            }));
-          }}
-          onClaimJob={handleClaimJob}
-          onToggleOnline={handleToggleRiderOnline}
-          onRequestPayout={handleRequestRiderPayout}
-          onConfirmPickup={handleConfirmPickup}
-          onTransition={handleTransition}
-          onConfirmDelivery={handleConfirmDelivery}
-          actionPending={actionPending}
-        />
+        <Suspense fallback={<ShellContentLoader message="Loading rider dashboard..." />}>
+          <RiderDashboard
+            verificationStatus={profile.rider_status}
+            verificationNote={profile.rider_review_note}
+            emailVerified={emailVerified}
+            isVerified={Boolean(profile.rider_is_verified)}
+            isOnline={Boolean(profile.rider_is_online)}
+            maxActiveOrders={profile.rider_max_active_orders ?? 2}
+            orders={orders}
+            availableJobs={availableJobs}
+            issues={orderIssues}
+            activeJobs={riderActiveJobs}
+            earnings={riderEarnings}
+            payoutRequests={payoutRequests}
+            payoutMinimumMc={RIDER_PAYOUT_MINIMUM_MC}
+            pins={pins}
+            onPinChange={(orderId, pin) => {
+              setPins((current) => ({
+                ...current,
+                entered: {
+                  ...current.entered,
+                  [orderId]: pin,
+                },
+              }));
+            }}
+            onClaimJob={handleClaimJob}
+            onToggleOnline={handleToggleRiderOnline}
+            onRequestPayout={handleRequestRiderPayout}
+            onConfirmPickup={handleConfirmPickup}
+            onTransition={handleTransition}
+            onConfirmDelivery={handleConfirmDelivery}
+            actionPending={actionPending}
+          />
+        </Suspense>
       ) : null}
 
       {pathname !== "/profile" && pathname !== "/settings" && pathname !== "/support" && profile?.role === "admin" ? (
-        <AdminDashboard snapshot={adminOps ?? {
-          latestOrders: [],
-          operationalOrders: [],
-          orderEvents: [],
-          walletLedger: [],
-          manualTopupRequests: [],
-          vendorEarnings: [],
-          riderEarnings: [],
-          payoutRequests: [],
-          adminAuditLogs: [],
-          orderIssues: [],
-          metrics: {
-            topStrip: {
-              active_orders: 0,
-              ready_for_pickup: 0,
-              delayed_orders: 0,
-              flagged_orders: 0,
-              active_riders: 0,
-              riders_at_capacity: 0,
-              vendors_at_capacity: 0,
+        <Suspense fallback={<ShellContentLoader message="Loading admin dashboard..." />}>
+          <AdminDashboard snapshot={adminOps ?? {
+            latestOrders: [],
+            operationalOrders: [],
+            orderEvents: [],
+            walletLedger: [],
+            manualTopupRequests: [],
+            vendorEarnings: [],
+            riderEarnings: [],
+            payoutRequests: [],
+            adminAuditLogs: [],
+            orderIssues: [],
+            metrics: {
+              topStrip: {
+                active_orders: 0,
+                ready_for_pickup: 0,
+                delayed_orders: 0,
+                flagged_orders: 0,
+                active_riders: 0,
+                riders_at_capacity: 0,
+                vendors_at_capacity: 0,
+              },
+              zones: [],
+              issues: {
+                open_count: 0,
+                by_type: [],
+                top_vendors: [],
+                top_riders: [],
+              },
+              performance: {
+                avg_order_to_pickup_minutes: null,
+                avg_pickup_to_delivery_minutes: null,
+              },
             },
-            zones: [],
-            issues: {
-              open_count: 0,
-              by_type: [],
-              top_vendors: [],
-              top_riders: [],
-            },
-            performance: {
-              avg_order_to_pickup_minutes: null,
-              avg_pickup_to_delivery_minutes: null,
-            },
-          },
-          vendorApprovals: [],
-          riderVerifications: [],
-        }}
-          onMarkEarningsAvailable={handleMarkEarningsAvailable}
-          onApproveTopup={handleApproveManualTopup}
-          onRejectTopup={handleRejectManualTopup}
-          onFlagOrderAttention={handleAdminFlagOrder}
-          onReleaseRiderClaim={handleAdminReleaseRiderClaim}
-          onCancelOrder={handleAdminCancelStuckOrder}
-          onSetVendorApproval={handleAdminSetVendorApproval}
-          onSetVendorCapacity={handleAdminSetVendorCapacity}
-          onSetRiderVerification={handleAdminSetRiderVerification}
-          onSetRiderCapacity={handleAdminSetRiderCapacity}
-          onUpdateOrderIssue={handleAdminUpdateOrderIssue}
-          onApprovePayout={handleAdminApprovePayout}
-          onRejectPayout={handleAdminRejectPayout}
-          onMarkPayoutPaid={handleAdminMarkPayoutPaid}
-          actionPending={actionPending}
-        />
+            vendorApprovals: [],
+            riderVerifications: [],
+          }}
+            onMarkEarningsAvailable={handleMarkEarningsAvailable}
+            onApproveTopup={handleApproveManualTopup}
+            onRejectTopup={handleRejectManualTopup}
+            onFlagOrderAttention={handleAdminFlagOrder}
+            onReleaseRiderClaim={handleAdminReleaseRiderClaim}
+            onCancelOrder={handleAdminCancelStuckOrder}
+            onSetVendorApproval={handleAdminSetVendorApproval}
+            onSetVendorCapacity={handleAdminSetVendorCapacity}
+            onSetRiderVerification={handleAdminSetRiderVerification}
+            onSetRiderCapacity={handleAdminSetRiderCapacity}
+            onUpdateOrderIssue={handleAdminUpdateOrderIssue}
+            onApprovePayout={handleAdminApprovePayout}
+            onRejectPayout={handleAdminRejectPayout}
+            onMarkPayoutPaid={handleAdminMarkPayoutPaid}
+            actionPending={actionPending}
+          />
+        </Suspense>
       ) : null}
     </main>
   );
