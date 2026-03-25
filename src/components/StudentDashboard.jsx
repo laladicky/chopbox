@@ -666,8 +666,7 @@ export default function StudentDashboard({
         </nav>
       </div>
 
-      {activeView === "home" ? (
-        <div className="mobile-stack">
+      <div className="mobile-stack view-pane" hidden={activeView !== "home"} aria-hidden={activeView !== "home"}>
           <article className="mobile-hero">
             <p className="eyebrow">{greetingForTime()}, {firstName(profileName)}</p>
             <div className="hero-copy">
@@ -823,11 +822,9 @@ export default function StudentDashboard({
             onCancelScheduledOrder={onCancelScheduledOrder}
             onReportIssue={openIssueModal}
           />
-        </div>
-      ) : null}
+      </div>
 
-      {activeView === "menu" ? (
-        <div className="mobile-stack student-menu-layout">
+      <div className="mobile-stack student-menu-layout view-pane" hidden={activeView !== "menu"} aria-hidden={activeView !== "menu"}>
           <article className="mobile-card student-menu-shell">
             <div className="student-menu-toolbar">
               <div className="student-menu-search">
@@ -1102,11 +1099,9 @@ export default function StudentDashboard({
               </button>
             </div>
           </article>
-        </div>
-      ) : null}
+      </div>
 
-      {activeView === "orders" ? (
-        <div className="mobile-stack">
+      <div className="mobile-stack view-pane" hidden={activeView !== "orders"} aria-hidden={activeView !== "orders"}>
           <article className="mobile-card">
             <div className="section-title-row">
               <h3 className="heading-with-icon">
@@ -1133,8 +1128,8 @@ export default function StudentDashboard({
               </div>
             </div>
 
-            {ordersView === "active" ? (
-              activeOrders.length === 0 ? (
+            <div className="view-pane" hidden={ordersView !== "active"} aria-hidden={ordersView !== "active"}>
+              {activeOrders.length === 0 ? (
                 <div className="empty-state compact">
                   <strong>No active orders</strong>
                   <p>Your next meal will show up here as soon as it is placed and accepted.</p>
@@ -1200,9 +1195,10 @@ export default function StudentDashboard({
                     </div>
                   ))}
                 </div>
-              )
-            ) : (
-              <>
+              )}
+            </div>
+
+            <div className="view-pane" hidden={ordersView !== "history"} aria-hidden={ordersView !== "history"}>
                 <div className="section-title-row section-title-row-tight">
                   <span className="muted">{visibleHistoryOrders.length} orders</span>
                   <button
@@ -1265,11 +1261,10 @@ export default function StudentDashboard({
                     ))}
                   </div>
                 )}
-              </>
-            )}
+            </div>
           </article>
 
-          {ordersView === "active" ? (
+          <div className="view-pane" hidden={ordersView !== "active"} aria-hidden={ordersView !== "active"}>
             <StudentOrderCard
               order={trackedOrder}
               issue={issueByOrderId.get(trackedOrder?.id)}
@@ -1279,7 +1274,7 @@ export default function StudentDashboard({
               onCancelScheduledOrder={onCancelScheduledOrder}
               onReportIssue={openIssueModal}
             />
-          ) : null}
+          </div>
 
           <article className="mobile-card">
             <div className="section-title-row">
@@ -1308,8 +1303,7 @@ export default function StudentDashboard({
               </div>
             )}
           </article>
-        </div>
-      ) : null}
+      </div>
 
       {historyModalOpen ? (
         <div className="modal-overlay" onClick={() => setHistoryModalOpen(false)}>

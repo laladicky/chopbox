@@ -582,8 +582,8 @@ export default function RiderDashboard({
           <CurrentRunCard orders={activeDeliveries} activeTab={activeTab} canAddToRun={canAddToRun} />
         ) : null}
 
-        {activeTab === "incoming" ? (
-          !isVerified ? (
+        <div className="view-pane" hidden={activeTab !== "incoming"} aria-hidden={activeTab !== "incoming"}>
+          {!isVerified ? (
             <p className="muted">Verification is still pending.</p>
           ) : !isOnline ? (
             <p className="muted">Go online to receive incoming orders.</p>
@@ -669,11 +669,11 @@ export default function RiderDashboard({
                 })()
               ))}
             </div>
-          )
-        ) : null}
+          )}
+        </div>
 
-        {activeTab === "active" ? (
-          activeDeliveries.length === 0 ? (
+        <div className="view-pane" hidden={activeTab !== "active"} aria-hidden={activeTab !== "active"}>
+          {activeDeliveries.length === 0 ? (
             <div className="empty-state compact">
               <strong>No active deliveries right now</strong>
               <p>Claimed deliveries will stay here until the handoff is complete.</p>
@@ -710,11 +710,11 @@ export default function RiderDashboard({
                 );
               })}
             </div>
-          )
-        ) : null}
+          )}
+        </div>
 
-        {activeTab === "completed" ? (
-          completedDeliveries.length === 0 ? (
+        <div className="view-pane" hidden={activeTab !== "completed"} aria-hidden={activeTab !== "completed"}>
+          {completedDeliveries.length === 0 ? (
             <div className="empty-state compact">
               <strong>No completed deliveries yet</strong>
               <p>Your completed, cancelled, and failed deliveries will appear here for review.</p>
@@ -767,8 +767,8 @@ export default function RiderDashboard({
                 );
               })}
             </div>
-          )
-        ) : null}
+          )}
+        </div>
       </article>
 
       <article className="card full-width">

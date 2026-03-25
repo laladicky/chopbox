@@ -803,8 +803,7 @@ export default function VendorDashboard({
                 </button>
               </div>
 
-              {showKitchen ? (
-                <div>
+              <div className="view-pane" hidden={!showKitchen} aria-hidden={!showKitchen}>
                 <strong>Kitchen queue ({kitchenOrders.length})</strong>
                 {kitchenOrders.length === 0 ? (
                   <div className="empty-state compact">
@@ -824,11 +823,9 @@ export default function VendorDashboard({
                     ))}
                   </div>
                 )}
-                </div>
-              ) : null}
+              </div>
 
-              {showPickup ? (
-                <div>
+              <div className="view-pane" hidden={!showPickup} aria-hidden={!showPickup}>
                 <strong>Awaiting rider pickup ({pickupOrders.length})</strong>
                 {pickupOrders.length === 0 ? (
                   <div className="empty-state compact">
@@ -888,11 +885,9 @@ export default function VendorDashboard({
                     ))}
                   </div>
                 )}
-                </div>
-              ) : null}
+              </div>
 
-              {showDelivery ? (
-                <div>
+              <div className="view-pane" hidden={!showDelivery} aria-hidden={!showDelivery}>
                 <strong>Out for delivery ({deliveryOrders.length})</strong>
                 {deliveryOrders.length === 0 ? (
                   <div className="empty-state compact">
@@ -941,12 +936,10 @@ export default function VendorDashboard({
                     </div>
                   ))}
                 </div>
-              )}
-                </div>
-              ) : null}
+                )}
+              </div>
 
-              {showScheduled ? (
-                <div>
+              <div className="view-pane" hidden={!showScheduled} aria-hidden={!showScheduled}>
                 <strong>Scheduled for later ({scheduledOrders.length})</strong>
                 {scheduledOrders.length === 0 ? (
                   <div className="empty-state compact">
@@ -975,8 +968,7 @@ export default function VendorDashboard({
                     ))}
                   </div>
                 )}
-                </div>
-              ) : null}
+              </div>
             </div>
           )}
         </article>

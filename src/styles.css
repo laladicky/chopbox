@@ -237,10 +237,6 @@ button.danger {
   box-shadow: none;
 }
 
-button:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-
 button:active:not(:disabled) {
   transform: translateY(0);
 }
@@ -472,6 +468,14 @@ label span {
 .app-shell {
   width: min(1200px, 100%);
   margin: 0 auto;
+}
+
+.view-pane {
+  min-width: 0;
+}
+
+.view-pane[hidden] {
+  display: none !important;
 }
 
 .app-shell.page-settings {
@@ -1256,13 +1260,6 @@ h3 {
 
 .student-product-card:last-child {
   padding-bottom: 0.95rem;
-}
-
-.student-product-card:hover {
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 0 0 1px rgba(240, 139, 62, 0.12),
-    0 18px 28px rgba(18, 41, 32, 0.06);
 }
 
 .menu-editor-media {
@@ -2214,7 +2211,6 @@ h3 {
   pointer-events: none;
 }
 
-.student-mobile-action:hover:not(:disabled),
 .student-mobile-action.active {
   background: rgba(20, 49, 39, 0.08);
   color: var(--accent-strong);
@@ -2265,11 +2261,6 @@ h3 {
   color: var(--text-primary);
   border: 0;
   box-shadow: none;
-}
-
-.student-mobile-profile-item:hover:not(:disabled) {
-  background: rgba(20, 49, 39, 0.05);
-  color: var(--text-primary);
 }
 
 .mobile-tabs {
@@ -3096,7 +3087,6 @@ h3 {
   transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
-.admin-order-row:hover,
 .admin-order-row:focus-visible {
   border-color: rgba(20, 49, 39, 0.1);
   background: rgba(255, 255, 255, 0.96);
@@ -3815,14 +3805,6 @@ h3 {
   box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.05);
 }
 
-button:hover:not(:disabled),
-.mobile-card:hover,
-.auth-card:hover,
-.card:hover,
-.vendor-preview-list .vendor-chip:hover {
-  transform: translateY(-1px);
-}
-
 input:focus,
 select:focus,
 textarea:focus {
@@ -3830,6 +3812,41 @@ textarea:focus {
   border-color: rgba(23, 107, 77, 0.26);
   box-shadow: 0 0 0 4px rgba(23, 107, 77, 0.08);
   background: rgba(255, 255, 255, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled),
+  .mobile-card:hover,
+  .auth-card:hover,
+  .card:hover,
+  .vendor-preview-list .vendor-chip:hover {
+    transform: translateY(-1px);
+  }
+
+  .student-product-card:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 0 0 1px rgba(240, 139, 62, 0.12),
+      0 18px 28px rgba(18, 41, 32, 0.06);
+  }
+
+  .student-mobile-action:hover:not(:disabled) {
+    background: rgba(20, 49, 39, 0.08);
+    color: var(--accent-strong);
+    box-shadow: none;
+  }
+
+  .student-mobile-profile-item:hover:not(:disabled) {
+    background: rgba(20, 49, 39, 0.05);
+    color: var(--text-primary);
+  }
+
+  .admin-order-row:hover {
+    border-color: rgba(20, 49, 39, 0.1);
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 10px 22px rgba(18, 41, 32, 0.06);
+    outline: none;
+  }
 }
 
 @media (max-width: 720px) {
