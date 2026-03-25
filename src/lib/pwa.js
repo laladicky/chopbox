@@ -20,6 +20,7 @@ const SPECIAL_APP_PATHS = new Set([
   "/reset-password",
   "/auth/callback",
 ]);
+const INSTALL_SCOPE_SESSION_KEY = "chopbox.installScope.v1";
 
 let serviceWorkerRegistrationPromise = null;
 
@@ -84,6 +85,39 @@ export function isSpecialAppPath(pathname) {
 
 export function roleFromDashboardPath(pathname) {
   return Object.entries(ROLE_DASHBOARD_PATHS).find(([, value]) => value === pathname)?.[0] ?? null;
+}
+
+export function readInstallScope() {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const storedScope = window.sessionStorage.getItem(INSTALL_SCOPE_SESSION_KEY);
+    return storedScope && ROLE_DASHBOARD_PATHS[storedScope] ? storedScope : null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolveInstallScope(pathname) {
+  const storedScope = readInstallScope();
+  if (storedScope) {
+    return storedScope;
+  }
+
+  const routeRole = roleFromDashboardPath(pathname);
+  if (!routeRole || typeof window === "undefined") {
+    return routeRole;
+  }
+
+  try {
+    window.sessionStorage.setItem(INSTALL_SCOPE_SESSION_KEY, routeRole);
+  } catch {
+    // Ignore session storage issues and continue with the route-derived scope.
+  }
+
+  return routeRole;
 }
 
 export function manifestHrefForContext(pathname, role) {

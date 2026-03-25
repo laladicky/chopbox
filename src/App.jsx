@@ -3,7 +3,7 @@ import { Bell, Bike, ChevronDown, GraduationCap, LifeBuoy, LogOut, MailCheck, Re
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
 import ProfileAvatar from "./components/ProfileAvatar.jsx";
-import { supabase } from "./lib/supabase.js";
+import { supabase, syncSessionToInstallScope } from "./lib/supabase.js";
 import {
   approveManualTopup,
   adminCancelStuckOrder,
@@ -71,7 +71,7 @@ import {
   verifyPaystackTopup,
 } from "./lib/api.js";
 import { deleteCurrentPushToken, getCurrentPushToken, getPushPermissionState, isPushNotificationSupported } from "./lib/push.js";
-import { isPushMessagingConfigured, isRoleDashboardPath, isSpecialAppPath, roleDashboardPath, syncManifestHref } from "./lib/pwa.js";
+import { isPushMessagingConfigured, isRoleDashboardPath, isSpecialAppPath, resolveInstallScope, roleDashboardPath, syncManifestHref } from "./lib/pwa.js";
 import { hasAcceptedCurrentTerms } from "./lib/terms.js";
 
 const DEFAULT_DELIVERY_FEE_MC = 5;
@@ -730,6 +730,10 @@ export default function App() {
   }, [pathname, profile?.role]);
 
   useEffect(() => {
+    resolveInstallScope(pathname);
+  }, [pathname]);
+
+  useEffect(() => {
     if (typeof window === "undefined" || !profile?.role) {
       return;
     }
@@ -744,6 +748,14 @@ export default function App() {
       navigateTo(nextDashboardPath);
     }
   }, [pathname, profile?.role]);
+
+  useEffect(() => {
+    if (!session?.user) {
+      return;
+    }
+
+    syncSessionToInstallScope(session, pathname);
+  }, [pathname, session]);
 
   useEffect(() => {
     if (!isPushNotificationSupported()) {
@@ -3079,7 +3091,7 @@ export default function App() {
                   }}
                 >
                   <Settings size={16} strokeWidth={1.9} />
-                  Settings
+                  <span className="profile-menu-label">Settings</span>
                 </button>
                 <button
                   type="button"
@@ -3090,7 +3102,7 @@ export default function App() {
                   }}
                 >
                   <LifeBuoy size={16} strokeWidth={1.9} />
-                  Help
+                  <span className="profile-menu-label">Help</span>
                 </button>
                 <button
                   type="button"
@@ -3101,18 +3113,18 @@ export default function App() {
                   }}
                 >
                   <ReceiptText size={16} strokeWidth={1.9} />
-                  Terms & Conditions
+                  <span className="profile-menu-label">Terms</span>
                 </button>
                 <button
                   type="button"
-                  className="profile-menu-item"
+                  className="profile-menu-item danger"
                   onClick={() => {
                     setProfileMenuOpen(false);
                     handleSignOut();
                   }}
                 >
                   <LogOut size={16} strokeWidth={1.9} />
-                  Sign out
+                  <span className="profile-menu-label">Sign out</span>
                 </button>
               </div>
             ) : null}

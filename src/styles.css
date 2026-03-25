@@ -538,6 +538,8 @@ label span {
 
 .app-header {
   position: relative;
+  isolation: isolate;
+  z-index: 24;
   display: flex;
   justify-content: space-between;
   gap: 1rem;
@@ -557,10 +559,12 @@ label span {
 }
 
 .header-actions {
+  position: relative;
   display: flex;
   gap: 0.55rem;
   align-items: center;
   margin-left: auto;
+  z-index: 25;
 }
 
 .icon-button {
@@ -689,11 +693,11 @@ label span {
 .profile-menu-wrap {
   position: relative;
   isolation: isolate;
-  z-index: 18;
+  z-index: 32;
 }
 
 .profile-menu-wrap.open {
-  z-index: 26;
+  z-index: 42;
 }
 
 .profile-trigger {
@@ -746,9 +750,9 @@ label span {
   position: absolute;
   top: calc(100% + 0.45rem);
   right: 0;
-  min-width: 11rem;
-  width: max-content;
-  max-width: min(15rem, calc(100vw - 2rem));
+  min-width: 11.25rem;
+  width: min(12.5rem, calc(100vw - 1.25rem));
+  max-width: min(12.5rem, calc(100vw - 1.25rem));
   padding: 0.35rem;
   display: grid;
   gap: 0.18rem;
@@ -756,20 +760,29 @@ label span {
   background: rgba(255, 255, 255, 0.98);
   border: 1px solid rgba(20, 49, 39, 0.06);
   box-shadow: var(--shadow-card-strong);
-  z-index: 28;
+  z-index: 52;
   transform-origin: top right;
   animation: chop-pop-in 170ms ease-out;
 }
 
 .profile-menu-item {
   width: 100%;
-  display: inline-flex;
+  min-height: 2.6rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 0.55rem;
   justify-content: flex-start;
+  padding: 0.62rem 0.75rem;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.96);
   color: #143127;
   box-shadow: none;
+}
+
+.profile-menu-item.danger {
+  color: var(--danger-strong);
+  background: rgba(217, 78, 52, 0.08);
 }
 
 .profile-menu-item svg,
@@ -778,8 +791,15 @@ label span {
   color: var(--accent-strong);
 }
 
+.profile-menu-item.danger svg,
 .student-mobile-profile-item.danger svg {
   color: var(--danger-strong);
+}
+
+.profile-menu-label {
+  min-width: 0;
+  text-align: left;
+  line-height: 1.2;
 }
 
 .input-with-action {
@@ -2416,7 +2436,8 @@ h3 {
 
 .student-mobile-profile {
   position: relative;
-  z-index: 6;
+  isolation: isolate;
+  z-index: 14;
 }
 
 .student-mobile-profile-trigger {
@@ -2443,7 +2464,7 @@ h3 {
   box-shadow: var(--shadow-card-strong);
   display: grid;
   gap: 0.18rem;
-  z-index: 24;
+  z-index: 40;
   transform-origin: top right;
   animation: chop-pop-in 170ms ease-out;
 }
@@ -4588,13 +4609,10 @@ textarea:focus {
   }
 
   .profile-menu {
-    top: calc(100% + 0.45rem);
+    top: calc(100% + 0.35rem);
     right: 0;
-    width: min(14rem, calc(100vw - 2rem));
-  }
-
-  .profile-menu-wrap.open {
-    padding-bottom: 7.2rem;
+    width: min(12rem, calc(100vw - 1rem));
+    max-width: calc(100vw - 1rem);
   }
 
   .app-shell.page-settings {
