@@ -39,6 +39,10 @@ function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
 }
 
+function formatGhs(value) {
+  return `GHS ${formatAmount(value)}`;
+}
+
 function AmountDisplay({ value, detail }) {
   return (
     <span>
@@ -91,6 +95,23 @@ function isOrderHoldingReservation(order) {
   return ["placed", "accepted", "preparing", "ready_for_pickup", "rider_assigned", "picked_up", "in_transit", "delivery_failed"].includes(order?.status);
 }
 
+function deliveredMealSpendThisWeek(orders) {
+  const weekAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
+
+  return orders.reduce((sum, order) => {
+    if (order?.status !== "delivered") {
+      return sum;
+    }
+
+    const completedAt = new Date(order.delivered_at ?? order.updated_at ?? order.created_at ?? 0).getTime();
+    if (Number.isNaN(completedAt) || completedAt < weekAgo) {
+      return sum;
+    }
+
+    return sum + Number(order.total_amount_mc ?? 0);
+  }, 0);
+}
+
 function topupStatusLabel(request) {
   if (request.status === "succeeded") return "Completed";
   if (request.status === "failed" && request.metadata?.expired) return "Expired";
@@ -121,7 +142,7 @@ function studentOrderStatusHint(order) {
   if (order.status === "rider_assigned") return "Rider assigned";
   if (order.status === "picked_up") return "Picked up";
   if (order.status === "in_transit") return "On the way";
-  if (order.status === "delivered") return "Delivered";
+  if (order.status === "delivered") return "Order completed";
   if (order.status === "cancelled") return "Cancelled";
   if (order.status === "rejected") return "Rejected";
   if (order.status === "delivery_failed") return "Needs support";
@@ -243,7 +264,7 @@ function StudentOrderCard({
             Active order
           </h3>
         </div>
-        <p className="muted">Top up, pick something good, and we will guide it to your campus drop-off point.</p>
+        <p className="muted">Top up and place your first meal order. We will guide it to your campus drop-off point.</p>
       </article>
     );
   }
@@ -429,6 +450,10 @@ export default function StudentDashboard({
   const selectedVendor = vendors.find((vendor) => vendor.id === vendorProfileId) ?? null;
   const vendorIsClosed = selectedVendor?.is_open === false;
   const walletEmpty = Number(wallet?.available_balance_mc ?? 0) <= 0;
+  const weeklyMealSpendMc = useMemo(
+    () => deliveredMealSpendThisWeek(orders),
+    [orders],
+  );
   const canSubmitOrder = !vendorIsClosed
     && emailVerified
     && !actionPending
@@ -711,8 +736,12 @@ export default function StudentDashboard({
             <div className="section-title-row">
               <h3 className="heading-with-icon">
                 <WalletMinimal size={16} strokeWidth={1.9} />
-                Wallet
+                Meal Credits (GHS)
               </h3>
+            </div>
+            <div className="wallet-support-copy">
+              <p className="muted">Used only for meals on ChopBox</p>
+              <p className="wallet-helper-note">Credits can&apos;t be withdrawn as cash</p>
             </div>
             <div className="wallet-grid">
               <div className="detail-row">
@@ -720,16 +749,19 @@ export default function StudentDashboard({
                   <WalletMinimal size={14} strokeWidth={1.9} />
                   Available
                 </span>
-                <strong>GHS {formatAmount(wallet?.available_balance_mc)}</strong>
+                <strong>{formatGhs(wallet?.available_balance_mc)}</strong>
               </div>
               <div className="detail-row">
                 <span className="icon-label">
                   <ReceiptText size={14} strokeWidth={1.9} />
                   Reserved
                 </span>
-                <strong>GHS {formatAmount(wallet?.reserved_balance_mc)}</strong>
+                <strong>{formatGhs(wallet?.reserved_balance_mc)}</strong>
               </div>
             </div>
+            {weeklyMealSpendMc > 0 ? (
+              <p className="wallet-weekly-summary">You&apos;ve spent {formatGhs(weeklyMealSpendMc)} on meals this week.</p>
+            ) : null}
             {reservationOrders.length ? (
               <div className="compact-list">
                 {reservationOrders.map((order) => (
@@ -745,7 +777,7 @@ export default function StudentDashboard({
             ) : (
               <div className="empty-state compact">
                 <strong>No reserved credits</strong>
-                <p>Credits reserved for active orders will appear here.</p>
+                <p>{walletEmpty ? "Top up and place your first meal order. Reserved credits for active orders will show here." : "Credits reserved for active orders will show here."}</p>
               </div>
             )}
           </article>
@@ -779,7 +811,7 @@ export default function StudentDashboard({
                 {actionPending ? "Opening..." : "Top Up"}
               </button>
             </div>
-            <p className="muted">Balance updates after verification.</p>
+            <p className="muted">Add funds when you need more meal credits. Balance updates after verification.</p>
           </article>
 
           <article className="mobile-card">
@@ -849,7 +881,7 @@ export default function StudentDashboard({
                 <h3>{walletEmpty ? "Add funds to start ordering meals" : "Browse meals from campus kitchens"}</h3>
                 <p className="muted">
                   {walletEmpty
-                    ? "ChopBox uses your meal wallet for campus orders. Top up first, then choose what you want to eat."
+                    ? "ChopBox uses meal credits for campus orders. Top up first, then choose what you want to eat."
                     : "Start with the marketplace. Pick a kitchen, browse the menu, and add a meal when you are ready."}
                 </p>
               </div>
@@ -1116,7 +1148,7 @@ export default function StudentDashboard({
             ) : null}
             {vendorIsClosed ? (
               <p className="message info student-vendor-closed-message">
-                Ordering is paused until this vendor reopens. Your wallet balance stays untouched until you place a new order.
+                Ordering is paused until this vendor reopens. Your meal balance stays untouched until you place a new order.
               </p>
             ) : null}
             {!emailVerified ? (
@@ -1174,7 +1206,7 @@ export default function StudentDashboard({
               {activeOrders.length === 0 ? (
                 <div className="empty-state compact">
                   <strong>No active orders</strong>
-                  <p>Your next meal will show up here as soon as it is placed and accepted.</p>
+                  <p>{walletEmpty ? "Top up and place your first meal order. Your next meal will appear here once a kitchen accepts it." : "Your next meal will appear here once it is placed and accepted."}</p>
                 </div>
               ) : (
                 <div className="compact-list">
@@ -1329,7 +1361,7 @@ export default function StudentDashboard({
             {topupRequests.length === 0 ? (
               <div className="empty-state compact">
                 <strong>No top-ups yet</strong>
-                <p>Your wallet top-up requests and approvals will show here.</p>
+                <p>Top up to build your meal balance. New top-ups and approvals will show here.</p>
               </div>
             ) : (
               <div className="compact-list">
@@ -1448,8 +1480,8 @@ export default function StudentDashboard({
             <h3>{orderConfirmation.scheduled ? "Scheduled order placed" : "Order placed"}</h3>
             <p className="muted">
               {orderConfirmation.scheduled
-                ? "Your meal is now queued for the scheduled time. Your credits stay safely reserved until delivery or cancellation."
-                : "Your meal is now in the vendor's queue, and your credits stay safely reserved until delivery or cancellation."}
+                ? `${formatGhs(orderConfirmation.amountMc ?? confirmationOrder?.total_amount_mc)} reserved for your scheduled meal. The vendor can now accept it for your selected time, and the credits stay locked until delivery or cancellation.`
+                : `${formatGhs(orderConfirmation.amountMc ?? confirmationOrder?.total_amount_mc)} reserved for your meal. The vendor can now accept it, and the credits stay locked until delivery or cancellation.`}
             </p>
             {confirmationOrder ? (
               <div className="surface-strip order-success-summary">

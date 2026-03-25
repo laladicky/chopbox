@@ -162,6 +162,10 @@ function getStudentOrderTotal(menuItems, cart, deliveryFeeMc) {
   return subtotalMc + (subtotalMc > 0 ? deliveryFeeMc : 0);
 }
 
+function formatGhs(value) {
+  return `GHS ${Number(value ?? 0).toFixed(2)}`;
+}
+
 function preferredStudentVendorId(vendors, currentVendorId) {
   if (!Array.isArray(vendors) || vendors.length === 0) {
     return "";
@@ -256,6 +260,10 @@ function blockedActionMessage(message, fallback) {
 
   if (text.includes("dropoff_location_id is required") || text.includes("drop-off location")) {
     return "Choose a campus drop-off point before placing this order.";
+  }
+
+  if (text.includes("insufficient available balance")) {
+    return "Insufficient meal balance. Add funds or reduce your order total and try again.";
   }
 
   if (text.includes("maximum number of active orders right now")) {
@@ -969,7 +977,7 @@ export default function App() {
         const creditedAmount = Number(result?.credits_issued_mc ?? 0);
         setStatus({
           type: "success",
-          message: `Payment successful. Balance before: GHS ${previousBalance.toFixed(2)}. Added: GHS ${creditedAmount.toFixed(2)}. Balance now: GHS ${nextBalance.toFixed(2)}.`,
+          message: `${formatGhs(creditedAmount)} added to your meal balance. Balance now ${formatGhs(nextBalance)}.`,
         });
       } catch (error) {
         if (cancelled) return;
@@ -978,7 +986,7 @@ export default function App() {
           type: "error",
           message: message.toLowerCase().includes("paystack")
             ? message
-            : `Payment was not confirmed yet. Your wallet was not credited. ${blockedActionMessage(message, "Try verifying again from your latest top-up entry.")}`,
+            : `Top-up was not confirmed yet, so your meal balance was not credited. ${blockedActionMessage(message, "Try verifying again from your latest top-up entry.")}`,
         });
       } finally {
         url.searchParams.delete("paystack_topup");
@@ -1378,7 +1386,7 @@ export default function App() {
     if (totalAmountMc > availableBalanceMc) {
       setStatus({
         type: "error",
-        message: `Insufficient Meal Credits. You do not have enough balance to place this order. Available: GHS ${availableBalanceMc.toFixed(2)}. Order total: GHS ${totalAmountMc.toFixed(2)}.`,
+        message: `Insufficient meal balance. Available: ${formatGhs(availableBalanceMc)}. Order total: ${formatGhs(totalAmountMc)}.`,
       });
       return;
     }
@@ -1403,6 +1411,7 @@ export default function App() {
       setStudentOrderConfirmation({
         orderId: result?.id ?? null,
         scheduled: Boolean(scheduledForIso),
+        amountMc: totalAmountMc,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Action failed";
@@ -1410,12 +1419,12 @@ export default function App() {
       if (message.toLowerCase().includes("insufficient available balance")) {
         setStatus({
           type: "error",
-          message: `Insufficient Meal Credits. You do not have enough balance to place this order. Available: GHS ${availableBalanceMc.toFixed(2)}. Order total: GHS ${totalAmountMc.toFixed(2)}.`,
+          message: `Insufficient meal balance. Available: ${formatGhs(availableBalanceMc)}. Order total: ${formatGhs(totalAmountMc)}.`,
         });
       } else {
         setStatus({
           type: "error",
-          message: blockedActionMessage(message, "Could not place this order right now."),
+          message: blockedActionMessage(message, "Order could not be completed."),
         });
       }
     } finally {
@@ -1612,7 +1621,7 @@ export default function App() {
         order_id: orderId,
         delivery_pin: pin,
       }),
-      "Delivery confirmed. Nice work. The student's payment was captured and your earnings were created.",
+      "Order completed. The student's payment was captured and your earnings were created.",
     );
 
     if (result) {
@@ -1669,7 +1678,7 @@ export default function App() {
 
       setStatus({
         type: "info",
-        message: `Redirecting to Paystack. Current balance: GHS ${Number(wallet?.available_balance_mc ?? 0).toFixed(2)}. After payment, you will return here and we will verify the top-up before credits are added.`,
+        message: `Redirecting to Paystack. Complete the payment and we will add the verified amount to your meal balance when you return.`,
       });
 
       window.location.assign(result.authorization_url);
