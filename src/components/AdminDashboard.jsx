@@ -23,6 +23,7 @@ const STUCK_THRESHOLDS_MINUTES = {
 
 const VENDOR_CAPACITY_STATUSES = new Set(["placed", "accepted", "preparing", "ready_for_pickup", "rider_assigned"]);
 const RIDER_CAPACITY_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
+const LIVE_STAGE_ORDER = ["placed", "preparing", "ready", "in_transit", "delivered"];
 
 const NAV_ITEMS = [
   { id: "overview", label: "Overview" },
@@ -34,6 +35,10 @@ const NAV_ITEMS = [
   { id: "approvals", label: "Approvals" },
   { id: "activity", label: "Activity log" },
 ];
+
+function humanizeStatus(value) {
+  return String(value ?? "n/a").replace(/_/g, " ");
+}
 
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
@@ -160,6 +165,96 @@ function issueStatusTone(status) {
   return "neutral";
 }
 
+function adminLiveStage(order) {
+  if (order.status === "placed") return "placed";
+  if (order.status === "accepted" || order.status === "preparing") return "preparing";
+  if (order.status === "ready_for_pickup" || order.status === "rider_assigned") return "ready";
+  if (order.status === "picked_up" || order.status === "in_transit" || order.status === "delivery_failed") return "in_transit";
+  if (order.status === "delivered") return "delivered";
+  return null;
+}
+
+function adminLiveStageLabel(stage) {
+  if (stage === "placed") return "Placed";
+  if (stage === "preparing") return "Preparing";
+  if (stage === "ready") return "Ready";
+  if (stage === "in_transit") return "In transit";
+  if (stage === "delivered") return "Delivered";
+  return "Other";
+}
+
+function liveStageTone(stage) {
+  if (stage === "ready") return "success";
+  if (stage === "preparing" || stage === "in_transit") return "accent";
+  return "neutral";
+}
+
+function isStuckOrder(order) {
+  const threshold = STUCK_THRESHOLDS_MINUTES[order.status];
+  const age = minutesSince(orderStatusTimestamp(order));
+  return threshold != null && age != null && age >= threshold * 2;
+}
+
+function problemBadges(order, activeIssueCount = 0) {
+  const tags = [];
+  const age = minutesSince(orderStatusTimestamp(order));
+
+  if (isStuckOrder(order)) {
+    tags.push({ label: age != null ? `Stuck ${age} min` : "Stuck", tone: "danger" });
+  } else if (isDelayedOrder(order)) {
+    tags.push({ label: age != null ? `Delayed ${age} min` : "Delayed", tone: "accent" });
+  }
+
+  if (order.status === "delivery_failed") {
+    tags.push({ label: "Failed delivery", tone: "danger" });
+  }
+
+  if (isReadyWithoutRider(order)) {
+    tags.push({ label: "Waiting for rider", tone: "accent" });
+  }
+
+  if (activeIssueCount > 0) {
+    tags.push({ label: activeIssueCount === 1 ? "Issue open" : `${activeIssueCount} issues`, tone: "danger" });
+  }
+
+  if (order.needs_admin_attention) {
+    tags.push({ label: "Flagged", tone: "danger" });
+  }
+
+  return tags;
+}
+
+function adminNextStatusOptions(order) {
+  if (order.status === "placed") {
+    return [
+      { value: "accepted", label: "Move to accepted" },
+      { value: "rejected", label: "Reject order" },
+    ];
+  }
+
+  if (order.status === "accepted") {
+    return [{ value: "preparing", label: "Move to preparing" }];
+  }
+
+  if (order.status === "preparing") {
+    return [{ value: "ready_for_pickup", label: "Mark ready for pickup" }];
+  }
+
+  if (order.status === "ready_for_pickup" || order.status === "rider_assigned") {
+    return [{ value: "picked_up", label: "Mark picked up" }];
+  }
+
+  if (order.status === "picked_up") {
+    return [{ value: "in_transit", label: "Start delivery" }];
+  }
+
+  if (order.status === "in_transit") {
+    return [{ value: "delivery_failed", label: "Mark delivery failed" }];
+  }
+
+  return [];
+}
+
 function activeBatchRunSize(order, orders) {
   if (!order?.rider_profile_id) return 1;
 
@@ -222,11 +317,14 @@ export default function AdminDashboard({
   onRejectTopup,
   onFlagOrderAttention,
   onReleaseRiderClaim,
+  onAssignRider,
   onCancelOrder,
+  onOverrideOrderStatus,
   onSetVendorApproval,
   onSetVendorCapacity,
   onSetRiderVerification,
   onSetRiderCapacity,
+  onUpdateOperationalSettings,
   onUpdateOrderIssue,
   onApprovePayout,
   onRejectPayout,
@@ -248,11 +346,27 @@ export default function AdminDashboard({
   const [issueVendorFilter, setIssueVendorFilter] = useState("all");
   const [issueRiderFilter, setIssueRiderFilter] = useState("all");
   const [issueActionPending, setIssueActionPending] = useState(false);
+  const [orderActionNote, setOrderActionNote] = useState("");
+  const [riderAssignmentDraft, setRiderAssignmentDraft] = useState("");
+  const [orderOverrideStatus, setOrderOverrideStatus] = useState("");
+  const [settingsDraft, setSettingsDraft] = useState(() => ({
+    max_orders_per_vendor: snapshot.operationalSettings?.max_orders_per_vendor ?? 6,
+    max_batch_size: snapshot.operationalSettings?.max_batch_size ?? 2,
+    rider_job_limit: snapshot.operationalSettings?.rider_job_limit ?? 2,
+  }));
   const activeViewLabel = NAV_ITEMS.find((item) => item.id === activeView)?.label || "Queue";
   const operationalOrders = snapshot.operationalOrders ?? snapshot.latestOrders ?? [];
+  const operationalSettings = snapshot.operationalSettings ?? {
+    max_orders_per_vendor: 6,
+    max_batch_size: 2,
+    rider_job_limit: 2,
+  };
   const metrics = snapshot.metrics ?? {
     topStrip: {
+      orders_today: 0,
       active_orders: 0,
+      completed_today: 0,
+      transaction_value_today: 0,
       ready_for_pickup: 0,
       delayed_orders: 0,
       flagged_orders: 0,
@@ -271,6 +385,18 @@ export default function AdminDashboard({
       avg_order_to_pickup_minutes: null,
       avg_pickup_to_delivery_minutes: null,
     },
+  };
+  const todayMetrics = metrics.topStrip ?? {
+    orders_today: 0,
+    active_orders: 0,
+    completed_today: 0,
+    transaction_value_today: 0,
+    ready_for_pickup: 0,
+    delayed_orders: 0,
+    flagged_orders: 0,
+    active_riders: 0,
+    riders_at_capacity: 0,
+    vendors_at_capacity: 0,
   };
 
   const vendorMap = useMemo(() => new Map((snapshot.vendorApprovals ?? []).map((row) => [row.id, row])), [snapshot.vendorApprovals]);
@@ -322,6 +448,39 @@ export default function AdminDashboard({
   ));
   const ridersAtCapacity = (snapshot.riderVerifications ?? []).filter((row) => (
     row.is_verified && (riderCapacityLoadById.get(row.id) ?? 0) >= Number(row.max_active_orders ?? 2)
+  ));
+  const riderCurrentOrderById = useMemo(() => {
+    const map = new Map();
+    const priority = { in_transit: 3, picked_up: 2, rider_assigned: 1 };
+
+    [...operationalOrders]
+      .filter((order) => order.rider_profile_id && RIDER_CAPACITY_STATUSES.has(order.status))
+      .sort((left, right) => {
+        const priorityDiff = (priority[right.status] ?? 0) - (priority[left.status] ?? 0);
+        if (priorityDiff !== 0) return priorityDiff;
+        return new Date(right.placed_at ?? 0).getTime() - new Date(left.placed_at ?? 0).getTime();
+      })
+      .forEach((order) => {
+        if (!map.has(order.rider_profile_id)) {
+          map.set(order.rider_profile_id, order);
+        }
+      });
+
+    return map;
+  }, [operationalOrders]);
+  const assignableRiders = useMemo(() => {
+    return [...(snapshot.riderVerifications ?? [])]
+      .filter((row) => row.is_verified && row.is_online)
+      .sort((left, right) => {
+        const leftActive = riderCapacityLoadById.get(left.id) ?? 0;
+        const rightActive = riderCapacityLoadById.get(right.id) ?? 0;
+        const loadDiff = leftActive - rightActive;
+        if (loadDiff !== 0) return loadDiff;
+        return profileLabel(left).localeCompare(profileLabel(right));
+      });
+  }, [snapshot.riderVerifications, riderCapacityLoadById]);
+  const idleRiders = (snapshot.riderVerifications ?? []).filter((row) => (
+    row.is_verified && row.is_online && !riderCurrentOrderById.has(row.id)
   ));
 
   const vendorAvailable = (snapshot.vendorEarnings ?? [])
@@ -377,6 +536,40 @@ export default function AdminDashboard({
   });
 
   const filteredPayouts = (snapshot.payoutRequests ?? []).filter((row) => row.status === payoutTab);
+  const liveBoardColumns = LIVE_STAGE_ORDER.map((stage) => ({
+    stage,
+    orders: filteredOrders.filter((order) => adminLiveStage(order) === stage),
+  }));
+  const parsedSettingsDraft = {
+    max_orders_per_vendor: Number(settingsDraft.max_orders_per_vendor),
+    max_batch_size: Number(settingsDraft.max_batch_size),
+    rider_job_limit: Number(settingsDraft.rider_job_limit),
+  };
+  const settingsChanged = parsedSettingsDraft.max_orders_per_vendor !== Number(operationalSettings.max_orders_per_vendor ?? 6)
+    || parsedSettingsDraft.max_batch_size !== Number(operationalSettings.max_batch_size ?? 2)
+    || parsedSettingsDraft.rider_job_limit !== Number(operationalSettings.rider_job_limit ?? 2);
+  const settingsValid = Number.isInteger(parsedSettingsDraft.max_orders_per_vendor)
+    && parsedSettingsDraft.max_orders_per_vendor >= 2
+    && parsedSettingsDraft.max_orders_per_vendor <= 20
+    && Number.isInteger(parsedSettingsDraft.max_batch_size)
+    && parsedSettingsDraft.max_batch_size >= 1
+    && parsedSettingsDraft.max_batch_size <= 2
+    && Number.isInteger(parsedSettingsDraft.rider_job_limit)
+    && parsedSettingsDraft.rider_job_limit >= 1
+    && parsedSettingsDraft.rider_job_limit <= 2
+    && parsedSettingsDraft.rider_job_limit >= parsedSettingsDraft.max_batch_size;
+
+  useEffect(() => {
+    setSettingsDraft({
+      max_orders_per_vendor: snapshot.operationalSettings?.max_orders_per_vendor ?? 6,
+      max_batch_size: snapshot.operationalSettings?.max_batch_size ?? 2,
+      rider_job_limit: snapshot.operationalSettings?.rider_job_limit ?? 2,
+    });
+  }, [
+    snapshot.operationalSettings?.max_orders_per_vendor,
+    snapshot.operationalSettings?.max_batch_size,
+    snapshot.operationalSettings?.rider_job_limit,
+  ]);
 
   useEffect(() => {
     if (!selectedDetail) return;
@@ -403,6 +596,8 @@ export default function AdminDashboard({
       const nextRow = (snapshot.latestOrders ?? []).find((row) => row.id === selectedDetail.data.id);
       if (nextRow && nextRow !== selectedDetail.data) {
         setSelectedDetail({ type: "order", data: nextRow });
+        setRiderAssignmentDraft(nextRow.rider_profile_id || "");
+        setOrderOverrideStatus("");
       }
       return;
     }
@@ -429,6 +624,9 @@ export default function AdminDashboard({
     setAdminNote(data?.admin_note || data?.resolution_note || "");
     setPayoutReference(data?.payout_reference || "");
     setCapacityDraft(type === "vendor" ? String(data?.max_active_orders ?? 6) : type === "rider" ? String(data?.max_active_orders ?? 2) : "");
+    setOrderActionNote(type === "order" ? data?.admin_attention_note || "" : "");
+    setRiderAssignmentDraft(type === "order" ? data?.rider_profile_id || "" : "");
+    setOrderOverrideStatus("");
     setIssueActionPending(false);
   }
 
@@ -465,15 +663,86 @@ export default function AdminDashboard({
     content = (
       <div className="admin-content-stack">
         <div className="admin-summary-grid">
-          <SummaryCard label="Active orders" value={String(metrics.topStrip.active_orders)} hint="Open operational flow" />
-          <SummaryCard label="Ready for pickup" value={String(metrics.topStrip.ready_for_pickup)} hint="Pickup queue" />
-          <SummaryCard label="Delayed orders" value={String(metrics.topStrip.delayed_orders)} hint="Past threshold" />
-          <SummaryCard label="Flagged orders" value={String(metrics.topStrip.flagged_orders)} hint="Issue-linked orders" />
-          <SummaryCard label="Active riders" value={String(metrics.topStrip.active_riders)} hint="Verified and online" />
-          <SummaryCard label="Riders at capacity" value={String(metrics.topStrip.riders_at_capacity)} hint="Cannot take more now" />
-          <SummaryCard label="Vendors at capacity" value={String(metrics.topStrip.vendors_at_capacity)} hint="Queue is full" />
+          <SummaryCard label="Orders today" value={String(todayMetrics.orders_today)} hint="Placed since midnight" />
+          <SummaryCard label="Active orders" value={String(todayMetrics.active_orders)} hint="Open operational flow" />
+          <SummaryCard label="Completed today" value={String(todayMetrics.completed_today)} hint="Delivered today" />
+          <SummaryCard label="Transaction value" value={`GHS ${formatAmount(todayMetrics.transaction_value_today)}`} hint="Today's placed orders" />
+          <SummaryCard label="Ready for pickup" value={String(todayMetrics.ready_for_pickup)} hint="Pickup queue" />
+          <SummaryCard label="Delayed orders" value={String(todayMetrics.delayed_orders)} hint="Past threshold" />
+          <SummaryCard label="Flagged orders" value={String(todayMetrics.flagged_orders)} hint="Issue-linked orders" />
+          <SummaryCard label="Active riders" value={String(todayMetrics.active_riders)} hint="Verified and online" />
+          <SummaryCard label="Riders at capacity" value={String(todayMetrics.riders_at_capacity)} hint="Cannot take more now" />
+          <SummaryCard label="Vendors at capacity" value={String(todayMetrics.vendors_at_capacity)} hint="Queue is full" />
         </div>
         <div className="admin-board-grid">
+          <div className="card admin-control-card">
+            <div className="section-title-row">
+              <div>
+                <p className="eyebrow-label">Operational controls</p>
+                <h2>System guardrails</h2>
+              </div>
+            </div>
+            <div className="admin-control-grid">
+              <label className="stack">
+                <span>Max orders per vendor</span>
+                <input
+                  type="number"
+                  min="2"
+                  max="20"
+                  step="1"
+                  value={settingsDraft.max_orders_per_vendor}
+                  onChange={(event) => setSettingsDraft((current) => ({ ...current, max_orders_per_vendor: event.target.value }))}
+                />
+              </label>
+              <label className="stack">
+                <span>Max batch size</span>
+                <input
+                  type="number"
+                  min="1"
+                  max="2"
+                  step="1"
+                  value={settingsDraft.max_batch_size}
+                  onChange={(event) => setSettingsDraft((current) => ({ ...current, max_batch_size: event.target.value }))}
+                />
+              </label>
+              <label className="stack">
+                <span>Rider job limit</span>
+                <input
+                  type="number"
+                  min="1"
+                  max="2"
+                  step="1"
+                  value={settingsDraft.rider_job_limit}
+                  onChange={(event) => setSettingsDraft((current) => ({ ...current, rider_job_limit: event.target.value }))}
+                />
+              </label>
+            </div>
+            <p className="muted">These are global ceilings. Individual vendor and rider caps still apply inside them.</p>
+            {!settingsValid ? (
+              <p className="muted">Use whole numbers. Keep vendor max between 2 and 20, and keep rider limits between 1 and 2.</p>
+            ) : null}
+            <div className="admin-control-actions">
+              <button
+                type="button"
+                onClick={() => onUpdateOperationalSettings(parsedSettingsDraft)}
+                disabled={actionPending || !settingsChanged || !settingsValid}
+              >
+                Save controls
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setSettingsDraft({
+                  max_orders_per_vendor: operationalSettings.max_orders_per_vendor ?? 6,
+                  max_batch_size: operationalSettings.max_batch_size ?? 2,
+                  rider_job_limit: operationalSettings.rider_job_limit ?? 2,
+                })}
+                disabled={actionPending || !settingsChanged}
+              >
+                Reset
+              </button>
+            </div>
+          </div>
           <div className="card">
             <div className="section-title-row">
               <div>
@@ -675,6 +944,7 @@ export default function AdminDashboard({
             <span className="status-pill neutral">{filteredOrders.length} shown</span>
           </div>
           <div className="operational-strip admin-orders-strip">
+            <SummaryCard label="Orders today" value={String(todayMetrics.orders_today)} hint="Placed since midnight" />
             <SummaryCard label="Active" value={String(activeOrders.length)} hint="Open orders" />
             <SummaryCard label="Delayed" value={String(delayedOrders.length)} hint="Past threshold" />
             <SummaryCard label="Flagged" value={String(flaggedOrders.length)} hint="Needs review" />
@@ -683,6 +953,59 @@ export default function AdminDashboard({
               value={String(readyForPickupOrders.length)}
               hint={readyWithoutRiderOrders.length > 0 ? `${readyWithoutRiderOrders.length} awaiting rider` : "Handoff queue"}
             />
+          </div>
+          <div className="admin-live-board">
+            {liveBoardColumns.map(({ stage, orders }) => (
+              <section key={stage} className="card admin-live-column">
+                <div className="admin-live-column-header">
+                  <div>
+                    <p className="eyebrow-label">Live board</p>
+                    <h3>{adminLiveStageLabel(stage)}</h3>
+                  </div>
+                  <span className={`status-pill ${liveStageTone(stage)}`}>{orders.length}</span>
+                </div>
+                <div className="admin-live-column-body">
+                  {orders.slice(0, stage === "delivered" ? 6 : 10).map((order) => {
+                    const issueCount = activeIssueCountByOrderId.get(order.id) ?? 0;
+                    const tags = problemBadges(order, issueCount);
+                    const vendor = vendorMap.get(order.vendor_profile_id);
+                    const rider = riderMap.get(order.rider_profile_id);
+
+                    return (
+                      <button type="button" key={order.id} className="admin-live-order-card" onClick={() => openDetail("order", order)}>
+                        <div className="row-inline">
+                          <strong>{orderDisplayCode(order)}</strong>
+                          <span className={`status-pill ${statusTone(order.status)}`}>{humanizeStatus(order.status)}</span>
+                        </div>
+                        <div className="admin-live-order-meta">
+                          <span>{order.student_username || shortId(order.student_profile_id)}</span>
+                          <span>{profileLabel(vendor)}</span>
+                          <span>{order.rider_username || (order.rider_profile_id ? profileLabel(rider) : "Awaiting rider")}</span>
+                          <span>{formatDropoffTitle(order) || formatDropoffDisplayAddress(order) || "Drop-off pending"}</span>
+                        </div>
+                        <div className="row-inline">
+                          <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                          {order.scheduled_for ? <span className="muted">{formatWhen(order.scheduled_for)}</span> : null}
+                        </div>
+                        {tags.length > 0 ? (
+                          <div className="admin-live-order-tags">
+                            {tags.map((tag) => (
+                              <span key={tag.label} className={`status-pill ${tag.tone} admin-problem-tag`}>{tag.label}</span>
+                            ))}
+                          </div>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                  {orders.length === 0 ? (
+                    <div className="empty-state compact">
+                      <strong>No {adminLiveStageLabel(stage).toLowerCase()} orders</strong>
+                      <p>New activity in this stage will appear here.</p>
+                    </div>
+                  ) : null}
+                </div>
+              </section>
+            ))}
           </div>
           <div className="admin-toolbar">
             <input value={orderSearch} onChange={(event) => setOrderSearch(event.target.value)} placeholder="Search order code, username, vendor" />
@@ -756,28 +1079,36 @@ export default function AdminDashboard({
       <div className="admin-content-stack">
         <div className="admin-summary-grid">
           <SummaryCard label="Active vendors" value={String((snapshot.vendorApprovals ?? []).filter((row) => row.is_approved).length)} hint="Approved partners" />
+          <SummaryCard label="Open stores" value={String((snapshot.vendorApprovals ?? []).filter((row) => row.is_approved && row.is_open !== false).length)} hint="Ready for new orders" />
           <SummaryCard label="At capacity" value={String(vendorsAtCapacity.length)} hint="Queues are full" />
           <SummaryCard label="Pending approvals" value={String(vendorReviews.length)} hint="Awaiting review" />
-          <SummaryCard label="Rejected vendors" value={String((snapshot.vendorApprovals ?? []).filter((row) => row.rejected_at).length)} hint="Need correction" />
+          <SummaryCard label="Closed stores" value={String((snapshot.vendorApprovals ?? []).filter((row) => row.is_approved && row.is_open === false).length)} hint="Temporarily paused" />
           <SummaryCard label="Available earnings" value={`GHS ${formatAmount(vendorAvailable)}`} hint="Visible in snapshot" />
         </div>
         {renderRows(
           snapshot.vendorApprovals ?? [],
-          ["Vendor", "Status", "Campus", "Load", "Available", "On hold", "Last active"],
+          ["Vendor", "Approval", "Store", "Load", "Campus", "Available", "On hold"],
           (row) => {
             const earningsRows = (snapshot.vendorEarnings ?? []).filter((earning) => earning.vendor_profile_id === row.id);
             const available = earningsRows.filter((earning) => earning.settlement_status === "available").reduce((sum, earning) => sum + Number(earning.net_amount_mc ?? 0), 0);
             const onHold = earningsRows.filter((earning) => ["on_hold", "pending"].includes(earning.settlement_status)).reduce((sum, earning) => sum + Number(earning.net_amount_mc ?? 0), 0);
             const activeLoad = vendorCapacityLoadById.get(row.id) ?? 0;
+            const maxActiveOrders = Number(row.max_active_orders ?? 6);
+            const overloaded = row.is_approved && activeLoad >= maxActiveOrders;
             return (
               <>
                 <span>{row.business_name || row.full_name || "Vendor"}</span>
                 <span><span className={`status-pill ${statusTone(row.status)}`}>{row.status}</span></span>
+                <span><span className={`status-pill ${row.is_open === false ? "danger" : "success"}`}>{row.is_open === false ? "closed" : "open"}</span></span>
+                <span>
+                  <span className="admin-monitor-pill-row">
+                    <strong>{activeLoad}/{maxActiveOrders}</strong>
+                    {overloaded ? <span className="status-pill danger">Overloaded</span> : null}
+                  </span>
+                </span>
                 <span>{row.campus || "Not set"}</span>
-                <span>{activeLoad}/{row.max_active_orders ?? 6}</span>
                 <span>GHS {formatAmount(available)}</span>
                 <span>GHS {formatAmount(onHold)}</span>
-                <span>{formatWhen(row.approved_at || row.created_at)}</span>
               </>
             );
           },
@@ -790,6 +1121,7 @@ export default function AdminDashboard({
       <div className="admin-content-stack">
         <div className="admin-summary-grid">
           <SummaryCard label="Online riders" value={String((snapshot.riderVerifications ?? []).filter((row) => row.is_online).length)} hint="Live right now" />
+          <SummaryCard label="Idle riders" value={String(idleRiders.length)} hint="Available for dispatch" />
           <SummaryCard label="At active limit" value={String(ridersAtCapacity.length)} hint="Cannot take more now" />
           <SummaryCard label="Active deliveries" value={String((snapshot.latestOrders ?? []).filter((row) => ["rider_assigned", "picked_up", "in_transit"].includes(row.status)).length)} hint="Current rider load" />
           <SummaryCard label="Pending verification" value={String(riderReviews.length)} hint="Awaiting review" />
@@ -797,18 +1129,25 @@ export default function AdminDashboard({
         </div>
         {renderRows(
           snapshot.riderVerifications ?? [],
-          ["Rider", "Verification", "Online", "Load", "Completed", "Available earnings"],
+          ["Rider", "Verification", "Online", "Current job", "Load", "Available earnings"],
           (row) => {
             const activeJobs = riderCapacityLoadById.get(row.id) ?? 0;
-            const completed = (snapshot.latestOrders ?? []).filter((order) => order.rider_profile_id === row.id && order.status === "delivered").length;
+            const currentJob = riderCurrentOrderById.get(row.id) ?? null;
             const available = (snapshot.riderEarnings ?? []).filter((earning) => earning.rider_profile_id === row.id && earning.settlement_status === "available").reduce((sum, earning) => sum + Number(earning.net_amount_mc ?? 0), 0);
             return (
               <>
                 <span>{row.username || row.full_name || "Rider"}</span>
                 <span><span className={`status-pill ${statusTone(row.status)}`}>{row.status}</span></span>
-                <span>{row.is_online ? "Online" : "Offline"}</span>
-                <span>{activeJobs}/{row.max_active_orders ?? 2}</span>
-                <span>{completed}</span>
+                <span><span className={`status-pill ${row.is_online ? "success" : "neutral"}`}>{row.is_online ? "online" : "offline"}</span></span>
+                <span title={currentJob ? `${orderDisplayCode(currentJob)} · ${humanizeStatus(currentJob.status)}` : "Idle"}>
+                  {currentJob ? `${orderDisplayCode(currentJob)} · ${humanizeStatus(currentJob.status)}` : "Idle"}
+                </span>
+                <span>
+                  <span className="admin-monitor-pill-row">
+                    <strong>{activeJobs}/{row.max_active_orders ?? 2}</strong>
+                    {row.is_online && activeJobs === 0 ? <span className="status-pill neutral">Idle</span> : null}
+                  </span>
+                </span>
                 <span>GHS {formatAmount(available)}</span>
               </>
             );
@@ -972,6 +1311,15 @@ export default function AdminDashboard({
     const batchRunSize = activeBatchRunSize(order, snapshot.latestOrders);
     const dropoffTitle = formatDropoffTitle(order);
     const dropoffDisplayAddress = formatDropoffDisplayAddress(order);
+    const overrideOptions = adminNextStatusOptions(order);
+    const canAssignRider = ["ready_for_pickup", "rider_assigned"].includes(order.status);
+    const riderAssignmentOptions = canAssignRider
+      ? [
+        ...(rider && !assignableRiders.some((candidate) => candidate.id === rider.id) ? [rider] : []),
+        ...assignableRiders.filter((candidate) => candidate.id !== rider?.id),
+      ]
+      : [];
+    const assignmentChanged = Boolean(riderAssignmentDraft) && riderAssignmentDraft !== (order.rider_profile_id ?? "");
     drawerContent = (
       <>
         <div className="drawer-header">
@@ -1012,6 +1360,63 @@ export default function AdminDashboard({
             <DrawerRow label="Vendor net" value={`GHS ${formatAmount(order.vendor_net_amount)}`} />
             <DrawerRow label="Rider earning" value={`GHS ${formatAmount(order.rider_earning_amount)}`} />
           </DrawerSection>
+          <DrawerSection title="Intervention">
+            <label className="stack">
+              <span>Admin note</span>
+              <textarea
+                rows={3}
+                value={orderActionNote}
+                onChange={(event) => setOrderActionNote(event.target.value)}
+                placeholder="What are you changing and why?"
+              />
+            </label>
+            <div className="admin-order-tools">
+              {canAssignRider ? (
+                <div className="admin-order-tools-grid">
+                  <label className="stack admin-order-rider-select">
+                    <span>{order.rider_profile_id ? "Reassign rider" : "Assign rider"}</span>
+                    <select value={riderAssignmentDraft} onChange={(event) => setRiderAssignmentDraft(event.target.value)}>
+                      <option value="">Choose rider</option>
+                      {riderAssignmentOptions.map((candidate) => (
+                        <option key={candidate.id} value={candidate.id}>
+                          {profileLabel(candidate)} · {riderCapacityLoadById.get(candidate.id) ?? 0}/{candidate.max_active_orders ?? 2}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => onAssignRider(order.id, riderAssignmentDraft, orderActionNote, order.rider_profile_id)}
+                    disabled={actionPending || !assignmentChanged}
+                  >
+                    {order.rider_profile_id ? "Reassign rider" : "Assign rider"}
+                  </button>
+                </div>
+              ) : null}
+              {overrideOptions.length > 0 ? (
+                <div className="admin-order-tools-grid">
+                  <label className="stack">
+                    <span>Override status</span>
+                    <select value={orderOverrideStatus} onChange={(event) => setOrderOverrideStatus(event.target.value)}>
+                      <option value="">Choose action</option>
+                      {overrideOptions.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => onOverrideOrderStatus(order.id, orderOverrideStatus, orderActionNote)}
+                    disabled={actionPending || !orderOverrideStatus}
+                  >
+                    Apply override
+                  </button>
+                </div>
+              ) : null}
+            </div>
+            <p className="muted">All manual order actions are recorded in the admin audit log.</p>
+          </DrawerSection>
           {orderIssueRows.length > 0 ? (
             <DrawerSection title="Reported issues">
               {orderIssueRows.map((issue) => (
@@ -1034,12 +1439,12 @@ export default function AdminDashboard({
             {order.needs_admin_attention ? "Clear attention" : "Flag attention"}
           </button>
           {canReleaseRiderClaim(order) ? (
-            <button type="button" className="secondary" onClick={() => onReleaseRiderClaim(order.id)} disabled={actionPending}>
+            <button type="button" className="secondary" onClick={() => onReleaseRiderClaim(order.id, orderActionNote)} disabled={actionPending}>
               Release rider claim
             </button>
           ) : null}
           {canCancelOrder(order) ? (
-            <button type="button" className="secondary" onClick={() => onCancelOrder(order.id)} disabled={actionPending}>
+            <button type="button" className="secondary" onClick={() => onCancelOrder(order.id, orderActionNote)} disabled={actionPending}>
               Cancel order
             </button>
           ) : null}

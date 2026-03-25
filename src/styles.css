@@ -3430,6 +3430,110 @@ h3 {
   border-top: 1px solid rgba(20, 49, 39, 0.06);
 }
 
+.admin-live-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.8rem;
+}
+
+.admin-live-column {
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+}
+
+.admin-live-column-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  align-items: flex-start;
+}
+
+.admin-live-column-header h3,
+.admin-live-column-header p {
+  margin-bottom: 0;
+}
+
+.admin-live-column-body {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.admin-live-order-card {
+  width: 100%;
+  min-height: 0;
+  padding: 0.82rem 0.88rem;
+  display: grid;
+  gap: 0.55rem;
+  align-content: start;
+  justify-items: stretch;
+  text-align: left;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.08), transparent 30%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(244, 248, 246, 0.86));
+  color: var(--text-primary);
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
+    0 10px 18px rgba(18, 41, 32, 0.04);
+}
+
+.admin-live-order-meta {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.admin-live-order-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.admin-problem-tag {
+  justify-self: start;
+}
+
+.admin-control-card {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.admin-control-grid,
+.admin-order-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  align-items: end;
+}
+
+.admin-order-tools {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.admin-order-tools-grid {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.admin-order-rider-select {
+  min-width: 0;
+}
+
+.admin-control-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.admin-monitor-pill-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
 .detail-row-subtle {
   align-items: baseline;
 }
@@ -4429,6 +4533,12 @@ textarea:focus {
 
   .admin-orders-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-live-board,
+  .admin-control-grid,
+  .admin-order-tools-grid {
+    grid-template-columns: 1fr;
   }
 
   .admin-primary-board {

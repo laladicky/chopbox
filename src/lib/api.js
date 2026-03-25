@@ -37,6 +37,16 @@ function averageMinutes(rows, getValue) {
   return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
 }
 
+function mapOperationalSettings(rows) {
+  const byKey = new Map((rows ?? []).map((row) => [row.setting_key, Number(row.value_integer ?? 0)]));
+
+  return {
+    max_orders_per_vendor: Number(byKey.get("max_orders_per_vendor") ?? 6),
+    max_batch_size: Number(byKey.get("max_batch_size") ?? 2),
+    rider_job_limit: Number(byKey.get("rider_job_limit") ?? 2),
+  };
+}
+
 const ORDER_ISSUE_SELECT = `
   id,
   order_id,
@@ -797,10 +807,16 @@ async function getAdminAuditLogs() {
 }
 
 export async function getAdminOpsSnapshot() {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const endOfToday = new Date(startOfToday);
+  endOfToday.setDate(endOfToday.getDate() + 1);
+
   const [
     latestOrdersResult,
     operationalOrdersResult,
     completedPerformanceOrdersResult,
+    todayOrdersResult,
     orderEventsResult,
     walletLedgerResult,
     paymentTransactionsResult,
@@ -813,12 +829,13 @@ export async function getAdminOpsSnapshot() {
     riderProfilesResult,
     riderStatusesResult,
     orderIssuesResult,
+    operationalSettingsResult,
   ] = await Promise.all([
     supabase
       .from("orders")
       .select("id, order_code, student_profile_id, vendor_profile_id, rider_profile_id, student_username, rider_username, status, total_amount_mc, delivery_location, dropoff_location_id, dropoff_location_code, dropoff_location_name, dropoff_lat, dropoff_lng, dropoff_zone, dropoff_room_note, dropoff_display_address, gross_order_amount, platform_fee_amount, vendor_net_amount, rider_earning_amount, rider_earning_status, settlement_locked, scheduled_for, placed_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at, rejected_at, needs_admin_attention, admin_attention_note, admin_attention_flagged_at")
       .order("placed_at", { ascending: false })
-      .limit(25),
+      .limit(200),
     supabase
       .from("orders")
       .select("id, vendor_profile_id, rider_profile_id, status, dropoff_zone, placed_at, accepted_at, ready_at, picked_up_at, delivered_at, needs_admin_attention")
@@ -831,6 +848,12 @@ export async function getAdminOpsSnapshot() {
       .eq("status", "delivered")
       .order("delivered_at", { ascending: false })
       .limit(100),
+    supabase
+      .from("orders")
+      .select("id, status, total_amount_mc, placed_at, delivered_at")
+      .gte("placed_at", startOfToday.toISOString())
+      .lt("placed_at", endOfToday.toISOString())
+      .order("placed_at", { ascending: false }),
     supabase
       .from("order_events")
       .select("id, order_id, event_type, actor_profile_id, actor_role, from_status, to_status, created_at")
@@ -885,18 +908,18 @@ export async function getAdminOpsSnapshot() {
     getAdminAuditLogs(),
     supabase
       .from("profiles")
-      .select("id, full_name, business_name, campus, phone, created_at")
+      .select("id, full_name, username, business_name, campus, phone, created_at")
       .eq("role", "vendor")
       .order("created_at", { ascending: false })
       .limit(25),
     supabase
       .from("vendors")
-      .select("profile_id, is_approved, approved_at, rejected_at, review_note, max_active_orders, updated_at")
+      .select("profile_id, is_approved, is_open, approved_at, rejected_at, review_note, max_active_orders, updated_at")
       .order("updated_at", { ascending: false })
       .limit(25),
     supabase
       .from("profiles")
-      .select("id, full_name, campus, phone, created_at")
+      .select("id, full_name, username, campus, phone, created_at")
       .eq("role", "rider")
       .order("created_at", { ascending: false })
       .limit(25),
@@ -910,12 +933,17 @@ export async function getAdminOpsSnapshot() {
       .select(ORDER_ISSUE_SELECT)
       .order("created_at", { ascending: false })
       .limit(50),
+    supabase
+      .from("operational_settings")
+      .select("setting_key, value_integer, updated_at, updated_by_profile_id")
+      .order("setting_key", { ascending: true }),
   ]);
 
   const results = [
     latestOrdersResult,
     operationalOrdersResult,
     completedPerformanceOrdersResult,
+    todayOrdersResult,
     orderEventsResult,
     walletLedgerResult,
     paymentTransactionsResult,
@@ -928,6 +956,7 @@ export async function getAdminOpsSnapshot() {
     riderProfilesResult,
     riderStatusesResult,
     orderIssuesResult,
+    operationalSettingsResult,
   ];
 
   for (const result of results) {
@@ -1008,6 +1037,7 @@ export async function getAdminOpsSnapshot() {
     return {
       ...row,
       is_approved: Boolean(status?.is_approved),
+      is_open: status?.is_open !== false,
       approved_at: status?.approved_at ?? null,
       rejected_at: status?.rejected_at ?? null,
       review_note: status?.review_note ?? null,
@@ -1028,8 +1058,12 @@ export async function getAdminOpsSnapshot() {
       status: approvalStatusLabel(status?.is_verified, status?.rejected_at),
     };
   });
+  const operationalSettings = mapOperationalSettings(operationalSettingsResult.data ?? []);
+  const todayOrders = todayOrdersResult.data ?? [];
   const topStrip = {
+    orders_today: todayOrders.length,
     active_orders: operationalOrders.length,
+    completed_today: todayOrders.filter((order) => order.status === "delivered").length,
     ready_for_pickup: operationalOrders.filter((order) => order.status === "ready_for_pickup").length,
     delayed_orders: operationalOrders.filter((order) => isAdminDelayedOrder(order)).length,
     flagged_orders: activeIssueOrderIds.size,
@@ -1040,6 +1074,7 @@ export async function getAdminOpsSnapshot() {
     vendors_at_capacity: vendorApprovalRows.filter((row) => (
       row.is_approved && (activeVendorLoadById.get(row.id) ?? 0) >= Number(row.max_active_orders ?? 6)
     )).length,
+    transaction_value_today: todayOrders.reduce((sum, order) => sum + Number(order.total_amount_mc ?? 0), 0),
   };
   const performance = {
     avg_order_to_pickup_minutes: averageMinutes(completedPerformanceOrdersResult.data ?? [], (order) => {
@@ -1074,6 +1109,7 @@ export async function getAdminOpsSnapshot() {
       },
       performance,
     },
+    operationalSettings,
     vendorApprovals: vendorApprovalRows,
     riderVerifications: riderVerificationRows,
   };
@@ -1295,6 +1331,10 @@ export async function adminCancelStuckOrder(payload) {
   return invokeFunction("admin-cancel-stuck-order", payload);
 }
 
+export async function adminOverrideOrderStatus(payload) {
+  return invokeFunction("admin-override-order-status", payload);
+}
+
 export async function adminSetVendorApproval(payload) {
   return invokeFunction("admin-set-vendor-approval", payload);
 }
@@ -1309,6 +1349,10 @@ export async function adminSetVendorCapacity(payload) {
 
 export async function adminSetRiderCapacity(payload) {
   return invokeFunction("admin-set-rider-capacity", payload);
+}
+
+export async function adminUpdateOperationalSettings(payload) {
+  return invokeFunction("admin-update-operational-settings", payload);
 }
 
 export async function reportOrderIssue(payload) {

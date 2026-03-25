@@ -8,10 +8,12 @@ import {
   approveManualTopup,
   adminCancelStuckOrder,
   adminFlagOrderAttention,
+  adminOverrideOrderStatus,
   adminApprovePayout,
   adminMarkPayoutPaid,
   adminRejectPayout,
   adminReleaseRiderClaim,
+  adminUpdateOperationalSettings,
   adminUpdateOrderIssue,
   adminSetRiderCapacity,
   adminSetRiderVerification,
@@ -40,6 +42,7 @@ import {
   markOrderEarningsAvailable,
   onAuthStateChange,
   placeOrder,
+  assignRider,
   markAllNotificationsRead,
   markNotificationRead,
   resendVerificationEmail,
@@ -1739,21 +1742,93 @@ export default function App() {
     );
   }
 
-  async function handleAdminReleaseRiderClaim(orderId) {
+  async function handleAdminReleaseRiderClaim(orderId, note = "") {
     await runAction(
       async () => adminReleaseRiderClaim({
         order_id: orderId,
+        note: note?.trim() || null,
       }),
       "Rider claim released. Order is claimable again.",
     );
   }
 
-  async function handleAdminCancelStuckOrder(orderId) {
+  async function handleAdminAssignRider(orderId, riderProfileId, note, currentRiderId = null) {
+    if (!riderProfileId) {
+      setStatus({
+        type: "error",
+        message: "Choose a rider before assigning this order.",
+      });
+      return;
+    }
+
+    if (!beginActionLock()) {
+      return;
+    }
+
+    let releasedExistingClaim = false;
+
+    try {
+      if (currentRiderId) {
+        await adminReleaseRiderClaim({
+          order_id: orderId,
+          note: note?.trim() || null,
+        });
+        releasedExistingClaim = true;
+      }
+
+      await assignRider({
+        order_id: orderId,
+        rider_profile_id: riderProfileId,
+        note: note?.trim() || null,
+        metadata: currentRiderId
+          ? {
+            reassigned_by_admin: true,
+            previous_rider_profile_id: currentRiderId,
+          }
+          : {
+            assigned_by_admin: true,
+          },
+      });
+      await refreshRoleData();
+      setStatus({
+        type: "success",
+        message: currentRiderId ? "Rider reassigned." : "Rider assigned.",
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      setStatus({
+        type: "error",
+        message: releasedExistingClaim
+          ? `Previous rider was released. ${blockedActionMessage(message, "Order is back in the ready queue.")}`
+          : blockedActionMessage(message, "Unable to assign rider."),
+      });
+    } finally {
+      endActionLock();
+    }
+  }
+
+  async function handleAdminCancelStuckOrder(orderId, note = "") {
     await runAction(
       async () => adminCancelStuckOrder({
         order_id: orderId,
+        note: note?.trim() || null,
       }),
-      "Stuck order cancelled.",
+      "Order cancelled.",
+    );
+  }
+
+  async function handleAdminOverrideOrderStatus(orderId, nextStatus, note = "") {
+    await runAction(
+      async () => adminOverrideOrderStatus({
+        order_id: orderId,
+        next_status: nextStatus,
+        note: note?.trim() || null,
+        reason: "admin_manual_intervention",
+        metadata: {
+          admin_override: true,
+        },
+      }),
+      `Admin override applied. ${transitionSuccessMessage(nextStatus)}`,
     );
   }
 
@@ -1794,6 +1869,17 @@ export default function App() {
         max_active_orders: maxActiveOrders,
       }),
       "Rider capacity updated.",
+    );
+  }
+
+  async function handleAdminUpdateOperationalSettings(settings) {
+    await runAction(
+      async () => adminUpdateOperationalSettings({
+        max_orders_per_vendor: Number(settings.max_orders_per_vendor),
+        max_batch_size: Number(settings.max_batch_size),
+        rider_job_limit: Number(settings.rider_job_limit),
+      }),
+      "Operational controls updated.",
     );
   }
 
@@ -2713,7 +2799,10 @@ export default function App() {
             orderIssues: [],
             metrics: {
               topStrip: {
+                orders_today: 0,
                 active_orders: 0,
+                completed_today: 0,
+                transaction_value_today: 0,
                 ready_for_pickup: 0,
                 delayed_orders: 0,
                 flagged_orders: 0,
@@ -2733,6 +2822,11 @@ export default function App() {
                 avg_pickup_to_delivery_minutes: null,
               },
             },
+            operationalSettings: {
+              max_orders_per_vendor: 6,
+              max_batch_size: 2,
+              rider_job_limit: 2,
+            },
             vendorApprovals: [],
             riderVerifications: [],
           }}
@@ -2741,11 +2835,14 @@ export default function App() {
             onRejectTopup={handleRejectManualTopup}
             onFlagOrderAttention={handleAdminFlagOrder}
             onReleaseRiderClaim={handleAdminReleaseRiderClaim}
+            onAssignRider={handleAdminAssignRider}
             onCancelOrder={handleAdminCancelStuckOrder}
+            onOverrideOrderStatus={handleAdminOverrideOrderStatus}
             onSetVendorApproval={handleAdminSetVendorApproval}
             onSetVendorCapacity={handleAdminSetVendorCapacity}
             onSetRiderVerification={handleAdminSetRiderVerification}
             onSetRiderCapacity={handleAdminSetRiderCapacity}
+            onUpdateOperationalSettings={handleAdminUpdateOperationalSettings}
             onUpdateOrderIssue={handleAdminUpdateOrderIssue}
             onApprovePayout={handleAdminApprovePayout}
             onRejectPayout={handleAdminRejectPayout}
