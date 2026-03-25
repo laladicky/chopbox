@@ -84,7 +84,8 @@ const DEFAULT_DELIVERY_FEE_MC = 5;
 const ACTIVE_RIDER_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
 const RIDER_PAYOUT_MINIMUM_MC = 50;
 const SCHEDULE_ORDER_LEAD_TIME_MINUTES = 15;
-const MICRO_STORY_STORAGE_KEY = "chopbox.microStoryIntroSeen.v1";
+const ONBOARDING_COMPLETED_STORAGE_KEY = "onboarding_completed";
+const LEGACY_MICRO_STORY_STORAGE_KEY = "chopbox.microStoryIntroSeen.v1";
 const EMPTY_VENDOR_MENU_FORM = {
   name: "",
   description: "",
@@ -94,7 +95,8 @@ const EMPTY_VENDOR_MENU_FORM = {
 
 function readMicroStoryIntroSeen() {
   try {
-    return window.localStorage.getItem(MICRO_STORY_STORAGE_KEY) === "1";
+    return window.localStorage.getItem(ONBOARDING_COMPLETED_STORAGE_KEY) === "true"
+      || window.localStorage.getItem(LEGACY_MICRO_STORY_STORAGE_KEY) === "1";
   } catch {
     return true;
   }
@@ -373,7 +375,8 @@ export default function App() {
     setStoryIntroSeen(true);
 
     try {
-      window.localStorage.setItem(MICRO_STORY_STORAGE_KEY, "1");
+      window.localStorage.setItem(ONBOARDING_COMPLETED_STORAGE_KEY, "true");
+      window.localStorage.setItem(LEGACY_MICRO_STORY_STORAGE_KEY, "1");
     } catch {
       // Ignore storage write failures and continue into the auth flow.
     }
