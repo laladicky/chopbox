@@ -72,6 +72,7 @@ import {
 } from "./lib/api.js";
 import { deleteCurrentPushToken, getCurrentPushToken, getPushPermissionState, isPushNotificationSupported } from "./lib/push.js";
 import { isPushMessagingConfigured, isRoleDashboardPath, isSpecialAppPath, resolveInstallScope, roleDashboardPath, syncManifestHref } from "./lib/pwa.js";
+import { resolveGatewayRoleState, resolvePreferredStartRole, resolveRoleRouteRedirect } from "./lib/roleGateway.js";
 import { buildCanonicalUrl } from "./lib/site.js";
 import { hasAcceptedCurrentTerms } from "./lib/terms.js";
 
@@ -100,6 +101,7 @@ const MicroStoryIntro = lazy(() => import("./components/MicroStoryIntro.jsx"));
 const ResetPasswordPage = lazy(() => import("./components/ResetPasswordPage.jsx"));
 const PublicLandingPage = lazy(() => import("./components/PublicLandingPage.jsx"));
 const OnboardingScreen = lazy(() => import("./components/OnboardingScreen.jsx"));
+const RoleGatewayScreen = lazy(() => import("./components/RoleGatewayScreen.jsx"));
 const TermsPage = lazy(() => import("./components/TermsPage.jsx"));
 const TermsAcceptanceGate = lazy(() => import("./components/TermsAcceptanceGate.jsx"));
 const ProfilePage = lazy(() => import("./components/ProfilePage.jsx"));
@@ -743,6 +745,12 @@ function syncPageMetadata(pathname, profileRole) {
 export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const [storyIntroSeen, setStoryIntroSeen] = useState(() => readMicroStoryIntroSeen());
+  const [gatewayRole, setGatewayRole] = useState(() => resolvePreferredStartRole({
+    pathname: window.location.pathname,
+    preferredRole: null,
+    isStandalone: isStandaloneDisplayMode(),
+  }));
+  const [startGatewayTask, setStartGatewayTask] = useState(null);
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [wallet, setWallet] = useState(null);
@@ -803,11 +811,29 @@ export default function App() {
     lastUserId: "",
   });
   const sessionUserId = session?.user?.id ?? "";
+  const standaloneDisplayMode = isStandaloneDisplayMode();
+  const gatewayState = resolveGatewayRoleState({ session, profile });
+  const routeRedirect = resolveRoleRouteRedirect({
+    pathname,
+    session,
+    profile,
+    isStandalone: standaloneDisplayMode,
+  });
 
   function navigateTo(nextPath) {
     if (window.location.pathname === nextPath) return;
     window.history.pushState({}, "", nextPath);
     setPathname(nextPath);
+  }
+
+  function openStartGateway(preferredRole = gatewayRole) {
+    setGatewayRole(resolvePreferredStartRole({
+      pathname: "/start",
+      preferredRole,
+      isStandalone: standaloneDisplayMode,
+    }));
+    setStartGatewayTask(null);
+    navigateTo("/start");
   }
 
   function currentRoleInstallScope(roleOverride = profile?.role) {
@@ -895,20 +921,18 @@ export default function App() {
   }, [pathname, profile?.role]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !profile?.role) {
+    if (!routeRedirect || pathname === routeRedirect) {
       return;
     }
 
-    if (isSpecialAppPath(pathname) || pathname === "/") {
-      return;
-    }
+    navigateTo(routeRedirect);
+  }, [pathname, routeRedirect]);
 
-    const nextDashboardPath = roleDashboardPath(profile.role);
-
-    if (pathname !== nextDashboardPath) {
-      navigateTo(nextDashboardPath);
+  useEffect(() => {
+    if (pathname !== "/start" && startGatewayTask) {
+      setStartGatewayTask(null);
     }
-  }, [pathname, profile?.role]);
+  }, [pathname, startGatewayTask]);
 
   useEffect(() => {
     if (!session?.user) {
@@ -1079,6 +1103,7 @@ export default function App() {
       setPendingVerificationEmail("");
       setTermsAcceptedChecked(false);
       setStudentFirstEntryActive(false);
+      setStartGatewayTask(null);
       return;
     }
 
@@ -1924,7 +1949,7 @@ export default function App() {
     } finally {
       setAuthError("");
       setAuthMessage("");
-      navigateTo("/");
+      openStartGateway("student");
     }
   }
 
@@ -2891,9 +2916,18 @@ export default function App() {
       await refreshRoleData();
       const nextProfile = await getMyProfile();
       setProfile(nextProfile);
+      setStartGatewayTask(null);
+      const nextGatewayState = resolveGatewayRoleState({
+        session,
+        profile: nextProfile,
+      });
       setStatus({
         type: "success",
-        message: "Profile ready. Welcome to ChopBox.",
+        message: nextGatewayState.kind === "pending_approval"
+          ? "Profile saved. Your account is now awaiting approval."
+          : nextGatewayState.kind === "needs_action"
+            ? "Profile updated. Your account still needs admin review."
+            : "Profile ready. Welcome to ChopBox.",
       });
     } catch (error) {
       setAuthError(identityErrorMessage(error) || "Failed to save profile");
@@ -3078,13 +3112,17 @@ export default function App() {
     );
   }
 
+  if (routeRedirect && pathname !== routeRedirect) {
+    return <main className="auth-shell"><p>Redirecting...</p></main>;
+  }
+
   if (!session) {
     if (pathname === "/") {
       return (
         <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
           <PublicLandingPage
             variant="home"
-            onPrimaryAction={() => navigateTo("/start")}
+            onPrimaryAction={() => openStartGateway("student")}
             onSecondaryAction={() => navigateTo("/vendor")}
             onTertiaryAction={() => navigateTo("/rider")}
           />
@@ -3092,24 +3130,24 @@ export default function App() {
       );
     }
 
-    if (pathname === "/vendor" && !isStandaloneDisplayMode()) {
+    if (pathname === "/vendor" && !standaloneDisplayMode) {
       return (
         <Suspense fallback={<FullScreenLoader message="Loading vendor info..." />}>
           <PublicLandingPage
             variant="vendor"
-            onPrimaryAction={() => navigateTo("/start")}
+            onPrimaryAction={() => openStartGateway("vendor")}
             onSecondaryAction={() => navigateTo("/")}
           />
         </Suspense>
       );
     }
 
-    if (pathname === "/rider" && !isStandaloneDisplayMode()) {
+    if (pathname === "/rider" && !standaloneDisplayMode) {
       return (
         <Suspense fallback={<FullScreenLoader message="Loading rider info..." />}>
           <PublicLandingPage
             variant="rider"
-            onPrimaryAction={() => navigateTo("/start")}
+            onPrimaryAction={() => openStartGateway("rider")}
             onSecondaryAction={() => navigateTo("/")}
           />
         </Suspense>
@@ -3137,6 +3175,14 @@ export default function App() {
           error={authError}
           message={authMessage}
           verificationEmail={pendingVerificationEmail}
+          preferredRole={pathname === "/start"
+            ? gatewayRole
+            : resolvePreferredStartRole({
+              pathname,
+              preferredRole: null,
+              isStandalone: standaloneDisplayMode,
+            })}
+          showRoleGateway={pathname === "/start"}
         />
       </Suspense>
     );
@@ -3146,7 +3192,11 @@ export default function App() {
     return <main className="auth-shell"><p>Loading your ChopBox dashboard...</p></main>;
   }
 
-  if (!profile?.onboarding_completed_at) {
+  if (
+    pathname === "/start"
+    && startGatewayTask === "onboarding"
+    && (gatewayState.kind === "onboarding_incomplete" || gatewayState.kind === "needs_action")
+  ) {
     return (
       <Suspense fallback={<FullScreenLoader message="Loading onboarding..." />}>
         <OnboardingScreen
@@ -3154,12 +3204,15 @@ export default function App() {
           pending={onboardingPending}
           error={authError}
           onComplete={handleCompleteOnboarding}
+          mode={gatewayState.kind === "needs_action" ? "needs_action" : "resume"}
+          reviewNote={gatewayState.reviewNote}
+          onBack={() => setStartGatewayTask(null)}
         />
       </Suspense>
     );
   }
 
-  if (!hasAcceptedCurrentTerms(profile)) {
+  if (gatewayState.kind !== "onboarding_incomplete" && !hasAcceptedCurrentTerms(profile)) {
     return (
       <Suspense fallback={<FullScreenLoader message="Loading terms..." />}>
         <TermsAcceptanceGate
@@ -3173,13 +3226,43 @@ export default function App() {
     );
   }
 
+  if (pathname === "/start") {
+    return (
+      <Suspense fallback={<FullScreenLoader message="Loading start..." />}>
+        <RoleGatewayScreen
+          gatewayState={gatewayState}
+          profileName={profileDisplayName(profile)}
+          onOpenDashboard={() => navigateTo(gatewayState.dashboardPath)}
+          onResumeOnboarding={() => setStartGatewayTask("onboarding")}
+          onOpenSettings={() => navigateTo("/settings")}
+          onOpenSupport={() => navigateTo("/support")}
+          onSignOut={handleSignOut}
+        />
+      </Suspense>
+    );
+  }
+
+  if (gatewayState.kind === "onboarding_incomplete") {
+    return (
+      <Suspense fallback={<FullScreenLoader message="Loading onboarding..." />}>
+        <OnboardingScreen
+          profile={profile}
+          pending={onboardingPending}
+          error={authError}
+          onComplete={handleCompleteOnboarding}
+          mode="resume"
+        />
+      </Suspense>
+    );
+  }
+
   if (pathname === "/") {
     return (
       <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
         <PublicLandingPage
           variant="home"
           isAuthenticated
-          onPrimaryAction={() => navigateTo(roleDashboardPath(profile?.role))}
+          onPrimaryAction={() => navigateTo("/start")}
           onSecondaryAction={() => navigateTo("/vendor")}
           onTertiaryAction={() => navigateTo("/rider")}
         />

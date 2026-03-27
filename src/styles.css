@@ -339,6 +339,92 @@ label span {
   width: min(460px, 100%);
 }
 
+.gateway-card {
+  width: min(560px, 100%);
+}
+
+.gateway-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.9rem;
+}
+
+.gateway-role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.72rem;
+  border-radius: var(--radius-pill);
+  background: rgba(20, 49, 39, 0.06);
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.gateway-summary {
+  margin-top: -0.2rem;
+}
+
+.gateway-identity-strip,
+.gateway-guidance-card {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 245, 238, 0.9));
+}
+
+.gateway-identity-strip {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.95rem 1rem;
+  margin-top: 0.25rem;
+}
+
+.gateway-identity-strip span {
+  color: var(--text-secondary);
+}
+
+.gateway-guidance-card {
+  padding: 1rem;
+}
+
+.gateway-guidance-card p {
+  margin: 0;
+}
+
+.gateway-guidance-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.55rem;
+}
+
+.auth-role-gateway {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 0.85rem 1rem;
+}
+
+.gateway-inline-heading {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.gateway-inline-heading p {
+  margin: 0;
+}
+
+.onboarding-title-row {
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.onboarding-intro {
+  margin-top: -0.2rem;
+  margin-bottom: 0.95rem;
+}
+
 .story-shell {
   padding-block: max(1.25rem, 4vw);
 }
@@ -4959,6 +5045,11 @@ textarea:focus {
   .mobile-hero,
   .auth-card {
     padding: 0.9rem;
+  }
+
+  .gateway-header,
+  .onboarding-title-row {
+    align-items: flex-start;
   }
 
   .role-student.page-dashboard .app-header {

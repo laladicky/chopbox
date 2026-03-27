@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Bike, GraduationCap, Store } from "lucide-react";
+import { ArrowLeft, Bike, GraduationCap, Store } from "lucide-react";
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 const USERNAME_ERROR_MESSAGE = "Username can only use letters, numbers, and underscores, with 3 to 20 characters.";
@@ -42,8 +42,52 @@ function roleCopy(role) {
   };
 }
 
-export default function OnboardingScreen({ profile, pending, error, onComplete }) {
+function onboardingHeaderCopy(role, mode) {
+  if (mode === "needs_action") {
+    return {
+      eyebrow: "Action needed",
+      title: role === "vendor"
+        ? "Update your vendor profile"
+        : role === "rider"
+          ? "Update your rider profile"
+          : "Update your student profile",
+      description: "Refresh the role details below. Backend review still decides approval and access.",
+      submitLabel: "Save updates",
+    };
+  }
+
+  if (mode === "resume") {
+    return {
+      eyebrow: "Resume setup",
+      title: role === "vendor"
+        ? "Complete your vendor profile"
+        : role === "rider"
+          ? "Complete your rider profile"
+          : "Complete your student profile",
+      description: "Finish the profile fields ChopBox uses for routing, onboarding, and operations.",
+      submitLabel: "Save and continue",
+    };
+  }
+
+  return {
+    eyebrow: "Onboarding",
+    title: roleCopy(role).title,
+    description: "Set up the profile details required before you continue into ChopBox.",
+    submitLabel: "Continue to dashboard",
+  };
+}
+
+export default function OnboardingScreen({
+  profile,
+  pending,
+  error,
+  onComplete,
+  mode = "new",
+  reviewNote = "",
+  onBack,
+}) {
   const config = useMemo(() => roleCopy(profile?.role), [profile?.role]);
+  const header = useMemo(() => onboardingHeaderCopy(profile?.role, mode), [mode, profile?.role]);
   const Icon = config.icon;
   const [form, setForm] = useState(() => ({
     full_name: profile?.full_name ?? "",
@@ -79,15 +123,26 @@ export default function OnboardingScreen({ profile, pending, error, onComplete }
   return (
     <main className="auth-shell">
       <section className="auth-card onboarding-card">
-        <div className="brand-lockup auth-brand">
-          <div className="brand-mark">
-            <Icon size={18} strokeWidth={2} />
+        <div className="section-title-row onboarding-title-row">
+          <div className="brand-lockup auth-brand">
+            <div className="brand-mark">
+              <Icon size={18} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="eyebrow">{header.eyebrow}</p>
+              <h1>{header.title}</h1>
+            </div>
           </div>
-          <div>
-            <p className="eyebrow">Onboarding</p>
-            <h1>{config.title}</h1>
-          </div>
+          {onBack ? (
+            <button type="button" className="secondary compact-button back-button" onClick={onBack}>
+              <ArrowLeft size={15} strokeWidth={1.9} />
+              Back
+            </button>
+          ) : null}
         </div>
+
+        <p className="muted onboarding-intro">{header.description}</p>
+        {reviewNote ? <p className="message error">Review note: {reviewNote}</p> : null}
 
         <form className="stack" onSubmit={handleSubmit}>
           <label>
@@ -125,7 +180,7 @@ export default function OnboardingScreen({ profile, pending, error, onComplete }
           ))}
 
           <button type="submit" disabled={pending}>
-            {pending ? "Saving..." : "Continue to dashboard"}
+            {pending ? "Saving..." : header.submitLabel}
           </button>
         </form>
 

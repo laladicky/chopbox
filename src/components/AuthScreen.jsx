@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bike, Eye, EyeOff, GraduationCap, Store } from "lucide-react";
 import { passwordValidationMessage } from "../lib/passwords.js";
 
@@ -7,6 +7,18 @@ const ROLE_OPTIONS = [
   { id: "vendor", label: "Vendor", icon: Store },
   { id: "rider", label: "Rider", icon: Bike },
 ];
+
+function roleGatewaySummary(role) {
+  if (role === "vendor") {
+    return "Create or enter the vendor surface used for kitchen flow, approval, and order management.";
+  }
+
+  if (role === "rider") {
+    return "Create or enter the rider surface used for pickup, delivery, and earnings flow.";
+  }
+
+  return "Create or enter the student surface used for meal credits, ordering, and campus drop-off.";
+}
 
 export default function AuthScreen({
   onSignIn,
@@ -19,15 +31,27 @@ export default function AuthScreen({
   error,
   message,
   verificationEmail,
+  preferredRole,
+  showRoleGateway = false,
 }) {
+  const resolvedPreferredRole = ROLE_OPTIONS.some((option) => option.id === preferredRole)
+    ? preferredRole
+    : null;
   const [mode, setMode] = useState("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("student");
+  const [role, setRole] = useState(resolvedPreferredRole ?? "student");
   const [name, setName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [formError, setFormError] = useState("");
+  const selectedRole = ROLE_OPTIONS.find((option) => option.id === role) ?? ROLE_OPTIONS[0];
+
+  useEffect(() => {
+    if (resolvedPreferredRole) {
+      setRole(resolvedPreferredRole);
+    }
+  }, [resolvedPreferredRole]);
 
   function switchMode(nextMode) {
     setMode(nextMode);
@@ -122,25 +146,55 @@ export default function AuthScreen({
           <p className="muted auth-mode-note">Enter your email and we will send you a secure password reset link.</p>
         )}
 
+        {showRoleGateway ? (
+          <div className="auth-role-gateway">
+            <div className="gateway-inline-heading">
+              <p className="eyebrow">Role gateway</p>
+              <p className="muted">{roleGatewaySummary(role)}</p>
+            </div>
+            <div className="role-picker">
+              {ROLE_OPTIONS.map((option) => {
+                const Icon = option.icon;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    className={role === option.id ? "role-choice active" : "role-choice"}
+                    onClick={() => setRole(option.id)}
+                  >
+                    <Icon size={18} strokeWidth={1.9} />
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="message info">
+              Selected role: {selectedRole.label}. New accounts will be created with this role. Existing accounts can sign in as usual.
+            </p>
+          </div>
+        ) : null}
+
         <form className="stack" onSubmit={handleSubmit}>
           {mode === "signup" ? (
             <>
-              <div className="role-picker">
-                {ROLE_OPTIONS.map((option) => {
-                  const Icon = option.icon;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      className={role === option.id ? "role-choice active" : "role-choice"}
-                      onClick={() => setRole(option.id)}
-                    >
-                      <Icon size={18} strokeWidth={1.9} />
-                      {option.label}
-                    </button>
-                  );
-                })}
-              </div>
+              {!showRoleGateway ? (
+                <div className="role-picker">
+                  {ROLE_OPTIONS.map((option) => {
+                    const Icon = option.icon;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        className={role === option.id ? "role-choice active" : "role-choice"}
+                        onClick={() => setRole(option.id)}
+                      >
+                        <Icon size={18} strokeWidth={1.9} />
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
 
               <label>
                 <span>{role === "vendor" ? "Business name" : "Full name"}</span>

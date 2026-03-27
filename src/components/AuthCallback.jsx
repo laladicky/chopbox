@@ -20,7 +20,7 @@ export default function AuthCallback({ onResolved }) {
             try {
               await getMyProfile();
               if (cancelled) return;
-              window.history.replaceState({}, "", "/");
+              window.history.replaceState({}, "", "/start");
               onResolved?.();
               return;
             } catch {
@@ -76,7 +76,7 @@ export default function AuthCallback({ onResolved }) {
             <button
               type="button"
               onClick={() => {
-                window.history.replaceState({}, "", "/");
+                window.history.replaceState({}, "", "/start");
                 onResolved?.();
               }}
             >
