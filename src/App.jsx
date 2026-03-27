@@ -7,7 +7,6 @@ import {
   currentAppIcon512,
   currentAppRole,
   getAppRoleLabel,
-  getCurrentAppOrigin,
   getRoleAppUrl,
   isRoleAppBuild,
   isWebAppBuild,
@@ -3291,8 +3290,8 @@ export default function App() {
           showRoleGateway={webAppBuild && pathname === "/start"}
           allowSignup={currentAppRole !== "admin"}
           authContextLabel={roleAppBuild
-            ? `${getAppRoleLabel(currentAppRole)} app`
-            : "Main web entry"}
+            ? `For ${getAppRoleLabel(currentAppRole).toLowerCase()} accounts`
+            : "Choose your account to continue"}
         />
       </Suspense>
     );
@@ -3306,8 +3305,6 @@ export default function App() {
     return (
       <Suspense fallback={<FullScreenLoader message="Checking account role..." />}>
         <RoleMismatchScreen
-          currentAppLabel={getAppRoleLabel(currentAppRole)}
-          currentAppUrl={getCurrentAppOrigin()}
           expectedRoleLabel={getAppRoleLabel(profile.role)}
           expectedRoleUrl={expectedRoleUrl}
           onSignOut={handleSignOut}

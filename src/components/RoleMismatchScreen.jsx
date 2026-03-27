@@ -1,8 +1,6 @@
 import { ArrowRight, LogOut, ShieldAlert } from "lucide-react";
 
 export default function RoleMismatchScreen({
-  currentAppLabel,
-  currentAppUrl,
   expectedRoleLabel,
   expectedRoleUrl,
   onSignOut,
@@ -15,36 +13,32 @@ export default function RoleMismatchScreen({
             <ShieldAlert size={18} strokeWidth={2} />
           </div>
           <div>
-            <p className="eyebrow">Role mismatch</p>
-            <h1>This is the wrong ChopBox app for your account</h1>
+            <p className="eyebrow">Account</p>
+            <h1>Wrong app for this account</h1>
           </div>
         </div>
 
-        <p className="muted">
-          You are signed in, but this build is locked to the {currentAppLabel.toLowerCase()} role. Backend authorization
-          still controls access, so this app will not open the wrong role surface.
-        </p>
+        <p className="muted">You're signed in, but this app isn't for your account.</p>
+        <p className="muted">Your account is set up for the {expectedRoleLabel.toLowerCase()} app.</p>
 
         <div className="gateway-guidance-card">
           <div className="gateway-guidance-heading">
             <ShieldAlert size={16} strokeWidth={1.9} />
-            <strong>Expected role</strong>
+            <strong>Next step</strong>
           </div>
-          <p>Use the {expectedRoleLabel.toLowerCase()} app to continue with this account.</p>
+          <p>Open the right app to keep going.</p>
         </div>
-
-        {currentAppUrl ? <p className="message info">Current app: {currentAppUrl}</p> : null}
 
         <div className="actions">
           {expectedRoleUrl ? (
             <button type="button" onClick={() => window.location.assign(expectedRoleUrl)}>
               <ArrowRight size={16} strokeWidth={1.9} />
-              Open {expectedRoleLabel.toLowerCase()} app
+              Go to {expectedRoleLabel} App
             </button>
           ) : null}
           <button type="button" className="secondary" onClick={onSignOut}>
             <LogOut size={16} strokeWidth={1.9} />
-            Sign out here
+            Sign out
           </button>
         </div>
       </section>

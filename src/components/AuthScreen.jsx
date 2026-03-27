@@ -12,18 +12,44 @@ const SIGNUP_ROLE_OPTIONS = ROLE_OPTIONS.filter((option) => option.id !== "admin
 
 function roleGatewaySummary(role) {
   if (role === "vendor") {
-    return "Create or enter the vendor surface used for kitchen flow, approval, and order management.";
+    return "Manage your store, incoming orders, and payouts.";
   }
 
   if (role === "rider") {
-    return "Create or enter the rider surface used for pickup, delivery, and earnings flow.";
+    return "Pick up jobs, deliver orders, and track payouts.";
   }
 
   if (role === "admin") {
-    return "Enter the admin surface used for approvals, interventions, and operational control.";
+    return "Review activity and keep ChopBox running smoothly.";
   }
 
-  return "Create or enter the student surface used for meal credits, ordering, and campus drop-off.";
+  return "Order food, manage your balance, and track deliveries.";
+}
+
+function authHeading(mode) {
+  if (mode === "signup") {
+    return "Create your account";
+  }
+
+  if (mode === "forgot") {
+    return "Reset your password";
+  }
+
+  return "Welcome back";
+}
+
+function lockedRoleMessage(mode, roleLabel) {
+  const roleName = roleLabel.toLowerCase();
+
+  if (mode === "signup") {
+    return `Create your ${roleName} account to continue`;
+  }
+
+  if (mode === "forgot") {
+    return `Reset the password for your ${roleName} account`;
+  }
+
+  return `Sign in to your ${roleName} account to continue`;
 }
 
 export default function AuthScreen({
@@ -132,13 +158,7 @@ export default function AuthScreen({
             <span className="auth-brand-name">ChopBox</span>
           </div>
           <div className="auth-brand-copy">
-            <h1>
-              {mode === "signin"
-                ? "Sign in"
-                : mode === "signup"
-                  ? "Create account"
-                  : "Reset password"}
-            </h1>
+            <h1>{authHeading(mode)}</h1>
             {authContextLabel ? <p className="muted auth-context-note">{authContextLabel}</p> : null}
           </div>
         </div>
@@ -161,7 +181,11 @@ export default function AuthScreen({
             </button>
           </div>
         ) : mode !== "forgot" ? (
-          <p className="muted auth-mode-note">Sign in to continue in this role-specific ChopBox app.</p>
+          <p className="muted auth-mode-note">
+            {lockedRole
+              ? "Use your email and password below."
+              : "Sign in to continue."}
+          </p>
         ) : (
           <p className="muted auth-mode-note">Enter your email and we will send you a secure password reset link.</p>
         )}
@@ -169,7 +193,7 @@ export default function AuthScreen({
         {showRoleGateway ? (
           <div className="auth-role-gateway">
             <div className="gateway-inline-heading">
-              <p className="eyebrow">Role gateway</p>
+              <p className="eyebrow">Choose your account</p>
               <p className="muted">{roleGatewaySummary(role)}</p>
             </div>
             <div className="role-picker">
@@ -189,11 +213,11 @@ export default function AuthScreen({
               })}
             </div>
             <p className="message info">
-              Selected role: {selectedRole.label}. New accounts will be created with this role. Existing accounts can sign in as usual.
+              You're setting up a {selectedRole.label.toLowerCase()} account. Existing users can sign in as usual.
             </p>
           </div>
         ) : lockedRole ? (
-          <p className="message info">This app is locked to the {selectedRole.label.toLowerCase()} role.</p>
+          <p className="message info">{lockedRoleMessage(mode, selectedRole.label)}</p>
         ) : null}
 
         <form className="stack" onSubmit={handleSubmit}>
