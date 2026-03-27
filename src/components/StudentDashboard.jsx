@@ -141,12 +141,12 @@ function studentOrderStatusHint(order) {
   if (!order) return "No active order";
   if (order.status === "placed") return order.scheduled_for ? "Scheduled" : "Waiting for vendor";
   if (order.status === "accepted") return "Accepted";
-  if (order.status === "preparing") return "Preparing";
+  if (order.status === "preparing") return "Being prepared";
   if (order.status === "ready_for_pickup") return "Finding rider";
   if (order.status === "rider_assigned") return "Rider assigned";
   if (order.status === "picked_up") return "Picked up";
   if (order.status === "in_transit") return "On the way";
-  if (order.status === "delivered") return "Order completed";
+  if (order.status === "delivered") return "Delivered";
   if (order.status === "cancelled") return "Cancelled";
   if (order.status === "rejected") return "Rejected";
   if (order.status === "delivery_failed") return "Needs support";
@@ -326,6 +326,11 @@ function filterMatches(item, searchTerm, category) {
   return true;
 }
 
+function isPopularItem(itemId, itemName, recentItemCounts) {
+  const count = recentItemCounts.get(itemId) ?? recentItemCounts.get(normalizeMenuReference(itemName)) ?? 0;
+  return count >= 3;
+}
+
 function StudentOrderCard({
   order,
   issue,
@@ -340,26 +345,31 @@ function StudentOrderCard({
 
   if (!order) {
     return (
-      <article className="mobile-card">
-        <div className="section-title-row">
-          <h3 className="heading-with-icon">
-            <ReceiptText size={16} strokeWidth={1.9} />
-            Active order
-          </h3>
+      <article className="mobile-card student-order-card student-order-card-empty">
+        <div className="student-order-empty-inner">
+          <div className="student-order-empty-icon">
+            <ReceiptText size={22} strokeWidth={1.6} />
+          </div>
+          <div>
+            <h3>No active order</h3>
+            <p className="muted">Top up and browse campus meals to place your first order.</p>
+          </div>
         </div>
-        <p className="muted">Top up and place your first meal order. We will guide it to your campus drop-off point.</p>
       </article>
     );
   }
 
+  const tone = orderStatusTone(order.status);
+  const isMoving = ["in_transit", "picked_up", "rider_assigned", "ready_for_pickup"].includes(order.status);
+
   return (
-    <article className="mobile-card student-order-card">
+    <article className={`mobile-card student-order-card student-order-card-${tone}`}>
       <div className="student-order-card-header">
         <div className="student-order-card-hero">
           <OrderFoodThumb order={order} />
           <div className="student-order-card-identity">
-            <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
-              {studentOrderStatusHint(order)}
+            <span className={`status-pill student-status-pill ${tone} ${isMoving ? "student-status-pill-moving" : ""}`}>
+              {isMoving ? "🛵 " : ""}{studentOrderStatusHint(order)}
             </span>
             <div className="student-order-card-code">
               <h3>{displayOrderCode(order)}</h3>
@@ -371,7 +381,7 @@ function StudentOrderCard({
 
       {order.needs_admin_attention ? (
         <p className="message info student-order-alert">
-          {order.admin_attention_note || "We're checking an issue with this order."}
+          {order.admin_attention_note || "We're looking into something with this order."}
         </p>
       ) : null}
 
@@ -383,7 +393,7 @@ function StudentOrderCard({
       ) : null}
 
       {!order.needs_admin_attention && order.status === "ready_for_pickup" ? (
-        <p className="muted">Your meal is ready. We are finding a rider to bring it over.</p>
+        <p className="muted student-order-hint">Your meal is ready — finding a rider to bring it to you.</p>
       ) : null}
 
       <div className="student-order-summary-grid">
@@ -410,7 +420,7 @@ function StudentOrderCard({
         <div className="pin-panel">
           <span className="eyebrow-label">Delivery PIN</span>
           <strong>{order.delivery_pin_plaintext}</strong>
-          <p className="muted">Give this code to your rider.</p>
+          <p className="muted">Show this code to your rider on arrival.</p>
         </div>
       ) : null}
 
@@ -420,7 +430,7 @@ function StudentOrderCard({
             <div className="student-order-item-row" key={item.id}>
               <div className="student-order-item-copy">
                 <strong>{item.item_name}</strong>
-                <span className="muted">x {item.quantity}</span>
+                <span className="muted">× {item.quantity}</span>
               </div>
               <strong className="student-order-item-amount">GHS {formatAmount(item.line_total_mc)}</strong>
             </div>
@@ -430,7 +440,7 @@ function StudentOrderCard({
 
       {!canCancel && isActiveStudentOrder(order) ? (
         <p className="muted student-order-lock-note">
-          Self-cancellation closes once the vendor accepts the order.
+          Orders can only be cancelled before the vendor accepts.
         </p>
       ) : null}
 
@@ -681,6 +691,7 @@ export default function StudentDashboard({
 
     return map;
   }, [issues]);
+  const cartItemCount = selectedItemCount(cart);
 
   useEffect(() => {
     setClearedHistoryIds(readClearedHistory());
@@ -918,6 +929,7 @@ export default function StudentDashboard({
             { id: "orders", label: "Orders", icon: ReceiptText },
           ].map((view) => {
             const Icon = view.icon;
+            const showCartBadge = view.id === "menu" && cartItemCount > 0;
 
             return (
               <button
@@ -935,201 +947,345 @@ export default function StudentDashboard({
               >
                 <Icon size={15} strokeWidth={1.9} />
                 {view.label}
+                {showCartBadge ? (
+                  <span className="student-tab-cart-badge">{cartItemCount}</span>
+                ) : null}
               </button>
             );
           })}
         </nav>
       </div>
 
+      {/* ── HOME VIEW ── */}
       <div className="mobile-stack view-pane" hidden={activeView !== "home"} aria-hidden={activeView !== "home"}>
-          <article className="mobile-hero">
-            <p className="eyebrow">{greetingForTime()}, {firstName(profileName)}</p>
-            <div className="hero-copy">
-              <h2>What are you craving today?</h2>
-              <p className="muted">Fresh campus meals, one tap away.</p>
+        <article className="mobile-hero student-home-hero">
+          <div className="student-home-hero-top">
+            <div>
+              <p className="eyebrow">{greetingForTime()}, {firstName(profileName)}</p>
+              <h2>What are you having today?</h2>
             </div>
-            <div className="hero-actions compact">
-              <button type="button" onClick={() => setActiveView("menu")}>
-                <ShoppingBag size={16} strokeWidth={1.9} />
-                Order Food
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                onClick={onRequestTopup}
-                disabled={actionPending || !Number.isInteger(Number(topupAmountGhs)) || Number(topupAmountGhs) <= 0}
-              >
-                <CreditCard size={16} strokeWidth={1.9} />
-                {actionPending ? "Opening..." : "Top Up"}
-              </button>
+            <div className="student-balance-chip">
+              <span className="student-balance-chip-label">MC balance</span>
+              <strong className={walletEmpty ? "student-balance-chip-amount empty" : lowBalance ? "student-balance-chip-amount low" : "student-balance-chip-amount"}>
+                {formatGhs(wallet?.available_balance_mc)}
+              </strong>
             </div>
+          </div>
+          <div className="hero-actions compact">
+            <button type="button" onClick={() => setActiveView("menu")}>
+              <ShoppingBag size={16} strokeWidth={1.9} />
+              Order Food
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={onRequestTopup}
+              disabled={actionPending || !Number.isInteger(Number(topupAmountGhs)) || Number(topupAmountGhs) <= 0}
+            >
+              <CreditCard size={16} strokeWidth={1.9} />
+              {actionPending ? "Opening..." : "Top Up"}
+            </button>
+          </div>
+        </article>
+
+        {walletEmpty || lowBalance ? (
+          <article className={walletEmpty ? "mobile-card student-retention-prompt wallet-empty" : "mobile-card student-retention-prompt"}>
+            <div className="student-retention-copy">
+              <p className="eyebrow-label">{walletEmpty ? "Empty balance" : "Running low"}</p>
+              <h3>{walletEmpty ? "Add funds to start ordering" : "Your meal balance is getting low"}</h3>
+              <p className="muted">
+                {walletEmpty
+                  ? "Top up your Meal Credits and you're ready to order."
+                  : "Top up before your next meal so checkout stays quick."}
+              </p>
+            </div>
+            <button type="button" className="secondary" onClick={onRequestTopup} disabled={actionPending}>
+              <CreditCard size={16} strokeWidth={1.9} />
+              {actionPending ? "Opening..." : "Top up"}
+            </button>
           </article>
+        ) : null}
 
-          {walletEmpty || lowBalance ? (
-            <article className={walletEmpty ? "mobile-card student-retention-prompt wallet-empty" : "mobile-card student-retention-prompt"}>
-              <div className="student-retention-copy">
-                <p className="eyebrow-label">Meal balance</p>
-                <h3>{walletEmpty ? "Add funds to start ordering meals" : "You're running low on meal balance"}</h3>
-                <p className="muted">
-                  {walletEmpty
-                    ? "Top up your meal credits so you can place your next ChopBox order without delay."
-                    : "Top up before your next meal so checkout stays quick when you're ready to order."}
-                </p>
-              </div>
-              <button type="button" className="secondary" onClick={onRequestTopup} disabled={actionPending}>
-                <CreditCard size={16} strokeWidth={1.9} />
-                {actionPending ? "Opening..." : "Top up"}
-              </button>
-            </article>
+        {!walletEmpty && familiarVendor ? (
+          <article className="mobile-card student-retention-prompt student-familiar-vendor-prompt">
+            <div className="student-retention-copy">
+              <p className="eyebrow-label student-eyebrow-open">Open now</p>
+              <h3>{vendorDisplayName(familiarVendor)}</h3>
+              <p className="muted">Your usual kitchen is available. Order something familiar.</p>
+            </div>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                onVendorChange(familiarVendor.id);
+                setActiveView("menu");
+              }}
+            >
+              <Store size={16} strokeWidth={1.9} />
+              See menu
+            </button>
+          </article>
+        ) : lunchtimePromptVisible ? (
+          <article className="mobile-card student-retention-prompt student-lunchtime-prompt">
+            <div className="student-retention-copy">
+              <p className="eyebrow-label student-eyebrow-warm">Lunch window</p>
+              <h3>Grab your meal before queues build</h3>
+              <p className="muted">Vendors are active right now. Browse and order while you can.</p>
+            </div>
+            <button type="button" className="secondary" onClick={() => setActiveView("menu")}>
+              <ShoppingBag size={16} strokeWidth={1.9} />
+              Browse meals
+            </button>
+          </article>
+        ) : null}
+
+        {/* MC Balance Card */}
+        <article className="mobile-card student-wallet-card">
+          <div className="section-title-row">
+            <h3 className="heading-with-icon">
+              <WalletMinimal size={16} strokeWidth={1.9} />
+              Meal Credits (MC)
+            </h3>
+          </div>
+          <div className="student-wallet-row">
+            <div className="student-wallet-stat">
+              <span className="student-wallet-stat-label">Available</span>
+              <strong className={walletEmpty ? "student-wallet-stat-value empty" : lowBalance ? "student-wallet-stat-value low" : "student-wallet-stat-value"}>{formatGhs(wallet?.available_balance_mc)}</strong>
+            </div>
+            <div className="student-wallet-divider" />
+            <div className="student-wallet-stat">
+              <span className="student-wallet-stat-label">Reserved</span>
+              <strong className="student-wallet-stat-value reserved">{formatGhs(wallet?.reserved_balance_mc)}</strong>
+            </div>
+          </div>
+          <p className="student-wallet-note">Meal Credits are food-only. They can&apos;t be withdrawn as cash.</p>
+          {weeklyMealSpendMc > 0 ? (
+            <p className="student-wallet-weekly">
+              <ReceiptText size={13} strokeWidth={1.8} />
+              {formatGhs(weeklyMealSpendMc)} spent on meals this week
+            </p>
           ) : null}
-
-          {!walletEmpty && familiarVendor ? (
-            <article className="mobile-card student-retention-prompt">
-              <div className="student-retention-copy">
-                <p className="eyebrow-label">Open now</p>
-                <h3>Your usual vendor is open</h3>
-                <p className="muted">{vendorDisplayName(familiarVendor)} is available if you want to reorder something familiar.</p>
-              </div>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => {
-                  onVendorChange(familiarVendor.id);
-                  setActiveView("menu");
-                }}
-              >
-                <Store size={16} strokeWidth={1.9} />
-                See menu
-              </button>
-            </article>
-          ) : lunchtimePromptVisible ? (
-            <article className="mobile-card student-retention-prompt">
-              <div className="student-retention-copy">
-                <p className="eyebrow-label">Reminder</p>
-                <h3>Lunch window is open</h3>
-                <p className="muted">Browse meals before queues build and get your order in while vendors are active.</p>
-              </div>
-              <button type="button" className="secondary" onClick={() => setActiveView("menu")}>
-                <ShoppingBag size={16} strokeWidth={1.9} />
-                Browse meals
-              </button>
-            </article>
-          ) : null}
-
-          <article className="mobile-card">
-            <div className="section-title-row">
-              <h3 className="heading-with-icon">
-                <WalletMinimal size={16} strokeWidth={1.9} />
-                Meal Credits (GHS)
-              </h3>
-            </div>
-            <div className="wallet-support-copy">
-              <p className="muted">Used only for meals on ChopBox</p>
-              <p className="wallet-helper-note">Credits can&apos;t be withdrawn as cash</p>
-            </div>
-            <div className="wallet-grid">
-              <div className="detail-row">
-                <span className="icon-label">
-                  <WalletMinimal size={14} strokeWidth={1.9} />
-                  Available
-                </span>
-                <strong>{formatGhs(wallet?.available_balance_mc)}</strong>
-              </div>
-              <div className="detail-row">
-                <span className="icon-label">
-                  <ReceiptText size={14} strokeWidth={1.9} />
-                  Reserved
-                </span>
-                <strong>{formatGhs(wallet?.reserved_balance_mc)}</strong>
-              </div>
-            </div>
-            {weeklyMealSpendMc > 0 ? (
-              <p className="wallet-weekly-summary">You&apos;ve spent {formatGhs(weeklyMealSpendMc)} on meals this week.</p>
-            ) : null}
-            {reservationOrders.length ? (
-              <div className="compact-list">
-                {reservationOrders.map((order) => (
-                  <div className="compact-row" key={order.id}>
-                    <div>
-                      <strong>{displayOrderCode(order)}</strong>
-                      <p className="muted">{studentOrderStatusHint(order)}</p>
-                    </div>
-                    <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+          {reservationOrders.length ? (
+            <div className="compact-list">
+              {reservationOrders.map((order) => (
+                <div className="compact-row" key={order.id}>
+                  <div>
+                    <strong>{displayOrderCode(order)}</strong>
+                    <p className="muted">{studentOrderStatusHint(order)}</p>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="empty-state compact">
-                <strong>No reserved credits</strong>
-                <p>{walletEmpty ? "Top up and place your first meal order. Reserved credits for active orders will show here." : "Credits reserved for active orders will show here."}</p>
-              </div>
-            )}
-          </article>
+                  <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="empty-state compact">
+              <strong>No credits reserved</strong>
+              <p>{walletEmpty ? "Top up and place a meal order to get started." : "Active order reservations will show here."}</p>
+            </div>
+          )}
+        </article>
 
-          <article className="mobile-card">
-            <div className="section-title-row">
-              <h3 className="heading-with-icon">
-                <CreditCard size={16} strokeWidth={1.9} />
-                Top up
-              </h3>
-              <span className="muted">Paystack</span>
-            </div>
-            <div className="topup-inline">
-              <label>
-                <span>Amount</span>
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={topupAmountGhs}
-                  onChange={(event) => onTopupAmountChange(event.target.value)}
-                  disabled={actionPending}
-                />
-              </label>
+        {/* Top Up Card */}
+        <article className="mobile-card">
+          <div className="section-title-row">
+            <h3 className="heading-with-icon">
+              <CreditCard size={16} strokeWidth={1.9} />
+              Top up
+            </h3>
+            <span className="muted">via Paystack</span>
+          </div>
+          <div className="topup-inline">
+            <label>
+              <span>Amount (GHS)</span>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={topupAmountGhs}
+                onChange={(event) => onTopupAmountChange(event.target.value)}
+                disabled={actionPending}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={onRequestTopup}
+              disabled={actionPending || !Number.isInteger(Number(topupAmountGhs)) || Number(topupAmountGhs) <= 0}
+            >
+              <CreditCard size={15} strokeWidth={1.9} />
+              {actionPending ? "Opening..." : "Top Up"}
+            </button>
+          </div>
+          <div className="topup-quick-amounts">
+            {TOP_UP_SUGGESTIONS.map((value) => (
               <button
+                key={value}
                 type="button"
-                onClick={onRequestTopup}
-                disabled={actionPending || !Number.isInteger(Number(topupAmountGhs)) || Number(topupAmountGhs) <= 0}
+                className={topupAmountGhs === value ? "filter-chip active" : "filter-chip"}
+                onClick={() => onTopupAmountChange(value)}
+                disabled={actionPending}
               >
-                <CreditCard size={15} strokeWidth={1.9} />
-                {actionPending ? "Opening..." : "Top Up"}
+                GHS {value}
               </button>
+            ))}
+          </div>
+          <p className="muted">Balance updates after payment is verified.</p>
+        </article>
+
+        {/* Vendors Card */}
+        <article className="mobile-card">
+          <div className="section-title-row">
+            <h3 className="heading-with-icon">
+              <Store size={16} strokeWidth={1.9} />
+              Campus kitchens
+            </h3>
+            <button type="button" className="secondary compact-button" onClick={() => setActiveView("menu")}>
+              <ShoppingBag size={15} strokeWidth={1.9} />
+              Order now
+            </button>
+          </div>
+          {vendorPreview.length === 0 ? (
+            <div className="empty-state compact">
+              <strong>No kitchens yet</strong>
+              <p>Campus vendors will appear here as they come online.</p>
             </div>
-            <div className="topup-quick-amounts">
-              {TOP_UP_SUGGESTIONS.map((value) => (
+          ) : (
+            <div className="vendor-preview-list">
+              {vendorPreview.map((vendor) => (
                 <button
-                  key={value}
+                  key={vendor.id}
                   type="button"
-                  className={topupAmountGhs === value ? "filter-chip active compact-button" : "filter-chip compact-button"}
-                  onClick={() => onTopupAmountChange(value)}
-                  disabled={actionPending}
+                  className={[
+                    "vendor-chip",
+                    vendor.id === vendorProfileId ? "active" : "",
+                    vendor.is_open === false ? "closed" : "",
+                  ].filter(Boolean).join(" ")}
+                  onClick={() => {
+                    onVendorChange(vendor.id);
+                    setActiveView("menu");
+                  }}
                 >
-                  GHS {value}
+                  <span className={`vendor-thumb tone-${(visualSeed(vendor.id) % 4) + 1}`}>
+                    {initials(vendor.full_name || vendor.id)}
+                  </span>
+                  <span className="vendor-card-copy">
+                    <strong>{vendorDisplayName(vendor)}</strong>
+                    <span>{vendor.campus || "Campus kitchen"}</span>
+                    {vendor.is_open === false ? (
+                      <span className="vendor-chip-status">Temporarily closed</span>
+                    ) : (
+                      <span className="vendor-chip-open">Open now</span>
+                    )}
+                  </span>
                 </button>
               ))}
             </div>
-            <p className="muted">Add funds when you need more meal credits. Balance updates after verification.</p>
-          </article>
+          )}
+        </article>
 
-          <article className="mobile-card">
-            <div className="section-title-row">
-              <h3 className="heading-with-icon">
-                <Store size={16} strokeWidth={1.9} />
-                Vendors
-              </h3>
-              <button type="button" className="secondary compact-button" onClick={() => setActiveView("menu")}>
-                <ShoppingBag size={15} strokeWidth={1.9} />
-                See all
-              </button>
+        <StudentOrderCard
+          order={currentOrder}
+          issue={issueByOrderId.get(currentOrder?.id)}
+          canCancel={currentOrderCanCancel}
+          hasActiveDeliveryPin={currentOrderHasActiveDeliveryPin}
+          actionPending={actionPending}
+          onCancelScheduledOrder={onCancelScheduledOrder}
+          onReportIssue={openIssueModal}
+        />
+
+        {/* Top-up history */}
+        <article className="mobile-card">
+          <div className="section-title-row topup-history-header">
+            <h3 className="heading-with-icon">
+              <CreditCard size={16} strokeWidth={1.9} />
+              Top-up history
+            </h3>
+            <span className="status-pill neutral topup-history-count">
+              {topupRequests.length} {topupRequests.length === 1 ? "entry" : "entries"}
+            </span>
+          </div>
+          {topupRequests.length === 0 ? (
+            <div className="empty-state compact">
+              <strong>No top-ups yet</strong>
+              <p>Top up to build your meal balance. Approvals will show here.</p>
             </div>
-            {vendorPreview.length === 0 ? (
-              <div className="empty-state compact">
-                <strong>No vendors yet</strong>
-                <p>Approved campus kitchens will appear here as they come online.</p>
+          ) : (
+            <div className="compact-list">
+              {topupRequests.slice(0, 6).map((request) => (
+                <div className="compact-row topup-history-row" key={request.id}>
+                  <div>
+                    <strong>{topupStatusLabel(request)}</strong>
+                    <p className="muted">{formatDateTime(request.created_at)}</p>
+                  </div>
+                  <strong>GHS {formatAmount(request.credits_issued_mc)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+        </article>
+      </div>
+
+      {/* ── MENU VIEW ── */}
+      <div className="mobile-stack student-menu-layout view-pane" hidden={activeView !== "menu"} aria-hidden={activeView !== "menu"}>
+        {firstEntryActive ? (
+          <article className={walletEmpty ? "mobile-card student-first-entry-callout wallet-empty" : "mobile-card student-first-entry-callout"}>
+            <div className="student-first-entry-copy">
+              <p className="eyebrow-label">Getting started</p>
+              <h3>{walletEmpty ? "Top up to unlock meal ordering" : "Browse meals from campus kitchens"}</h3>
+              <p className="muted">
+                {walletEmpty
+                  ? "ChopBox uses Meal Credits. Add funds first, then pick what sounds good."
+                  : "Pick a kitchen, add items to your bag, and place your order."}
+              </p>
+            </div>
+            {walletEmpty ? (
+              <button
+                type="button"
+                className="secondary"
+                onClick={onRequestTopup}
+                disabled={actionPending}
+              >
+                <CreditCard size={16} strokeWidth={1.9} />
+                {actionPending ? "Opening..." : "Top up wallet"}
+              </button>
+            ) : null}
+          </article>
+        ) : null}
+
+        {/* Menu toolbar */}
+        <article className="mobile-card student-menu-shell">
+          <div className="student-menu-toolbar">
+            <div className="search-shell">
+              <Search size={16} strokeWidth={1.8} className="search-icon" />
+              <input
+                type="search"
+                placeholder="Search meals, drinks, snacks..."
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+              />
+            </div>
+
+            <div className="filter-row">
+              {MENU_FILTERS.map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  className={categoryFilter === filter ? "filter-chip active" : "filter-chip"}
+                  onClick={() => setCategoryFilter(filter)}
+                >
+                  {filter === "all" ? "All" : filter[0].toUpperCase() + filter.slice(1)}
+                </button>
+              ))}
+            </div>
+
+            <div className="student-chip-group">
+              <div className="student-chip-group-header">
+                <span className="eyebrow-label">Kitchen</span>
+                <span className="muted">
+                  {selectedVendor ? vendorDisplayName(selectedVendor) : "Choose one"}
+                </span>
               </div>
-            ) : (
-              <div className="vendor-preview-list">
-                {vendorPreview.map((vendor) => (
+              <div className="vendor-chip-row">
+                {prioritizedVendors.map((vendor) => (
                   <button
                     key={vendor.id}
                     type="button"
@@ -1138,205 +1294,105 @@ export default function StudentDashboard({
                       vendor.id === vendorProfileId ? "active" : "",
                       vendor.is_open === false ? "closed" : "",
                     ].filter(Boolean).join(" ")}
-                    onClick={() => {
-                      onVendorChange(vendor.id);
-                      setActiveView("menu");
-                    }}
+                    onClick={() => onVendorChange(vendor.id)}
                   >
-                    <span className={`vendor-thumb tone-${(visualSeed(vendor.id) % 4) + 1}`}>
-                      {initials(vendor.full_name || vendor.id)}
-                    </span>
-                    <span className="vendor-card-copy">
+                    <span className="vendor-chip-copy">
                       <strong>{vendorDisplayName(vendor)}</strong>
-                      <span>{vendor.campus || "Campus kitchen"}</span>
-                      {vendor.is_open === false ? (
-                        <span className="vendor-chip-status">Temporarily closed</span>
-                      ) : null}
+                      {vendor.is_open === false ? <span className="vendor-chip-status">Closed</span> : <span className="vendor-chip-open-inline">Open</span>}
                     </span>
                   </button>
                 ))}
               </div>
-            )}
-          </article>
+            </div>
+          </div>
+        </article>
 
-          <StudentOrderCard
-            order={currentOrder}
-            issue={issueByOrderId.get(currentOrder?.id)}
-            canCancel={currentOrderCanCancel}
-            hasActiveDeliveryPin={currentOrderHasActiveDeliveryPin}
-            actionPending={actionPending}
-            onCancelScheduledOrder={onCancelScheduledOrder}
-            onReportIssue={openIssueModal}
-          />
-      </div>
-
-      <div className="mobile-stack student-menu-layout view-pane" hidden={activeView !== "menu"} aria-hidden={activeView !== "menu"}>
-          {firstEntryActive ? (
-            <article className={walletEmpty ? "mobile-card student-first-entry-callout wallet-empty" : "mobile-card student-first-entry-callout"}>
-              <div className="student-first-entry-copy">
-                <p className="eyebrow-label">First order</p>
-                <h3>{walletEmpty ? "Add funds to start ordering meals" : "Browse meals from campus kitchens"}</h3>
-                <p className="muted">
-                  {walletEmpty
-                    ? "ChopBox uses meal credits for campus orders. Top up first, then choose what you want to eat."
-                    : "Start with the marketplace. Pick a kitchen, browse the menu, and add a meal when you are ready."}
-                </p>
-              </div>
-              {walletEmpty ? (
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={onRequestTopup}
-                  disabled={actionPending}
-                >
-                  <CreditCard size={16} strokeWidth={1.9} />
-                  {actionPending ? "Opening..." : "Top up wallet"}
-                </button>
+        {/* Menu items */}
+        <article className="mobile-card student-menu-list-card">
+          <div className="section-title-row">
+            <h3 className="heading-with-icon">
+              <ShoppingBag size={16} strokeWidth={1.9} />
+              Menu
+              {cartItemCount > 0 ? (
+                <span className="student-menu-cart-count">{cartItemCount} in bag</span>
               ) : null}
-            </article>
+            </h3>
+          </div>
+
+          {recentVendorItems.length > 0 ? (
+            <div className="student-repeat-strip">
+              <div className="student-repeat-strip-header">
+                <span className="eyebrow-label">Order again</span>
+                <span className="muted">Your recent picks</span>
+              </div>
+              <div className="student-repeat-chip-row">
+                {recentVendorItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="student-repeat-chip"
+                    onClick={() => handleQuantityAdjust(item.id, Math.max(1, (cart[item.id] ?? 0) + 1))}
+                    disabled={actionPending || vendorIsClosed}
+                  >
+                    <span>
+                      <strong>{item.name}</strong>
+                      <span>{formatGhs(item.price_mc)}</span>
+                    </span>
+                    <span className="student-repeat-chip-action">+ Add</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           ) : null}
 
-          <article className="mobile-card student-menu-shell">
-            <div className="student-menu-toolbar">
-              <div className="student-menu-search">
-                <div className="student-menu-search-header">
-                  <span className="eyebrow-label">Search</span>
-                  <span className="muted">Find what you want faster</span>
-                </div>
-                <div className="search-shell">
-                  <Search size={16} strokeWidth={1.8} className="search-icon" />
-                  <input
-                    type="search"
-                    placeholder="Search menu"
-                    value={searchTerm}
-                    onChange={(event) => setSearchTerm(event.target.value)}
-                  />
-                </div>
-              </div>
+          {vendorIsClosed ? (
+            <p className="message info student-vendor-closed-message">
+              This kitchen is temporarily closed. Browse the menu, but new orders are paused.
+            </p>
+          ) : null}
 
-              <div className="student-chip-group">
-                <div className="student-chip-group-header">
-                  <span className="eyebrow-label">Categories</span>
-                  <span className="muted">Filter menu</span>
-                </div>
-                <div className="filter-row">
-                  {MENU_FILTERS.map((filter) => (
-                    <button
-                      key={filter}
-                      type="button"
-                      className={categoryFilter === filter ? "filter-chip active" : "filter-chip"}
-                      onClick={() => setCategoryFilter(filter)}
-                    >
-                      {filter === "all" ? "All" : filter[0].toUpperCase() + filter.slice(1)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="student-chip-group">
-                <div className="student-chip-group-header">
-                  <span className="eyebrow-label">Vendor</span>
-                  <span className="muted">
-                    {selectedVendor
-                      ? vendorDisplayName(selectedVendor)
-                      : "Choose one"}
-                  </span>
-                </div>
-                <div className="vendor-chip-row">
-                  {prioritizedVendors.map((vendor) => (
-                    <button
-                      key={vendor.id}
-                      type="button"
-                      className={[
-                        "vendor-chip",
-                        vendor.id === vendorProfileId ? "active" : "",
-                        vendor.is_open === false ? "closed" : "",
-                      ].filter(Boolean).join(" ")}
-                      onClick={() => onVendorChange(vendor.id)}
-                    >
-                      <span className="vendor-chip-copy">
-                        <strong>{vendorDisplayName(vendor)}</strong>
-                        {vendor.is_open === false ? <span className="vendor-chip-status">Closed</span> : null}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+          {!vendorProfileId ? (
+            <div className="empty-state compact student-food-empty">
+              <strong>Choose a kitchen above to see their menu</strong>
+              <p>Pick a campus vendor to browse what&apos;s available today.</p>
             </div>
-          </article>
-
-          <article className="mobile-card student-menu-list-card">
-            <div className="section-title-row">
-              <h3 className="heading-with-icon">
-                <ShoppingBag size={16} strokeWidth={1.9} />
-                Menu
-              </h3>
-              <span className="muted">{selectedItemCount(cart)} items</span>
+          ) : filteredMenuItems.length === 0 ? (
+            <div className="empty-state compact student-food-empty">
+              <strong>Nothing matching that yet</strong>
+              <p>Try a different search, category, or vendor.</p>
             </div>
-            <p className="muted student-menu-list-note">Choose what sounds good, then add it straight to your bag.</p>
-            {recentVendorItems.length > 0 ? (
-              <div className="student-repeat-strip">
-                <div className="student-repeat-strip-header">
-                  <span className="eyebrow-label">Order again</span>
-                  <span className="muted">Recent picks from this kitchen</span>
-                </div>
-                <div className="student-repeat-chip-row">
-                  {recentVendorItems.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="student-repeat-chip"
-                      onClick={() => handleQuantityAdjust(item.id, Math.max(1, (cart[item.id] ?? 0) + 1))}
-                      disabled={actionPending || vendorIsClosed}
-                    >
-                      <span>
-                        <strong>{item.name}</strong>
-                        <span>{formatGhs(item.price_mc)}</span>
-                      </span>
-                      <span className="student-repeat-chip-action">Add</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-            {vendorIsClosed ? (
-              <p className="message info student-vendor-closed-message">
-                This kitchen is temporarily closed. You can still browse the menu, but new orders are paused right now.
-              </p>
-            ) : null}
-            {!vendorProfileId ? (
-              <div className="empty-state compact student-food-empty">
-                <strong>Choose a kitchen to get started</strong>
-                <p>Select a vendor above to browse today&apos;s menu.</p>
-              </div>
-            ) : filteredMenuItems.length === 0 ? (
-              <div className="empty-state compact student-food-empty">
-                <strong>Nothing matching that plate yet</strong>
-                <p>Try another search, category, or vendor to find something that fits.</p>
-              </div>
-            ) : (
-              <div className="compact-list student-product-list">
-                {filteredMenuItems.map((item) => (
-                  <div className="menu-item-row student-product-card" key={item.id}>
+          ) : (
+            <div className="compact-list student-product-list">
+              {filteredMenuItems.map((item) => {
+                const inCart = cart[item.id] ?? 0;
+                const popular = isPopularItem(item.id, item.name, recentItemCounts);
+
+                return (
+                  <div className={`menu-item-row student-product-card ${inCart > 0 ? "student-product-card-selected" : ""}`} key={item.id}>
                     <div className="menu-item-info">
                       <div className="menu-item-identity">
                         {item.image_url ? (
-                          <div className="food-thumb menu-photo-thumb">
-                            <img src={item.image_url} alt={item.name ? `${item.name} menu item` : "Menu item"} loading="lazy" />
+                          <div className="food-thumb menu-photo-thumb student-food-photo">
+                            <img src={item.image_url} alt={item.name ? `${item.name}` : "Menu item"} loading="lazy" />
+                            {popular ? <span className="student-food-tag student-food-tag-popular">Popular</span> : null}
                           </div>
                         ) : (
-                          <span className={`food-thumb tone-${(visualSeed(item.id) % 4) + 1}`}>
-                            {initials(item.name)}
-                          </span>
+                          <div className="student-food-thumb-wrap">
+                            <span className={`food-thumb tone-${(visualSeed(item.id) % 4) + 1} student-food-thumb-fallback`}>
+                              {initials(item.name)}
+                            </span>
+                            {popular ? <span className="student-food-tag student-food-tag-popular">Popular</span> : null}
+                          </div>
                         )}
                         <div className="student-product-copy">
                           <div className="student-product-topline">
                             <strong>{item.name}</strong>
-                            <div className="menu-item-price student-product-price">
-                              <strong>GHS {formatAmount(item.price_mc)}</strong>
-                            </div>
                           </div>
                           {item.description ? <p className="muted student-product-meta">{item.description}</p> : null}
+                          <div className="student-product-price-row">
+                            <strong className="student-product-price-value">GHS {formatAmount(item.price_mc)}</strong>
+                            {popular && !item.image_url ? <span className="student-food-tag-inline">Popular</span> : null}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1348,7 +1404,7 @@ export default function StudentDashboard({
                           onClick={() => handleQuantityAdjust(item.id, Math.max(0, (cart[item.id] ?? 0) - 1))}
                           disabled={actionPending || (cart[item.id] ?? 0) === 0}
                         >
-                          -
+                          −
                         </button>
                         <span className={quantityFeedbackItemId === item.id ? "quantity-value quantity-feedback" : "quantity-value"}>{cart[item.id] ?? 0}</span>
                         <button
@@ -1361,367 +1417,372 @@ export default function StudentDashboard({
                       </div>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </article>
-
-          <article className="mobile-card checkout-card student-checkout-card">
-            <div className="student-checkout-summary">
-              <div className="student-checkout-heading">
-                <span className="section-icon-badge">
-                  <ReceiptText size={16} strokeWidth={1.9} />
-                </span>
-                <div>
-                  <span className="eyebrow-label">Ready to place</span>
-                  <h3>Checkout</h3>
-                  <p className="muted">
-                    {selectedVendor
-                      ? `Ordering from ${vendorDisplayName(selectedVendor)}`
-                      : "Choose a vendor and drop-off point to continue."}
-                  </p>
-                </div>
-              </div>
-              <div className="student-checkout-total">
-                <span>Total</span>
-                <strong>GHS {formatAmount(totalAmountMc)}</strong>
-              </div>
+                );
+              })}
             </div>
-            <div className="detail-list student-checkout-totals">
-              <div className="detail-row">
-                <span>Subtotal</span>
-                <strong>GHS {formatAmount(subtotalMc)}</strong>
-              </div>
-              <div className="detail-row">
-                <span>Delivery</span>
-                <strong>GHS {formatAmount(subtotalMc > 0 ? deliveryFeeMc : 0)}</strong>
-              </div>
-              <div className="detail-row total">
-                <span>Total</span>
-                <strong>GHS {formatAmount(totalAmountMc)}</strong>
-              </div>
-            </div>
+          )}
+        </article>
 
-            <div className="student-checkout-section">
-              <div className="student-checkout-section-header">
-                <span className="icon-label eyebrow-icon-label">
-                  <MapPin size={14} strokeWidth={1.9} />
-                  <span className="eyebrow-label">Drop-off</span>
-                </span>
-                <span className="muted">
-                  {selectedDropoffLocationId ? "Saved for this order" : "Required before placing"}
-                </span>
-              </div>
-              <DropoffLocationPicker
-                locations={dropoffLocations}
-                selectedLocationId={selectedDropoffLocationId}
-                roomNote={dropoffRoomNote}
-                onLocationChange={onDropoffLocationChange}
-                onRoomNoteChange={onDropoffRoomNoteChange}
-                actionPending={actionPending}
-              />
-            </div>
-
-            <div className="student-checkout-section">
-              <div className="student-checkout-section-header">
-                <span className="icon-label eyebrow-icon-label">
-                  <Clock3 size={14} strokeWidth={1.9} />
-                  <span className="eyebrow-label">Timing</span>
-                </span>
-                <span className="muted">{scheduleMode === "later" ? "Schedule for later" : "As soon as possible"}</span>
-              </div>
-              <div className="filter-row timing-row student-timing-row">
-                <button
-                  type="button"
-                  className={scheduleMode === "now" ? "filter-chip active" : "filter-chip"}
-                  onClick={() => onScheduleModeChange("now")}
-                  disabled={actionPending}
-                >
-                  Order now
-                </button>
-                <button
-                  type="button"
-                  className={scheduleMode === "later" ? "filter-chip active" : "filter-chip"}
-                  onClick={() => onScheduleModeChange("later")}
-                  disabled={actionPending}
-                >
-                  Schedule
-                </button>
-              </div>
-            </div>
-
-            {scheduleMode === "later" ? (
-              <label className="student-checkout-schedule">
-                <span>Time</span>
-                <input
-                  type="datetime-local"
-                  value={toDatetimeLocalValue(scheduledFor)}
-                  onChange={(event) => onScheduledForChange(event.target.value)}
-                  min={minimumScheduledValue}
-                  disabled={actionPending}
-                />
-              </label>
-            ) : null}
-
-            {insufficientBalance ? (
-              <p className="message info">
-                Need GHS {formatAmount(totalAmountMc)}. Available GHS {formatAmount(availableBalanceMc)}.
-              </p>
-            ) : null}
-            {vendorIsClosed ? (
-              <p className="message info student-vendor-closed-message">
-                Ordering is paused until this vendor reopens. Your meal balance stays untouched until you place a new order.
-              </p>
-            ) : null}
-            {!emailVerified ? (
-              <p className="message info student-vendor-closed-message">
-                Please verify your email to continue. Ordering unlocks as soon as you confirm your address.
-              </p>
-            ) : null}
-
-            <div className="student-checkout-footer">
-              <p className="muted student-checkout-note">
-                Place your order to send it straight to the vendor. We only reserve the credits needed for this meal while it is being prepared and delivered.
-              </p>
-              <button
-                type="button"
-                className="cta-wide student-checkout-submit"
-                onClick={onPlaceOrder}
-                aria-busy={actionPending}
-                disabled={!canSubmitOrder}
-              >
-                <ShoppingBag size={16} strokeWidth={1.9} />
-                {actionPending ? "Placing..." : !emailVerified ? "Verify Email to Order" : vendorIsClosed ? "Kitchen Closed" : insufficientBalance ? "Top Up to Order" : "Place Order"}
-              </button>
-            </div>
-          </article>
-      </div>
-
-      <div className="mobile-stack view-pane" hidden={activeView !== "orders"} aria-hidden={activeView !== "orders"}>
-          <article className="mobile-card">
-            <div className="section-title-row">
-              <h3 className="heading-with-icon">
+        {/* Checkout */}
+        <article className="mobile-card checkout-card student-checkout-card">
+          <div className="student-checkout-summary">
+            <div className="student-checkout-heading">
+              <span className="section-icon-badge">
                 <ReceiptText size={16} strokeWidth={1.9} />
-                Orders
-              </h3>
-              <div className="sub-tabs">
-                <button
-                  type="button"
-                  className={ordersView === "active" ? "filter-chip active" : "filter-chip"}
-                  onClick={() => setOrdersView("active")}
-                >
-                  <Truck size={14} strokeWidth={1.9} />
-                  Active
-                </button>
-                <button
-                  type="button"
-                  className={ordersView === "history" ? "filter-chip active" : "filter-chip"}
-                  onClick={() => setOrdersView("history")}
-                >
-                  <ReceiptText size={14} strokeWidth={1.9} />
-                  History
-                </button>
+              </span>
+              <div>
+                <span className="eyebrow-label">Your order</span>
+                <h3>Checkout</h3>
+                <p className="muted">
+                  {selectedVendor
+                    ? `From ${vendorDisplayName(selectedVendor)}`
+                    : "Choose a kitchen and drop-off to continue."}
+                </p>
               </div>
             </div>
-
-            <div className="view-pane" hidden={ordersView !== "active"} aria-hidden={ordersView !== "active"}>
-              {activeOrders.length === 0 ? (
-                <div className="empty-state compact">
-                  <strong>No active orders</strong>
-                  <p>{walletEmpty ? "Top up and place your first meal order. Your next meal will appear here once a kitchen accepts it." : "Your next meal will appear here once it is placed and accepted."}</p>
-                </div>
-              ) : (
-                <div className="compact-list">
-                  {activeOrders.map((order) => (
-                    <div className="compact-row order-history-row" key={order.id}>
-                      <div className="student-order-listing-main order-history-main">
-                        <OrderFoodThumb order={order} compact />
-                        <div className="student-order-listing-copy-block">
-                          <div className="student-order-listing-topline">
-                            <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
-                              {studentOrderStatusHint(order)}
-                            </span>
-                            <strong className="student-order-listing-code">{displayOrderCode(order)}</strong>
-                          </div>
-                          <div className="student-order-listing-copy">
-                            <p className="muted">Order reference</p>
-                          </div>
-                          {order.scheduled_for ? <p className="muted">{formatDateTime(order.scheduled_for)}</p> : null}
-                          {issueByOrderId.get(order.id) ? (
-                            <p className="muted">
-                              {formatIssueType(issueByOrderId.get(order.id).issue_type)} issue {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
-                            </p>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div className="row-action-group student-order-listing-side">
-                        <div className="student-order-listing-amount">
-                          <span className="eyebrow-label">Total</span>
-                          <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
-                        </div>
-                        <div className="row-inline student-order-listing-actions">
-                          <button
-                            type="button"
-                            className="compact-button"
-                            onClick={() => setTrackedOrderId(order.id)}
-                          >
-                            <Truck size={14} strokeWidth={1.9} />
-                            Track
-                          </button>
-                          {canReportIssue(order) ? (
-                            <button
-                              type="button"
-                              className="subtle compact-button"
-                              onClick={() => openIssueModal(order)}
-                              disabled={actionPending || Boolean(issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)))}
-                            >
-                              <ShieldQuestion size={14} strokeWidth={1.9} />
-                              {issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)) ? "Issue open" : "Report issue"}
-                            </button>
-                          ) : null}
-                          {canStudentCancelOrder(order) ? (
-                            <button
-                              type="button"
-                              className="ghost compact-button"
-                              onClick={() => onCancelScheduledOrder(order.id)}
-                              disabled={actionPending}
-                            >
-                              Cancel
-                            </button>
-                          ) : null}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+            <div className="student-checkout-total">
+              <span>Total</span>
+              <strong>GHS {formatAmount(totalAmountMc)}</strong>
             </div>
+          </div>
 
-            <div className="view-pane" hidden={ordersView !== "history"} aria-hidden={ordersView !== "history"}>
-                <div className="section-title-row section-title-row-tight">
-                  <span className="muted">{visibleHistoryOrders.length} orders</span>
-                  <button
-                    type="button"
-                    className="secondary compact-button"
-                    onClick={() => setHistoryModalOpen(true)}
-                    disabled={visibleHistoryOrders.length === 0}
-                  >
-                    Clear history
-                  </button>
-                </div>
-                {historyGroups.length === 0 ? (
-                  <div className="empty-state compact">
-                    <strong>No history to show</strong>
-                    <p>Completed and cancelled orders will appear here after they leave active view.</p>
-                  </div>
-                ) : (
-                  <div className="history-groups">
-                    {historyGroups.map(([dateLabel, dateOrders]) => (
-                      <div className="history-group" key={dateLabel}>
-                        <p className="history-date-label">{dateLabel}</p>
-                        <div className="compact-list">
-                          {dateOrders.map((order) => (
-                            <div className="compact-row order-history-row" key={order.id}>
-                              <div className="student-order-listing-main order-history-main">
-                                <OrderFoodThumb order={order} compact />
-                                <div className="student-order-listing-copy-block">
-                                  <div className="student-order-listing-topline">
-                                    <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
-                                      {studentOrderStatusHint(order)}
-                                    </span>
-                                    <strong className="student-order-listing-code">{displayOrderCode(order)}</strong>
-                                  </div>
-                                  <p className="muted">{formatDateTime(order.delivered_at ?? order.updated_at ?? order.placed_at)}</p>
-                                  {issueByOrderId.get(order.id) ? (
-                                    <p className="muted">
-                                      {formatIssueType(issueByOrderId.get(order.id).issue_type)} issue {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
-                                    </p>
-                                  ) : null}
-                                </div>
-                              </div>
-                              <div className="row-action-group student-order-listing-side">
-                                <div className="student-order-listing-amount">
-                                  <span className="eyebrow-label">Total</span>
-                                  <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
-                                </div>
-                                <div className="row-inline student-order-listing-actions">
-                                  {canQuickReorder(order) ? (
-                                    <button
-                                      type="button"
-                                      className="compact-button"
-                                      onClick={() => handleOrderAgain(order)}
-                                      disabled={actionPending || reorderPendingOrderId === order.id}
-                                    >
-                                      <ShoppingBag size={14} strokeWidth={1.9} />
-                                      {reorderPendingOrderId === order.id ? "Loading..." : "Order again"}
-                                    </button>
-                                  ) : null}
-                                  {canReportIssue(order) ? (
-                                    <button
-                                      type="button"
-                                      className="subtle compact-button"
-                                      onClick={() => openIssueModal(order)}
-                                      disabled={actionPending || Boolean(issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)))}
-                                    >
-                                      <ShieldQuestion size={14} strokeWidth={1.9} />
-                                      {issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)) ? "Issue open" : "Report issue"}
-                                    </button>
-                                  ) : null}
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+          <div className="detail-list student-checkout-totals">
+            <div className="detail-row">
+              <span>Subtotal</span>
+              <strong>GHS {formatAmount(subtotalMc)}</strong>
             </div>
-          </article>
+            <div className="detail-row">
+              <span>Delivery</span>
+              <strong>GHS {formatAmount(subtotalMc > 0 ? deliveryFeeMc : 0)}</strong>
+            </div>
+            <div className="detail-row total">
+              <span>Total</span>
+              <strong>GHS {formatAmount(totalAmountMc)}</strong>
+            </div>
+          </div>
 
-          <div className="view-pane" hidden={ordersView !== "active"} aria-hidden={ordersView !== "active"}>
-            <StudentOrderCard
-              order={trackedOrder}
-              issue={issueByOrderId.get(trackedOrder?.id)}
-              canCancel={canStudentCancelOrder(trackedOrder)}
-              hasActiveDeliveryPin={hasActiveDeliveryPin(trackedOrder)}
+          <div className="student-checkout-section">
+            <div className="student-checkout-section-header">
+              <span className="icon-label eyebrow-icon-label">
+                <MapPin size={14} strokeWidth={1.9} />
+                <span className="eyebrow-label">Drop-off point</span>
+              </span>
+              <span className="muted">
+                {selectedDropoffLocationId ? "Set for this order" : "Required"}
+              </span>
+            </div>
+            <DropoffLocationPicker
+              locations={dropoffLocations}
+              selectedLocationId={selectedDropoffLocationId}
+              roomNote={dropoffRoomNote}
+              onLocationChange={onDropoffLocationChange}
+              onRoomNoteChange={onDropoffRoomNoteChange}
               actionPending={actionPending}
-              onCancelScheduledOrder={onCancelScheduledOrder}
-              onReportIssue={openIssueModal}
             />
           </div>
 
-          <article className="mobile-card">
-            <div className="section-title-row topup-history-header">
-              <h3 className="heading-with-icon">
-                <CreditCard size={16} strokeWidth={1.9} />
-                Top-up history
-              </h3>
-              <span className="status-pill neutral topup-history-count">
-                {topupRequests.length} {topupRequests.length === 1 ? "entry" : "entries"}
+          <div className="student-checkout-section">
+            <div className="student-checkout-section-header">
+              <span className="icon-label eyebrow-icon-label">
+                <Clock3 size={14} strokeWidth={1.9} />
+                <span className="eyebrow-label">Timing</span>
               </span>
+              <span className="muted">{scheduleMode === "later" ? "Scheduled" : "ASAP"}</span>
             </div>
-            {topupRequests.length === 0 ? (
+            <div className="filter-row timing-row student-timing-row">
+              <button
+                type="button"
+                className={scheduleMode === "now" ? "filter-chip active" : "filter-chip"}
+                onClick={() => onScheduleModeChange("now")}
+                disabled={actionPending}
+              >
+                Order now
+              </button>
+              <button
+                type="button"
+                className={scheduleMode === "later" ? "filter-chip active" : "filter-chip"}
+                onClick={() => onScheduleModeChange("later")}
+                disabled={actionPending}
+              >
+                Schedule for later
+              </button>
+            </div>
+          </div>
+
+          {scheduleMode === "later" ? (
+            <label className="student-checkout-schedule">
+              <span>Pick a time</span>
+              <input
+                type="datetime-local"
+                value={toDatetimeLocalValue(scheduledFor)}
+                onChange={(event) => onScheduledForChange(event.target.value)}
+                min={minimumScheduledValue}
+                disabled={actionPending}
+              />
+            </label>
+          ) : null}
+
+          {insufficientBalance ? (
+            <p className="message info">
+              You need GHS {formatAmount(totalAmountMc)} — available balance is GHS {formatAmount(availableBalanceMc)}.
+            </p>
+          ) : null}
+          {vendorIsClosed ? (
+            <p className="message info student-vendor-closed-message">
+              This kitchen is closed. Your balance stays untouched until you place a new order.
+            </p>
+          ) : null}
+          {!emailVerified ? (
+            <p className="message info student-vendor-closed-message">
+              Verify your email to unlock ordering.
+            </p>
+          ) : null}
+
+          <div className="student-checkout-footer">
+            <button
+              type="button"
+              className="cta-wide student-checkout-submit"
+              onClick={onPlaceOrder}
+              aria-busy={actionPending}
+              disabled={!canSubmitOrder}
+            >
+              <ShoppingBag size={16} strokeWidth={1.9} />
+              {actionPending ? "Placing order..." : !emailVerified ? "Verify email to order" : vendorIsClosed ? "Kitchen closed" : insufficientBalance ? "Top up to order" : `Place Order · GHS ${formatAmount(totalAmountMc)}`}
+            </button>
+            <p className="muted student-checkout-note">
+              Credits are reserved when you place — released if the order is cancelled.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      {/* ── ORDERS VIEW ── */}
+      <div className="mobile-stack view-pane" hidden={activeView !== "orders"} aria-hidden={activeView !== "orders"}>
+        <article className="mobile-card">
+          <div className="section-title-row">
+            <h3 className="heading-with-icon">
+              <ReceiptText size={16} strokeWidth={1.9} />
+              Orders
+            </h3>
+            <div className="sub-tabs">
+              <button
+                type="button"
+                className={ordersView === "active" ? "filter-chip active" : "filter-chip"}
+                onClick={() => setOrdersView("active")}
+              >
+                <Truck size={14} strokeWidth={1.9} />
+                Active
+              </button>
+              <button
+                type="button"
+                className={ordersView === "history" ? "filter-chip active" : "filter-chip"}
+                onClick={() => setOrdersView("history")}
+              >
+                <ReceiptText size={14} strokeWidth={1.9} />
+                History
+              </button>
+            </div>
+          </div>
+
+          <div className="view-pane" hidden={ordersView !== "active"} aria-hidden={ordersView !== "active"}>
+            {activeOrders.length === 0 ? (
               <div className="empty-state compact">
-                <strong>No top-ups yet</strong>
-                <p>Top up to build your meal balance. New top-ups and approvals will show here.</p>
+                <strong>No active orders</strong>
+                <p>{walletEmpty ? "Top up and place your first meal order." : "Your next order will appear here once placed."}</p>
               </div>
             ) : (
               <div className="compact-list">
-                {topupRequests.slice(0, 6).map((request) => (
-                  <div className="compact-row topup-history-row" key={request.id}>
-                    <div>
-                      <strong>{topupStatusLabel(request)}</strong>
-                      <p className="muted">{formatDateTime(request.created_at)}</p>
+                {activeOrders.map((order) => (
+                  <div className="compact-row order-history-row" key={order.id}>
+                    <div className="student-order-listing-main order-history-main">
+                      <OrderFoodThumb order={order} compact />
+                      <div className="student-order-listing-copy-block">
+                        <div className="student-order-listing-topline">
+                          <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
+                            {studentOrderStatusHint(order)}
+                          </span>
+                          <strong className="student-order-listing-code">{displayOrderCode(order)}</strong>
+                        </div>
+                        <div className="student-order-listing-copy">
+                          <p className="muted">Order reference</p>
+                        </div>
+                        {order.scheduled_for ? <p className="muted">{formatDateTime(order.scheduled_for)}</p> : null}
+                        {issueByOrderId.get(order.id) ? (
+                          <p className="muted">
+                            {formatIssueType(issueByOrderId.get(order.id).issue_type)} issue {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
+                          </p>
+                        ) : null}
+                      </div>
                     </div>
-                    <strong>GHS {formatAmount(request.credits_issued_mc)}</strong>
+                    <div className="row-action-group student-order-listing-side">
+                      <div className="student-order-listing-amount">
+                        <span className="eyebrow-label">Total</span>
+                        <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                      </div>
+                      <div className="row-inline student-order-listing-actions">
+                        <button
+                          type="button"
+                          className="compact-button"
+                          onClick={() => setTrackedOrderId(order.id)}
+                        >
+                          <Truck size={14} strokeWidth={1.9} />
+                          Track
+                        </button>
+                        {canReportIssue(order) ? (
+                          <button
+                            type="button"
+                            className="subtle compact-button"
+                            onClick={() => openIssueModal(order)}
+                            disabled={actionPending || Boolean(issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)))}
+                          >
+                            <ShieldQuestion size={14} strokeWidth={1.9} />
+                            {issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)) ? "Issue open" : "Report issue"}
+                          </button>
+                        ) : null}
+                        {canStudentCancelOrder(order) ? (
+                          <button
+                            type="button"
+                            className="ghost compact-button"
+                            onClick={() => onCancelScheduledOrder(order.id)}
+                            disabled={actionPending}
+                          >
+                            Cancel
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
             )}
-          </article>
+          </div>
+
+          <div className="view-pane" hidden={ordersView !== "history"} aria-hidden={ordersView !== "history"}>
+            <div className="section-title-row section-title-row-tight">
+              <span className="muted">{visibleHistoryOrders.length} orders</span>
+              <button
+                type="button"
+                className="secondary compact-button"
+                onClick={() => setHistoryModalOpen(true)}
+                disabled={visibleHistoryOrders.length === 0}
+              >
+                Clear history
+              </button>
+            </div>
+            {historyGroups.length === 0 ? (
+              <div className="empty-state compact">
+                <strong>No history yet</strong>
+                <p>Completed and cancelled orders will appear here.</p>
+              </div>
+            ) : (
+              <div className="history-groups">
+                {historyGroups.map(([dateLabel, dateOrders]) => (
+                  <div className="history-group" key={dateLabel}>
+                    <p className="history-date-label">{dateLabel}</p>
+                    <div className="compact-list">
+                      {dateOrders.map((order) => (
+                        <div className="compact-row order-history-row" key={order.id}>
+                          <div className="student-order-listing-main order-history-main">
+                            <OrderFoodThumb order={order} compact />
+                            <div className="student-order-listing-copy-block">
+                              <div className="student-order-listing-topline">
+                                <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
+                                  {studentOrderStatusHint(order)}
+                                </span>
+                                <strong className="student-order-listing-code">{displayOrderCode(order)}</strong>
+                              </div>
+                              <p className="muted">{formatDateTime(order.delivered_at ?? order.updated_at ?? order.placed_at)}</p>
+                              {issueByOrderId.get(order.id) ? (
+                                <p className="muted">
+                                  {formatIssueType(issueByOrderId.get(order.id).issue_type)} issue {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+                          <div className="row-action-group student-order-listing-side">
+                            <div className="student-order-listing-amount">
+                              <span className="eyebrow-label">Total</span>
+                              <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                            </div>
+                            <div className="row-inline student-order-listing-actions">
+                              {canQuickReorder(order) ? (
+                                <button
+                                  type="button"
+                                  className="compact-button"
+                                  onClick={() => handleOrderAgain(order)}
+                                  disabled={actionPending || reorderPendingOrderId === order.id}
+                                >
+                                  <ShoppingBag size={14} strokeWidth={1.9} />
+                                  {reorderPendingOrderId === order.id ? "Loading..." : "Order again"}
+                                </button>
+                              ) : null}
+                              {canReportIssue(order) ? (
+                                <button
+                                  type="button"
+                                  className="subtle compact-button"
+                                  onClick={() => openIssueModal(order)}
+                                  disabled={actionPending || Boolean(issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)))}
+                                >
+                                  <ShieldQuestion size={14} strokeWidth={1.9} />
+                                  {issueByOrderId.get(order.id) && isActiveOrderIssue(issueByOrderId.get(order.id)) ? "Issue open" : "Report issue"}
+                                </button>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </article>
+
+        <div className="view-pane" hidden={ordersView !== "active"} aria-hidden={ordersView !== "active"}>
+          <StudentOrderCard
+            order={trackedOrder}
+            issue={issueByOrderId.get(trackedOrder?.id)}
+            canCancel={canStudentCancelOrder(trackedOrder)}
+            hasActiveDeliveryPin={hasActiveDeliveryPin(trackedOrder)}
+            actionPending={actionPending}
+            onCancelScheduledOrder={onCancelScheduledOrder}
+            onReportIssue={openIssueModal}
+          />
+        </div>
+
+        <article className="mobile-card">
+          <div className="section-title-row topup-history-header">
+            <h3 className="heading-with-icon">
+              <CreditCard size={16} strokeWidth={1.9} />
+              Top-up history
+            </h3>
+            <span className="status-pill neutral topup-history-count">
+              {topupRequests.length} {topupRequests.length === 1 ? "entry" : "entries"}
+            </span>
+          </div>
+          {topupRequests.length === 0 ? (
+            <div className="empty-state compact">
+              <strong>No top-ups yet</strong>
+              <p>Top up to build your meal balance. New top-ups and approvals will show here.</p>
+            </div>
+          ) : (
+            <div className="compact-list">
+              {topupRequests.slice(0, 6).map((request) => (
+                <div className="compact-row topup-history-row" key={request.id}>
+                  <div>
+                    <strong>{topupStatusLabel(request)}</strong>
+                    <p className="muted">{formatDateTime(request.created_at)}</p>
+                  </div>
+                  <strong>GHS {formatAmount(request.credits_issued_mc)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+        </article>
       </div>
 
+      {/* ── MODALS ── */}
       {historyModalOpen ? (
         <div className="modal-overlay" onClick={() => setHistoryModalOpen(false)}>
           <div className="confirm-modal" onClick={(event) => event.stopPropagation()}>
@@ -1761,11 +1822,11 @@ export default function StudentDashboard({
           }}
         >
           <div className="confirm-modal issue-report-modal" onClick={(event) => event.stopPropagation()}>
-            <h3>Report order issue</h3>
-            <p className="muted">{displayOrderCode(issueModalOrder)} - {formatDropoffTitle(issueModalOrder) || "Drop-off not set"}</p>
+            <h3>Report an issue</h3>
+            <p className="muted">{displayOrderCode(issueModalOrder)} · {formatDropoffTitle(issueModalOrder) || "Drop-off not set"}</p>
             <div className="stack">
               <label>
-                <span>Issue type</span>
+                <span>What went wrong?</span>
                 <select value={issueType} onChange={(event) => setIssueType(event.target.value)}>
                   {ORDER_ISSUE_TYPES.map((value) => (
                     <option key={value} value={value}>
@@ -1775,13 +1836,13 @@ export default function StudentDashboard({
                 </select>
               </label>
               <label>
-                <span>Description (optional)</span>
+                <span>Additional details (optional)</span>
                 <textarea
                   rows={4}
                   maxLength={500}
                   value={issueDescription}
                   onChange={(event) => setIssueDescription(event.target.value)}
-                  placeholder="Add a short note for admin review."
+                  placeholder="Add a short note for our team."
                 />
               </label>
             </div>
@@ -1820,11 +1881,11 @@ export default function StudentDashboard({
               <CheckCircle2 size={24} strokeWidth={2} />
             </div>
             <div className="order-success-badge">Order placed</div>
-            <h3>{orderConfirmation.scheduled ? "Scheduled order placed" : "Order placed"}</h3>
+            <h3>{orderConfirmation.scheduled ? "Scheduled order placed" : "Order sent to kitchen"}</h3>
             <p className="muted">
               {orderConfirmation.scheduled
-                ? `${formatGhs(orderConfirmation.amountMc ?? confirmationOrder?.total_amount_mc)} reserved for your scheduled meal. The vendor can now accept it for your selected time, and the credits stay locked until delivery or cancellation.`
-                : `${formatGhs(orderConfirmation.amountMc ?? confirmationOrder?.total_amount_mc)} reserved for your meal. The vendor can now accept it, and the credits stay locked until delivery or cancellation.`}
+                ? `${formatGhs(orderConfirmation.amountMc ?? confirmationOrder?.total_amount_mc)} reserved for your scheduled meal. Credits stay locked until delivery or cancellation.`
+                : `${formatGhs(orderConfirmation.amountMc ?? confirmationOrder?.total_amount_mc)} reserved. The vendor can now accept your meal.`}
             </p>
             {confirmationOrder ? (
               <div className="surface-strip order-success-summary">
@@ -1874,8 +1935,8 @@ export default function StudentDashboard({
               <CheckCircle2 size={24} strokeWidth={2} />
             </div>
             <div className="order-success-badge">Delivered</div>
-            <h3>Meal delivered. You&apos;re all set.</h3>
-            <p className="muted">That meal made it to {formatDropoffTitle(deliveryCelebrationOrder) || "your drop-off point"}. Want the same order again?</p>
+            <h3>Meal delivered. Enjoy!</h3>
+            <p className="muted">That meal made it to {formatDropoffTitle(deliveryCelebrationOrder) || "your drop-off point"}. Want to order the same again?</p>
             <div className="mobile-card order-success-summary">
               <strong>{displayOrderCode(deliveryCelebrationOrder)}</strong>
               <p className="muted">{vendorDisplayName(deliveryCelebrationOrder.vendor_profile)}</p>

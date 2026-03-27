@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { CheckCircle2, MapPin, Search } from "lucide-react";
 import {
   formatDropoffMeta,
   formatDropoffZone,
@@ -57,33 +57,49 @@ export default function DropoffLocationPicker({
 
   return (
     <>
-      <div className="stack">
-        <button
-          type="button"
-          className="secondary cta-wide"
-          onClick={() => setIsOpen(true)}
-          disabled={actionPending}
-        >
-          {selectedLocation ? "Change drop-off point" : "Choose drop-off point"}
-        </button>
-
+      <div className="dropoff-picker-stack">
         {selectedLocation ? (
-          <div className="surface-strip dropoff-selection-card is-selected">
-            <strong>{selectedLocation.name}</strong>
-            {selectedLocation.zone ? <span className="muted">{formatDropoffZone(selectedLocation.zone)}</span> : null}
-            {roomNote.trim() ? <span>{roomNote.trim()}</span> : null}
+          <div className="dropoff-selected-card">
+            <div className="dropoff-selected-icon">
+              <CheckCircle2 size={16} strokeWidth={2} />
+            </div>
+            <div className="dropoff-selected-copy">
+              <strong>{selectedLocation.name}</strong>
+              {selectedLocation.zone ? (
+                <span className="dropoff-selected-zone">{formatDropoffZone(selectedLocation.zone)}</span>
+              ) : null}
+              {roomNote.trim() ? (
+                <span className="dropoff-selected-note">{roomNote.trim()}</span>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              className="ghost compact-button dropoff-change-btn"
+              onClick={() => setIsOpen(true)}
+              disabled={actionPending}
+            >
+              Change
+            </button>
           </div>
         ) : (
-          <p className="muted">Choose a predefined campus drop-off point for this order.</p>
+          <button
+            type="button"
+            className="dropoff-choose-btn"
+            onClick={() => setIsOpen(true)}
+            disabled={actionPending}
+          >
+            <MapPin size={16} strokeWidth={1.9} />
+            Choose your drop-off point
+          </button>
         )}
 
-        <label>
-          <span>Room / landmark note</span>
+        <label className="dropoff-note-label">
+          <span>Room or landmark note</span>
           <input
             type="text"
             value={roomNote}
             onChange={(event) => onRoomNoteChange(event.target.value.slice(0, 120))}
-            placeholder="Room B12, near gate, beside kiosk"
+            placeholder="e.g. Room B12, near the main gate, beside kiosk"
             disabled={actionPending}
           />
         </label>
@@ -92,10 +108,10 @@ export default function DropoffLocationPicker({
       {isOpen ? (
         <div className="modal-overlay" onClick={() => setIsOpen(false)}>
           <div className="confirm-modal location-picker-modal" onClick={(event) => event.stopPropagation()}>
-            <div className="section-title-row">
+            <div className="location-picker-header">
               <div>
-                <h3>Choose drop-off point</h3>
-                <p className="muted">Search by name, code, or zone.</p>
+                <h3>Where should we bring it?</h3>
+                <p className="muted">Pick a campus drop-off point below.</p>
               </div>
               <button type="button" className="secondary compact-button" onClick={() => setIsOpen(false)}>
                 Close
@@ -106,28 +122,33 @@ export default function DropoffLocationPicker({
               <Search size={16} strokeWidth={1.8} className="search-icon" />
               <input
                 type="search"
-                placeholder="Search drop-off points"
+                placeholder="Search by name, code, or zone"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
               />
             </div>
 
-            <div className="filter-row">
-              {filters.map((filter) => (
-                <button
-                  key={filter}
-                  type="button"
-                  className={zoneFilter === filter ? "filter-chip active" : "filter-chip"}
-                  onClick={() => setZoneFilter(filter)}
-                >
-                  {filter === "all" ? "All zones" : formatDropoffZone(filter)}
-                </button>
-              ))}
-            </div>
+            {filters.length > 2 ? (
+              <div className="filter-row">
+                {filters.map((filter) => (
+                  <button
+                    key={filter}
+                    type="button"
+                    className={zoneFilter === filter ? "filter-chip active" : "filter-chip"}
+                    onClick={() => setZoneFilter(filter)}
+                  >
+                    {filter === "all" ? "All zones" : formatDropoffZone(filter)}
+                  </button>
+                ))}
+              </div>
+            ) : null}
 
             <div className="compact-list location-picker-results">
               {visibleLocations.length === 0 ? (
-                <p className="muted">No matching drop-off points.</p>
+                <div className="empty-state compact">
+                  <strong>No matching drop-off points</strong>
+                  <p>Try a different search or zone filter.</p>
+                </div>
               ) : (
                 groupedLocations.map(([zone, zoneLocations]) => (
                   <div className="location-group" key={zone}>
@@ -140,17 +161,21 @@ export default function DropoffLocationPicker({
                           includeZone: false,
                           includeRoomNote: false,
                         });
+                        const isSelected = location.id === selectedLocationId;
 
                         return (
                           <button
                             key={location.id}
                             type="button"
-                            className={location.id === selectedLocationId ? "vendor-chip location-option selected" : "vendor-chip location-option"}
+                            className={isSelected ? "location-option location-option-selected" : "location-option"}
                             onClick={() => {
                               onLocationChange(location.id);
                               setIsOpen(false);
                             }}
                           >
+                            <div className="location-option-left">
+                              <div className={isSelected ? "location-option-dot location-option-dot-active" : "location-option-dot"} />
+                            </div>
                             <div className="location-option-copy">
                               <div className="location-option-topline">
                                 <strong>{location.name}</strong>
@@ -160,6 +185,11 @@ export default function DropoffLocationPicker({
                               </div>
                               {locationMeta ? <span className="location-option-meta">{locationMeta}</span> : null}
                             </div>
+                            {isSelected ? (
+                              <div className="location-option-check">
+                                <CheckCircle2 size={15} strokeWidth={2} />
+                              </div>
+                            ) : null}
                           </button>
                         );
                       })}
