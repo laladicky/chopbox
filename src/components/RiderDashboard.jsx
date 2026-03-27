@@ -9,6 +9,7 @@ import {
   formatIssueType,
   latestOrderIssueForOrder,
 } from "../lib/issues.js";
+import OrderFoodThumb from "./OrderFoodThumb.jsx";
 
 const ACTIVE_DELIVERY_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
 const COMPLETED_DELIVERY_STATUSES = new Set(["delivered", "delivery_failed", "cancelled", "rejected"]);
@@ -280,16 +281,19 @@ function DeliveryCard({
 
   return (
     <div className="card nested operational-card">
-      <div className="card-topline">
-        <div>
-          <div className="row-inline">
-            <span className={`status-pill ${statusTone(order.status)}`}>{orderStatusLabel(order.status)}</span>
-            <strong>{displayOrderCode(order)}</strong>
+      <div className="card-topline order-card-topline">
+        <div className="order-card-heading">
+          <OrderFoodThumb order={order} compact />
+          <div className="order-card-heading-copy">
+            <div className="row-inline">
+              <span className={`status-pill ${statusTone(order.status)}`}>{orderStatusLabel(order.status)}</span>
+              <strong>{displayOrderCode(order)}</strong>
+            </div>
+            <strong className="operational-primary-label">{vendorName(order)}</strong>
+            <p className="muted">{nextRiderStep(order)}</p>
           </div>
-          <strong className="operational-primary-label">{vendorName(order)}</strong>
-          <p className="muted">{nextRiderStep(order)}</p>
         </div>
-        <strong>{formatGhs(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}</strong>
+        <strong className="order-card-value">{formatGhs(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}</strong>
       </div>
 
       <div className="operational-summary-grid">
@@ -697,20 +701,23 @@ export default function RiderDashboard({
                       className={order.batch_mode === "add_to_run" ? "card nested operational-card batch-compatible-card" : "card nested operational-card"}
                       key={order.id}
                     >
-                      <div className="card-topline">
-                        <div>
-                          <div className="row-inline">
-                            <span className="status-pill accent">{order.batch_mode === "add_to_run" ? "Add to run" : "Incoming"}</span>
-                            <strong>{displayOrderCode(order)}</strong>
+                      <div className="card-topline order-card-topline">
+                        <div className="order-card-heading">
+                          <OrderFoodThumb order={order} compact />
+                          <div className="order-card-heading-copy">
+                            <div className="row-inline">
+                              <span className="status-pill accent">{order.batch_mode === "add_to_run" ? "Add to run" : "Incoming"}</span>
+                              <strong>{displayOrderCode(order)}</strong>
+                            </div>
+                            <strong className="operational-primary-label">{vendorName(order)}</strong>
+                            <p className="muted">
+                              {order.batch_mode === "add_to_run"
+                                ? `Matches current run. Ready ${formatTime(order.ready_at)}`
+                                : `Ready ${formatTime(order.ready_at)}`}
+                            </p>
                           </div>
-                          <strong className="operational-primary-label">{vendorName(order)}</strong>
-                          <p className="muted">
-                            {order.batch_mode === "add_to_run"
-                              ? `Matches current run. Ready ${formatTime(order.ready_at)}`
-                              : `Ready ${formatTime(order.ready_at)}`}
-                          </p>
                         </div>
-                        <strong>{formatGhs(order.delivery_fee_mc ?? 0)}</strong>
+                        <strong className="order-card-value">{formatGhs(order.delivery_fee_mc ?? 0)}</strong>
                       </div>
 
                       <div className="operational-summary-grid">
@@ -824,17 +831,20 @@ export default function RiderDashboard({
 
                 return (
                   <div className="card nested operational-card" key={order.id}>
-                    <div className="card-topline">
-                      <div>
-                        <div className="row-inline">
-                          <span className={`status-pill ${statusTone(order.status)}`}>{orderStatusLabel(order.status)}</span>
-                          <strong>{displayOrderCode(order)}</strong>
+                    <div className="card-topline order-card-topline">
+                      <div className="order-card-heading">
+                        <OrderFoodThumb order={order} compact />
+                        <div className="order-card-heading-copy">
+                          <div className="row-inline">
+                            <span className={`status-pill ${statusTone(order.status)}`}>{orderStatusLabel(order.status)}</span>
+                            <strong>{displayOrderCode(order)}</strong>
+                          </div>
+                          <p className="muted">
+                            {order.delivered_at ? `Completed ${formatDateTime(order.delivered_at)}` : `Updated ${formatDateTime(order.cancelled_at || order.rejected_at || order.placed_at)}`}
+                          </p>
                         </div>
-                        <p className="muted">
-                          {order.delivered_at ? `Completed ${formatDateTime(order.delivered_at)}` : `Updated ${formatDateTime(order.cancelled_at || order.rejected_at || order.placed_at)}`}
-                        </p>
                       </div>
-                      <strong>GHS {formatAmount(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}</strong>
+                      <strong className="order-card-value">GHS {formatAmount(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}</strong>
                     </div>
 
                     <div className="detail-list compact">

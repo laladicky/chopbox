@@ -9,6 +9,7 @@ import {
   formatIssueType,
   latestOrderIssueForOrder,
 } from "../lib/issues.js";
+import OrderFoodThumb from "./OrderFoodThumb.jsx";
 
 const CHOPBOX_FEE_RATE = 5;
 
@@ -452,16 +453,19 @@ function VendorOrderItems({ order }) {
 function OrderCard({ order, issue, actionPending, onTransition }) {
   return (
     <div className="card nested operational-card">
-      <div className="card-topline">
-        <div>
-          <div className="row-inline">
-            <span className={`status-pill ${order.status === "delivery_failed" ? "danger" : order.status === "delivered" ? "success" : "accent"}`}>{vendorOrderStatusLabel(order.status)}</span>
-            <strong>{displayOrderCode(order)}</strong>
+      <div className="card-topline order-card-topline">
+        <div className="order-card-heading">
+          <OrderFoodThumb order={order} compact />
+          <div className="order-card-heading-copy">
+            <div className="row-inline">
+              <span className={`status-pill ${order.status === "delivery_failed" ? "danger" : order.status === "delivered" ? "success" : "accent"}`}>{vendorOrderStatusLabel(order.status)}</span>
+              <strong>{displayOrderCode(order)}</strong>
+            </div>
+            <strong className="operational-primary-label">{customerLabel(order)}</strong>
+            {order.scheduled_for ? <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}</p> : null}
           </div>
-          <strong className="operational-primary-label">{customerLabel(order)}</strong>
-          {order.scheduled_for ? <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}</p> : null}
         </div>
-        <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+        <strong className="order-card-value">GHS {formatAmount(order.total_amount_mc)}</strong>
       </div>
 
       <p className="muted">{nextVendorStep(order)}</p>
@@ -514,15 +518,18 @@ function PickupQueueCard({ order, issue, activeOrders }) {
 
   return (
     <div className="card nested operational-card vendor-pickup-card">
-      <div className="card-topline">
-        <div>
-          <div className="row-inline">
-            <span className={`status-pill ${order.status === "rider_assigned" ? "accent" : "neutral"}`}>{vendorOrderStatusLabel(order.status)}</span>
-            <strong>{pickupCode}</strong>
+      <div className="card-topline order-card-topline">
+        <div className="order-card-heading">
+          <OrderFoodThumb order={order} compact />
+          <div className="order-card-heading-copy">
+            <div className="row-inline">
+              <span className={`status-pill ${order.status === "rider_assigned" ? "accent" : "neutral"}`}>{vendorOrderStatusLabel(order.status)}</span>
+              <strong>{pickupCode}</strong>
+            </div>
+            <strong className="operational-primary-label">{customerLabel(order)}</strong>
           </div>
-          <strong className="operational-primary-label">{customerLabel(order)}</strong>
         </div>
-        <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+        <strong className="order-card-value">GHS {formatAmount(order.total_amount_mc)}</strong>
       </div>
 
       <div className="surface-strip pickup-code-panel">
@@ -1070,16 +1077,19 @@ export default function VendorDashboard({
                   <div className="list cards">
                     {deliveryOrders.map((order) => (
                       <div className="card nested operational-card" key={order.id}>
-                        <div className="card-topline">
-                          <div>
-                            <div className="row-inline">
-                              <span className={`status-pill ${order.status === "delivery_failed" ? "danger" : "accent"}`}>{vendorOrderStatusLabel(order.status)}</span>
-                              <strong>{displayOrderCode(order)}</strong>
+                        <div className="card-topline order-card-topline">
+                          <div className="order-card-heading">
+                            <OrderFoodThumb order={order} compact />
+                            <div className="order-card-heading-copy">
+                              <div className="row-inline">
+                                <span className={`status-pill ${order.status === "delivery_failed" ? "danger" : "accent"}`}>{vendorOrderStatusLabel(order.status)}</span>
+                                <strong>{displayOrderCode(order)}</strong>
+                              </div>
+                              <strong className="operational-primary-label">{customerLabel(order)}</strong>
+                              <p className="muted">{nextVendorStep(order)}</p>
                             </div>
-                            <strong className="operational-primary-label">{customerLabel(order)}</strong>
-                            <p className="muted">{nextVendorStep(order)}</p>
                           </div>
-                          <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                          <strong className="order-card-value">GHS {formatAmount(order.total_amount_mc)}</strong>
                         </div>
                         <VendorOrderSnapshot order={order} />
                         <VendorRevenueBreakdown source={order} />
@@ -1108,14 +1118,17 @@ export default function VendorDashboard({
                 ) : (
                   <div className="list cards">
                     {scheduledOrders.map((order) => (
-                        <div className="card nested operational-card" key={order.id}>
-                        <div className="card-topline">
-                          <div>
-                            <strong>{displayOrderCode(order)}</strong>
-                            <strong className="operational-primary-label">{customerLabel(order)}</strong>
-                            <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}</p>
+                      <div className="card nested operational-card" key={order.id}>
+                        <div className="card-topline order-card-topline">
+                          <div className="order-card-heading">
+                            <OrderFoodThumb order={order} compact />
+                            <div className="order-card-heading-copy">
+                              <strong>{displayOrderCode(order)}</strong>
+                              <strong className="operational-primary-label">{customerLabel(order)}</strong>
+                              <p className="muted">Scheduled for {formatDateTime(order.scheduled_for)}</p>
+                            </div>
                           </div>
-                          <strong>GHS {formatAmount(order.total_amount_mc)}</strong>
+                          <strong className="order-card-value">GHS {formatAmount(order.total_amount_mc)}</strong>
                         </div>
                         <VendorOrderSnapshot order={order} includeRider={false} />
                         <VendorRevenueBreakdown source={order} />

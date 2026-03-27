@@ -68,7 +68,7 @@ export default function DropoffLocationPicker({
         </button>
 
         {selectedLocation ? (
-          <div className="surface-strip dropoff-selection-card">
+          <div className="surface-strip dropoff-selection-card is-selected">
             <strong>{selectedLocation.name}</strong>
             {selectedLocation.zone ? <span className="muted">{formatDropoffZone(selectedLocation.zone)}</span> : null}
             {roomNote.trim() ? <span>{roomNote.trim()}</span> : null}
@@ -145,7 +145,7 @@ export default function DropoffLocationPicker({
                           <button
                             key={location.id}
                             type="button"
-                            className={location.id === selectedLocationId ? "vendor-chip active location-option" : "vendor-chip location-option"}
+                            className={location.id === selectedLocationId ? "vendor-chip location-option selected" : "vendor-chip location-option"}
                             onClick={() => {
                               onLocationChange(location.id);
                               setIsOpen(false);

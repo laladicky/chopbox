@@ -31,6 +31,7 @@ import {
   latestOrderIssueForOrder,
   ORDER_ISSUE_TYPES,
 } from "../lib/issues.js";
+import OrderFoodThumb from "./OrderFoodThumb.jsx";
 import ProfileAvatar from "./ProfileAvatar.jsx";
 
 const MENU_FILTERS = ["all", "meals", "rice", "drinks", "snacks"];
@@ -354,13 +355,16 @@ function StudentOrderCard({
   return (
     <article className="mobile-card student-order-card">
       <div className="student-order-card-header">
-        <div className="student-order-card-identity">
-          <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
-            {studentOrderStatusHint(order)}
-          </span>
-          <div className="student-order-card-code">
-            <h3>{displayOrderCode(order)}</h3>
-            <p className="muted">Order reference</p>
+        <div className="student-order-card-hero">
+          <OrderFoodThumb order={order} />
+          <div className="student-order-card-identity">
+            <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
+              {studentOrderStatusHint(order)}
+            </span>
+            <div className="student-order-card-code">
+              <h3>{displayOrderCode(order)}</h3>
+              <p className="muted">Order reference</p>
+            </div>
           </div>
         </div>
       </div>
@@ -1530,22 +1534,25 @@ export default function StudentDashboard({
                 <div className="compact-list">
                   {activeOrders.map((order) => (
                     <div className="compact-row order-history-row" key={order.id}>
-                      <div className="student-order-listing-main">
-                        <div className="student-order-listing-topline">
-                          <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
-                            {studentOrderStatusHint(order)}
-                          </span>
-                          <strong className="student-order-listing-code">{displayOrderCode(order)}</strong>
+                      <div className="student-order-listing-main order-history-main">
+                        <OrderFoodThumb order={order} compact />
+                        <div className="student-order-listing-copy-block">
+                          <div className="student-order-listing-topline">
+                            <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
+                              {studentOrderStatusHint(order)}
+                            </span>
+                            <strong className="student-order-listing-code">{displayOrderCode(order)}</strong>
+                          </div>
+                          <div className="student-order-listing-copy">
+                            <p className="muted">Order reference</p>
+                          </div>
+                          {order.scheduled_for ? <p className="muted">{formatDateTime(order.scheduled_for)}</p> : null}
+                          {issueByOrderId.get(order.id) ? (
+                            <p className="muted">
+                              {formatIssueType(issueByOrderId.get(order.id).issue_type)} issue {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
+                            </p>
+                          ) : null}
                         </div>
-                        <div className="student-order-listing-copy">
-                          <p className="muted">Order reference</p>
-                        </div>
-                        {order.scheduled_for ? <p className="muted">{formatDateTime(order.scheduled_for)}</p> : null}
-                        {issueByOrderId.get(order.id) ? (
-                          <p className="muted">
-                            {formatIssueType(issueByOrderId.get(order.id).issue_type)} issue {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
-                          </p>
-                        ) : null}
                       </div>
                       <div className="row-action-group student-order-listing-side">
                         <div className="student-order-listing-amount">
@@ -1615,19 +1622,22 @@ export default function StudentDashboard({
                         <div className="compact-list">
                           {dateOrders.map((order) => (
                             <div className="compact-row order-history-row" key={order.id}>
-                              <div className="student-order-listing-main">
-                                <div className="student-order-listing-topline">
-                                  <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
-                                    {studentOrderStatusHint(order)}
-                                  </span>
-                                  <strong className="student-order-listing-code">{displayOrderCode(order)}</strong>
+                              <div className="student-order-listing-main order-history-main">
+                                <OrderFoodThumb order={order} compact />
+                                <div className="student-order-listing-copy-block">
+                                  <div className="student-order-listing-topline">
+                                    <span className={`status-pill student-status-pill ${orderStatusTone(order.status)}`}>
+                                      {studentOrderStatusHint(order)}
+                                    </span>
+                                    <strong className="student-order-listing-code">{displayOrderCode(order)}</strong>
+                                  </div>
+                                  <p className="muted">{formatDateTime(order.delivered_at ?? order.updated_at ?? order.placed_at)}</p>
+                                  {issueByOrderId.get(order.id) ? (
+                                    <p className="muted">
+                                      {formatIssueType(issueByOrderId.get(order.id).issue_type)} issue {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
+                                    </p>
+                                  ) : null}
                                 </div>
-                                <p className="muted">{formatDateTime(order.delivered_at ?? order.updated_at ?? order.placed_at)}</p>
-                                {issueByOrderId.get(order.id) ? (
-                                  <p className="muted">
-                                    {formatIssueType(issueByOrderId.get(order.id).issue_type)} issue {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
-                                  </p>
-                                ) : null}
                               </div>
                               <div className="row-action-group student-order-listing-side">
                                 <div className="student-order-listing-amount">
