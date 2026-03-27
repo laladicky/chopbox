@@ -812,6 +812,14 @@ function syncPageMetadata(pathname, profileRole) {
 export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const [storyIntroSeen, setStoryIntroSeen] = useState(() => readMicroStoryIntroSeen());
+  const [roleLandingVisible, setRoleLandingVisible] = useState(() => {
+    if (!isRoleAppBuild() || currentAppRole === "admin") {
+      return false;
+    }
+
+    const initialPath = window.location.pathname;
+    return initialPath === "/" || initialPath === roleDashboardPath(currentAppRole);
+  });
   const [gatewayRole, setGatewayRole] = useState(() => resolvePreferredStartRole({
     pathname: window.location.pathname,
     preferredRole: null,
@@ -919,6 +927,7 @@ export default function App() {
 
   function openStartGateway(preferredRole = gatewayRole) {
     if (!webAppBuild && roleAppBuild) {
+      setRoleLandingVisible(false);
       navigateTo("/");
       return;
     }
@@ -2035,6 +2044,11 @@ export default function App() {
 
   async function handleSignOut() {
     await signOut();
+
+    if (roleAppBuild && currentAppRole !== "admin") {
+      setRoleLandingVisible(true);
+      navigateTo("/");
+    }
   }
 
   async function handleResetPassword(password) {
@@ -2058,6 +2072,11 @@ export default function App() {
     } finally {
       setAuthError("");
       setAuthMessage("");
+
+      if (roleAppBuild) {
+        setRoleLandingVisible(false);
+      }
+
       openStartGateway("student");
     }
   }
@@ -3226,6 +3245,32 @@ export default function App() {
   }
 
   if (!session) {
+    if (
+      roleAppBuild
+      && currentAppRole !== "admin"
+      && roleLandingVisible
+      && (pathname === "/" || pathname === roleDashboardPath(currentAppRole))
+    ) {
+      return (
+        <Suspense fallback={<FullScreenLoader message={`Loading ${getAppRoleLabel(currentAppRole).toLowerCase()} info...`} />}>
+          <PublicLandingPage
+            variant={currentAppRole}
+            onPrimaryAction={() => openStartGateway(currentAppRole)}
+            onSecondaryAction={() => {
+              const publicSiteUrl = getRoleAppUrl("web", "/");
+
+              if (publicSiteUrl) {
+                window.location.assign(publicSiteUrl);
+                return;
+              }
+
+              setRoleLandingVisible(false);
+            }}
+          />
+        </Suspense>
+      );
+    }
+
     if (webAppBuild && pathname === "/") {
       return (
         <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
