@@ -343,6 +343,10 @@ label span {
   width: min(560px, 100%);
 }
 
+.mismatch-card {
+  width: min(520px, 100%);
+}
+
 .gateway-header {
   display: flex;
   flex-wrap: wrap;
@@ -404,6 +408,10 @@ label span {
   display: grid;
   gap: 0.75rem;
   margin-block: 0.85rem 1rem;
+}
+
+.auth-context-note {
+  margin-bottom: 0;
 }
 
 .gateway-inline-heading {

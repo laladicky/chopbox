@@ -1,19 +1,35 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
-import favicon32 from "./assets/branding/chopbox-icon-32.png";
+import { currentAppIcon192, currentAppManifestPath, currentAppTitle } from "./lib/appConfig.js";
 import { registerChopBoxServiceWorker, syncManifestHref } from "./lib/pwa.js";
 import "./styles.css";
 
-document.title = "ChopBox | Never skip a meal again";
+document.title = currentAppTitle();
 
 const faviconLink = document.querySelector("link[rel='icon']") ?? document.createElement("link");
 faviconLink.setAttribute("rel", "icon");
 faviconLink.setAttribute("type", "image/png");
-faviconLink.setAttribute("href", favicon32);
+faviconLink.setAttribute("href", currentAppIcon192());
 
 if (!faviconLink.parentNode) {
   document.head.appendChild(faviconLink);
+}
+
+const appleTouchIcon = document.querySelector("link[rel='apple-touch-icon']") ?? document.createElement("link");
+appleTouchIcon.setAttribute("rel", "apple-touch-icon");
+appleTouchIcon.setAttribute("href", currentAppIcon192());
+
+if (!appleTouchIcon.parentNode) {
+  document.head.appendChild(appleTouchIcon);
+}
+
+const manifestLink = document.querySelector("link[rel='manifest']") ?? document.createElement("link");
+manifestLink.setAttribute("rel", "manifest");
+manifestLink.setAttribute("href", currentAppManifestPath());
+
+if (!manifestLink.parentNode) {
+  document.head.appendChild(manifestLink);
 }
 
 syncManifestHref(window.location.pathname, null);

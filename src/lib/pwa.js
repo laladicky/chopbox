@@ -1,16 +1,10 @@
-const ROLE_DASHBOARD_PATHS = {
-  student: "/student",
-  vendor: "/vendor",
-  rider: "/rider",
-  admin: "/admin",
-};
-
-const ROLE_MANIFESTS = {
-  student: "/manifest-student.json",
-  vendor: "/manifest-vendor.json",
-  rider: "/manifest-rider.json",
-  admin: "/manifest-admin.json",
-};
+import {
+  currentAppManifestPath,
+  currentAppRole,
+  isRoleAppBuild,
+  roleDashboardPath as dashboardPathForRole,
+  roleFromDashboardPath as dashboardRoleFromPath,
+} from "./appConfig.js";
 
 const SPECIAL_APP_PATHS = new Set([
   "/profile",
@@ -72,11 +66,11 @@ function serviceWorkerUrl() {
 }
 
 export function roleDashboardPath(role) {
-  return ROLE_DASHBOARD_PATHS[role] ?? "/";
+  return dashboardPathForRole(role);
 }
 
 export function isRoleDashboardPath(pathname) {
-  return Object.values(ROLE_DASHBOARD_PATHS).includes(pathname);
+  return Boolean(roleFromDashboardPath(pathname));
 }
 
 export function isSpecialAppPath(pathname) {
@@ -84,7 +78,7 @@ export function isSpecialAppPath(pathname) {
 }
 
 export function roleFromDashboardPath(pathname) {
-  return Object.entries(ROLE_DASHBOARD_PATHS).find(([, value]) => value === pathname)?.[0] ?? null;
+  return dashboardRoleFromPath(pathname);
 }
 
 export function readInstallScope() {
@@ -94,13 +88,17 @@ export function readInstallScope() {
 
   try {
     const storedScope = window.sessionStorage.getItem(INSTALL_SCOPE_SESSION_KEY);
-    return storedScope && ROLE_DASHBOARD_PATHS[storedScope] ? storedScope : null;
+    return storedScope && dashboardPathForRole(storedScope) !== "/start" ? storedScope : null;
   } catch {
     return null;
   }
 }
 
 export function resolveInstallScope(pathname) {
+  if (isRoleAppBuild()) {
+    return currentAppRole;
+  }
+
   const storedScope = readInstallScope();
   if (storedScope) {
     return storedScope;
@@ -121,11 +119,11 @@ export function resolveInstallScope(pathname) {
 }
 
 export function manifestHrefForContext(pathname, role) {
-  const resolvedRole = role && ROLE_MANIFESTS[role]
-    ? role
-    : roleFromDashboardPath(pathname);
+  if (isRoleAppBuild()) {
+    return currentAppManifestPath();
+  }
 
-  return resolvedRole ? ROLE_MANIFESTS[resolvedRole] : "/manifest.json";
+  return "/manifest.json";
 }
 
 export function syncManifestHref(pathname, role) {

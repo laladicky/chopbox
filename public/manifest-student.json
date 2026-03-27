@@ -1,11 +1,11 @@
 {
-  "id": "/student",
+  "id": "/",
   "name": "ChopBox Student",
   "short_name": "CB Student",
   "description": "Student meal wallet and campus ordering.",
   "display": "standalone",
-  "start_url": "/student",
-  "scope": "/student",
+  "start_url": "/",
+  "scope": "/",
   "background_color": "#fcf5e9",
   "theme_color": "#176b4d",
   "icons": [

@@ -3,6 +3,16 @@ import { Bell, Bike, ChevronDown, GraduationCap, LifeBuoy, LogOut, MailCheck, Re
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
 import ProfileAvatar from "./components/ProfileAvatar.jsx";
+import {
+  currentAppIcon512,
+  currentAppRole,
+  getAppRoleLabel,
+  getCurrentAppOrigin,
+  getRoleAppUrl,
+  isRoleAppBuild,
+  isWebAppBuild,
+  resolveAuthTargetRole,
+} from "./lib/appConfig.js";
 import { supabase, syncSessionToInstallScope } from "./lib/supabase.js";
 import {
   approveManualTopup,
@@ -111,6 +121,7 @@ const StudentDashboard = lazy(() => import("./components/StudentDashboard.jsx"))
 const VendorDashboard = lazy(() => import("./components/VendorDashboard.jsx"));
 const RiderDashboard = lazy(() => import("./components/RiderDashboard.jsx"));
 const AdminDashboard = lazy(() => import("./components/AdminDashboard.jsx"));
+const RoleMismatchScreen = lazy(() => import("./components/RoleMismatchScreen.jsx"));
 
 function readMicroStoryIntroSeen() {
   try {
@@ -597,6 +608,56 @@ function isStandaloneDisplayMode() {
 }
 
 function pageMetadata(pathname, profileRole) {
+  if (isRoleAppBuild()) {
+    const roleLabel = getAppRoleLabel(currentAppRole);
+
+    if (pathname === "/reset-password") {
+      return {
+        title: `Reset your password | ${roleLabel} | ChopBox`,
+        description: `Reset your password and return to the ${roleLabel.toLowerCase()} ChopBox app.`,
+      };
+    }
+
+    if (pathname === "/support") {
+      return {
+        title: `${roleLabel} Support | ChopBox`,
+        description: `Get help with ${roleLabel.toLowerCase()} app access, account flow, and operational guidance in ChopBox.`,
+      };
+    }
+
+    if (pathname === "/settings") {
+      return {
+        title: `${roleLabel} Settings | ChopBox`,
+        description: `Manage preferences and account settings for the ${roleLabel.toLowerCase()} ChopBox app.`,
+      };
+    }
+
+    if (pathname === "/profile") {
+      return {
+        title: `${roleLabel} Profile | ChopBox`,
+        description: `Manage your profile details for the ${roleLabel.toLowerCase()} ChopBox app.`,
+      };
+    }
+
+    if (pathname === "/terms") {
+      return {
+        title: `Terms & Conditions | ${roleLabel} | ChopBox`,
+        description: "Review the current ChopBox terms, wallet rules, and platform conditions.",
+      };
+    }
+
+    return {
+      title: `ChopBox ${roleLabel}`,
+      description: roleLabel === "Student"
+        ? "Order campus meals, manage meal credits, and keep your food budget focused with ChopBox Student."
+        : roleLabel === "Vendor"
+          ? "Manage vendor orders, menu flow, and campus delivery handoffs in ChopBox Vendor."
+          : roleLabel === "Rider"
+            ? "Track delivery jobs, pickup steps, and payout progress with ChopBox Rider."
+            : "Monitor operations, orders, vendors, riders, and controls in the ChopBox admin desk.",
+    };
+  }
+
   if (pathname === "/") {
     return {
       title: "ChopBox | Never skip a meal again",
@@ -708,7 +769,7 @@ function syncPageMetadata(pathname, profileRole) {
 
   const { title, description } = pageMetadata(pathname, profileRole);
   const canonicalUrl = buildCanonicalUrl(pathname);
-  const shareImage = buildCanonicalUrl("/icons/chopbox-icon-512.png");
+  const shareImage = buildCanonicalUrl(currentAppIcon512());
 
   document.title = title;
 
@@ -811,6 +872,9 @@ export default function App() {
     lastUserId: "",
   });
   const sessionUserId = session?.user?.id ?? "";
+  const webAppBuild = isWebAppBuild();
+  const roleAppBuild = isRoleAppBuild();
+  const lockedBuildRole = roleAppBuild ? currentAppRole : null;
   const standaloneDisplayMode = isStandaloneDisplayMode();
   const gatewayState = resolveGatewayRoleState({ session, profile });
   const routeRedirect = resolveRoleRouteRedirect({
@@ -818,7 +882,15 @@ export default function App() {
     session,
     profile,
     isStandalone: standaloneDisplayMode,
+    appRole: currentAppRole,
   });
+  const roleMismatch = roleAppBuild
+    && Boolean(session)
+    && Boolean(profile?.role)
+    && profile.role !== lockedBuildRole;
+  const expectedRoleUrl = roleMismatch
+    ? (getRoleAppUrl(profile?.role, "/") || getRoleAppUrl(profile?.role, roleDashboardPath(profile?.role)))
+    : "";
 
   function navigateTo(nextPath) {
     if (window.location.pathname === nextPath) return;
@@ -826,7 +898,25 @@ export default function App() {
     setPathname(nextPath);
   }
 
+  function openRoleApp(role, fallbackPath = "/") {
+    const preferredTarget = getRoleAppUrl(role, fallbackPath);
+    const fallbackTarget = fallbackPath === "/" ? getRoleAppUrl(role, roleDashboardPath(role)) : getRoleAppUrl(role, "/");
+    const targetUrl = preferredTarget || fallbackTarget;
+
+    if (!targetUrl) {
+      return false;
+    }
+
+    window.location.assign(targetUrl);
+    return true;
+  }
+
   function openStartGateway(preferredRole = gatewayRole) {
+    if (!webAppBuild && roleAppBuild) {
+      navigateTo("/");
+      return;
+    }
+
     setGatewayRole(resolvePreferredStartRole({
       pathname: "/start",
       preferredRole,
@@ -838,6 +928,10 @@ export default function App() {
 
   function currentRoleInstallScope(roleOverride = profile?.role) {
     return roleDashboardPath(roleOverride);
+  }
+
+  function authRedirectRole(roleOverride = null) {
+    return resolveAuthTargetRole(roleOverride ?? profile?.role ?? gatewayRole);
   }
 
   function completeStoryIntro() {
@@ -1707,7 +1801,14 @@ export default function App() {
       setAuthError("");
       setAuthMessage("");
       setPendingVerificationEmail("");
-      const result = await signUp({ email, password, role, full_name, business_name });
+      const result = await signUp({
+        email,
+        password,
+        role,
+        full_name,
+        business_name,
+        authRole: authRedirectRole(role),
+      });
 
       if (!result.session) {
         setPendingVerificationEmail(normalizedEmail);
@@ -1720,12 +1821,12 @@ export default function App() {
     }
   }
 
-  async function handleRequestPasswordReset(email) {
+  async function handleRequestPasswordReset(email, roleOverride = null) {
     try {
       setAuthPending(true);
       setAuthError("");
       setAuthMessage("");
-      await requestPasswordReset(email);
+      await requestPasswordReset(email, { authRole: authRedirectRole(roleOverride) });
       setAuthMessage("If an account exists for that email, we have sent a password reset link.");
       return true;
     } catch (error) {
@@ -1736,7 +1837,7 @@ export default function App() {
     }
   }
 
-  async function handleResendVerification(emailOverride) {
+  async function handleResendVerification(emailOverride, roleOverride = null) {
     const nextEmail = String(emailOverride ?? session?.user?.email ?? pendingVerificationEmail ?? "").trim().toLowerCase();
 
     if (!nextEmail) {
@@ -1760,7 +1861,9 @@ export default function App() {
         setAuthError("");
       }
 
-      await resendVerificationEmail(nextEmail);
+      await resendVerificationEmail(nextEmail, {
+        authRole: authRedirectRole(roleOverride),
+      });
       setPendingVerificationEmail(nextEmail);
 
       if (session) {
@@ -1970,7 +2073,7 @@ export default function App() {
         message: "Terms accepted.",
       });
       if (pathname === "/terms") {
-        navigateTo(roleDashboardPath(nextProfile.role));
+        navigateTo(webAppBuild ? "/start" : roleDashboardPath(nextProfile.role));
       }
     } catch (error) {
       setStatus({
@@ -3106,7 +3209,7 @@ export default function App() {
           acceptanceChecked={termsAcceptedChecked}
           onAcceptanceCheckedChange={setTermsAcceptedChecked}
           onAccept={handleAcceptTerms}
-          onBack={() => navigateTo(session ? roleDashboardPath(profile?.role) : "/")}
+          onBack={() => navigateTo(session ? (webAppBuild ? "/start" : roleDashboardPath(profile?.role)) : "/")}
         />
       </Suspense>
     );
@@ -3117,7 +3220,7 @@ export default function App() {
   }
 
   if (!session) {
-    if (pathname === "/") {
+    if (webAppBuild && pathname === "/") {
       return (
         <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
           <PublicLandingPage
@@ -3130,7 +3233,7 @@ export default function App() {
       );
     }
 
-    if (pathname === "/vendor" && !standaloneDisplayMode) {
+    if (webAppBuild && pathname === "/vendor" && !standaloneDisplayMode) {
       return (
         <Suspense fallback={<FullScreenLoader message="Loading vendor info..." />}>
           <PublicLandingPage
@@ -3142,7 +3245,7 @@ export default function App() {
       );
     }
 
-    if (pathname === "/rider" && !standaloneDisplayMode) {
+    if (webAppBuild && pathname === "/rider" && !standaloneDisplayMode) {
       return (
         <Suspense fallback={<FullScreenLoader message="Loading rider info..." />}>
           <PublicLandingPage
@@ -3154,7 +3257,7 @@ export default function App() {
       );
     }
 
-    if (pathname === "/start" && !storyIntroSeen) {
+    if (webAppBuild && pathname === "/start" && !storyIntroSeen) {
       return (
         <Suspense fallback={<FullScreenLoader message="Loading intro..." />}>
           <MicroStoryIntro onDone={completeStoryIntro} />
@@ -3175,14 +3278,21 @@ export default function App() {
           error={authError}
           message={authMessage}
           verificationEmail={pendingVerificationEmail}
-          preferredRole={pathname === "/start"
-            ? gatewayRole
-            : resolvePreferredStartRole({
-              pathname,
-              preferredRole: null,
-              isStandalone: standaloneDisplayMode,
-            })}
-          showRoleGateway={pathname === "/start"}
+          preferredRole={roleAppBuild
+            ? currentAppRole
+            : pathname === "/start"
+              ? gatewayRole
+              : resolvePreferredStartRole({
+                pathname,
+                preferredRole: null,
+                isStandalone: standaloneDisplayMode,
+              })}
+          lockedRole={roleAppBuild ? currentAppRole : null}
+          showRoleGateway={webAppBuild && pathname === "/start"}
+          allowSignup={currentAppRole !== "admin"}
+          authContextLabel={roleAppBuild
+            ? `${getAppRoleLabel(currentAppRole)} app`
+            : "Main web entry"}
         />
       </Suspense>
     );
@@ -3192,8 +3302,23 @@ export default function App() {
     return <main className="auth-shell"><p>Loading your ChopBox dashboard...</p></main>;
   }
 
+  if (roleMismatch) {
+    return (
+      <Suspense fallback={<FullScreenLoader message="Checking account role..." />}>
+        <RoleMismatchScreen
+          currentAppLabel={getAppRoleLabel(currentAppRole)}
+          currentAppUrl={getCurrentAppOrigin()}
+          expectedRoleLabel={getAppRoleLabel(profile.role)}
+          expectedRoleUrl={expectedRoleUrl}
+          onSignOut={handleSignOut}
+        />
+      </Suspense>
+    );
+  }
+
   if (
-    pathname === "/start"
+    webAppBuild
+    && pathname === "/start"
     && startGatewayTask === "onboarding"
     && (gatewayState.kind === "onboarding_incomplete" || gatewayState.kind === "needs_action")
   ) {
@@ -3226,23 +3351,39 @@ export default function App() {
     );
   }
 
-  if (pathname === "/start") {
+  if (pathname === "/start" && webAppBuild) {
     return (
       <Suspense fallback={<FullScreenLoader message="Loading start..." />}>
         <RoleGatewayScreen
           gatewayState={gatewayState}
           profileName={profileDisplayName(profile)}
-          onOpenDashboard={() => navigateTo(gatewayState.dashboardPath)}
-          onResumeOnboarding={() => setStartGatewayTask("onboarding")}
-          onOpenSettings={() => navigateTo("/settings")}
-          onOpenSupport={() => navigateTo("/support")}
+          onOpenDashboard={() => {
+            if (!openRoleApp(gatewayState.role, "/")) {
+              navigateTo(gatewayState.dashboardPath);
+            }
+          }}
+          onResumeOnboarding={() => {
+            if (!openRoleApp(gatewayState.role, "/")) {
+              setStartGatewayTask("onboarding");
+            }
+          }}
+          onOpenSettings={() => {
+            if (!openRoleApp(gatewayState.role, "/settings")) {
+              navigateTo("/settings");
+            }
+          }}
+          onOpenSupport={() => {
+            if (!openRoleApp(gatewayState.role, "/support")) {
+              navigateTo("/support");
+            }
+          }}
           onSignOut={handleSignOut}
         />
       </Suspense>
     );
   }
 
-  if (gatewayState.kind === "onboarding_incomplete") {
+  if (gatewayState.kind === "onboarding_incomplete" && roleAppBuild) {
     return (
       <Suspense fallback={<FullScreenLoader message="Loading onboarding..." />}>
         <OnboardingScreen
@@ -3256,13 +3397,19 @@ export default function App() {
     );
   }
 
-  if (pathname === "/") {
+  if (pathname === "/" && webAppBuild) {
     return (
       <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
         <PublicLandingPage
           variant="home"
           isAuthenticated
-          onPrimaryAction={() => navigateTo("/start")}
+          onPrimaryAction={() => {
+            if (profile?.role && openRoleApp(profile.role, "/")) {
+              return;
+            }
+
+            navigateTo("/start");
+          }}
           onSecondaryAction={() => navigateTo("/vendor")}
           onTertiaryAction={() => navigateTo("/rider")}
         />

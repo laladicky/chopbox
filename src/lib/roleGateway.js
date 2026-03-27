@@ -1,4 +1,4 @@
-import { roleDashboardPath } from "./pwa.js";
+import { currentAppRole, isRoleAppBuild, roleDashboardPath, roleFromDashboardPath } from "./appConfig.js";
 
 const SPECIAL_PATHS = new Set([
   "/",
@@ -11,18 +11,7 @@ const SPECIAL_PATHS = new Set([
   "/support",
 ]);
 
-const ROLE_ROUTE_PATHS = {
-  student: "/student",
-  vendor: "/vendor",
-  rider: "/rider",
-  admin: "/admin",
-};
-
 const ENTRY_ROLES = new Set(["student", "vendor", "rider"]);
-
-function roleFromPath(pathname) {
-  return Object.entries(ROLE_ROUTE_PATHS).find(([, value]) => value === pathname)?.[0] ?? null;
-}
 
 function vendorGatewayState(profile, dashboardPath) {
   if (profile?.vendor_status === "rejected" || profile?.vendor_rejected_at) {
@@ -129,15 +118,43 @@ export function resolveRoleRouteRedirect({
   session,
   profile,
   isStandalone,
+  appRole = currentAppRole,
 }) {
+  if (isRoleAppBuild(appRole) && pathname === "/start") {
+    return "/";
+  }
+
   if (SPECIAL_PATHS.has(pathname)) {
     return null;
   }
 
-  const requestedRole = roleFromPath(pathname);
+  const requestedRole = roleFromDashboardPath(pathname);
+
+  if (isRoleAppBuild(appRole)) {
+    const allowedDashboardPath = roleDashboardPath(appRole);
+    const isAllowedRolePath = pathname === "/" || pathname === allowedDashboardPath;
+
+    if (!isAllowedRolePath) {
+      return "/";
+    }
+
+    if (!session?.user || !profile?.role) {
+      return null;
+    }
+
+    if (profile.role !== appRole) {
+      return null;
+    }
+
+    if (requestedRole && requestedRole !== profile.role) {
+      return "/";
+    }
+
+    return null;
+  }
 
   if (!session?.user) {
-    if (pathname === "/student") {
+    if (pathname === "/student" || pathname === "/admin") {
       return "/start";
     }
 
@@ -166,11 +183,15 @@ export function resolvePreferredStartRole({
   preferredRole,
   isStandalone,
 }) {
+  if (isRoleAppBuild()) {
+    return currentAppRole;
+  }
+
   if (ENTRY_ROLES.has(preferredRole)) {
     return preferredRole;
   }
 
-  const pathRole = roleFromPath(pathname);
+  const pathRole = roleFromDashboardPath(pathname);
 
   if (pathRole === "student") {
     return "student";

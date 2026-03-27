@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
+import { isRoleAppBuild } from "../lib/appConfig.js";
 import { getMyProfile, getSession } from "../lib/api.js";
+
+const POST_AUTH_PATH = isRoleAppBuild() ? "/" : "/start";
 
 export default function AuthCallback({ onResolved }) {
   const [error, setError] = useState("");
@@ -20,7 +23,7 @@ export default function AuthCallback({ onResolved }) {
             try {
               await getMyProfile();
               if (cancelled) return;
-              window.history.replaceState({}, "", "/start");
+              window.history.replaceState({}, "", POST_AUTH_PATH);
               onResolved?.();
               return;
             } catch {
@@ -76,7 +79,7 @@ export default function AuthCallback({ onResolved }) {
             <button
               type="button"
               onClick={() => {
-                window.history.replaceState({}, "", "/start");
+                window.history.replaceState({}, "", POST_AUTH_PATH);
                 onResolved?.();
               }}
             >

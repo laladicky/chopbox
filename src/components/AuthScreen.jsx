@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { Bike, Eye, EyeOff, GraduationCap, Store } from "lucide-react";
+import { Bike, Eye, EyeOff, GraduationCap, Shield, Store } from "lucide-react";
 import { passwordValidationMessage } from "../lib/passwords.js";
 
 const ROLE_OPTIONS = [
   { id: "student", label: "Student", icon: GraduationCap },
   { id: "vendor", label: "Vendor", icon: Store },
   { id: "rider", label: "Rider", icon: Bike },
+  { id: "admin", label: "Admin", icon: Shield },
 ];
+const SIGNUP_ROLE_OPTIONS = ROLE_OPTIONS.filter((option) => option.id !== "admin");
 
 function roleGatewaySummary(role) {
   if (role === "vendor") {
@@ -15,6 +17,10 @@ function roleGatewaySummary(role) {
 
   if (role === "rider") {
     return "Create or enter the rider surface used for pickup, delivery, and earnings flow.";
+  }
+
+  if (role === "admin") {
+    return "Enter the admin surface used for approvals, interventions, and operational control.";
   }
 
   return "Create or enter the student surface used for meal credits, ordering, and campus drop-off.";
@@ -32,15 +38,20 @@ export default function AuthScreen({
   message,
   verificationEmail,
   preferredRole,
+  lockedRole = null,
   showRoleGateway = false,
+  allowSignup = true,
+  authContextLabel = "",
 }) {
-  const resolvedPreferredRole = ROLE_OPTIONS.some((option) => option.id === preferredRole)
-    ? preferredRole
-    : null;
+  const resolvedPreferredRole = ROLE_OPTIONS.some((option) => option.id === lockedRole)
+    ? lockedRole
+    : ROLE_OPTIONS.some((option) => option.id === preferredRole)
+      ? preferredRole
+      : null;
   const [mode, setMode] = useState("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState(resolvedPreferredRole ?? "student");
+  const [role, setRole] = useState(resolvedPreferredRole ?? SIGNUP_ROLE_OPTIONS[0].id);
   const [name, setName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -52,6 +63,12 @@ export default function AuthScreen({
       setRole(resolvedPreferredRole);
     }
   }, [resolvedPreferredRole]);
+
+  useEffect(() => {
+    if (!allowSignup && mode === "signup") {
+      setMode("signin");
+    }
+  }, [allowSignup, mode]);
 
   function switchMode(nextMode) {
     setMode(nextMode);
@@ -75,7 +92,7 @@ export default function AuthScreen({
         return;
       }
 
-      const sent = await onRequestPasswordReset?.(normalizedEmail);
+      const sent = await onRequestPasswordReset?.(normalizedEmail, role);
       if (sent) {
         switchMode("signin");
       }
@@ -122,10 +139,11 @@ export default function AuthScreen({
                   ? "Create account"
                   : "Reset password"}
             </h1>
+            {authContextLabel ? <p className="muted auth-context-note">{authContextLabel}</p> : null}
           </div>
         </div>
 
-        {mode !== "forgot" ? (
+        {mode !== "forgot" && allowSignup ? (
           <div className="auth-switch">
             <button
               type="button"
@@ -142,6 +160,8 @@ export default function AuthScreen({
               Create account
             </button>
           </div>
+        ) : mode !== "forgot" ? (
+          <p className="muted auth-mode-note">Sign in to continue in this role-specific ChopBox app.</p>
         ) : (
           <p className="muted auth-mode-note">Enter your email and we will send you a secure password reset link.</p>
         )}
@@ -153,7 +173,7 @@ export default function AuthScreen({
               <p className="muted">{roleGatewaySummary(role)}</p>
             </div>
             <div className="role-picker">
-              {ROLE_OPTIONS.map((option) => {
+              {SIGNUP_ROLE_OPTIONS.map((option) => {
                 const Icon = option.icon;
                 return (
                   <button
@@ -172,14 +192,16 @@ export default function AuthScreen({
               Selected role: {selectedRole.label}. New accounts will be created with this role. Existing accounts can sign in as usual.
             </p>
           </div>
+        ) : lockedRole ? (
+          <p className="message info">This app is locked to the {selectedRole.label.toLowerCase()} role.</p>
         ) : null}
 
         <form className="stack" onSubmit={handleSubmit}>
-          {mode === "signup" ? (
+          {mode === "signup" && allowSignup ? (
             <>
               {!showRoleGateway ? (
                 <div className="role-picker">
-                  {ROLE_OPTIONS.map((option) => {
+                  {SIGNUP_ROLE_OPTIONS.map((option) => {
                     const Icon = option.icon;
                     return (
                       <button
@@ -303,7 +325,7 @@ export default function AuthScreen({
             <button
               type="button"
               className="secondary"
-              onClick={() => onResendVerification?.(verificationEmail)}
+              onClick={() => onResendVerification?.(verificationEmail, role)}
               disabled={pending || verificationPending}
             >
               {verificationPending ? "Sending..." : "Resend verification email"}

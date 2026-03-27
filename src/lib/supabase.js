@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { currentAppRole, isRoleAppBuild } from "./appConfig.js";
 import { resolveInstallScope } from "./pwa.js";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
@@ -21,10 +22,12 @@ const BASE_AUTH_STORAGE_KEY = (() => {
   return projectRef ? `sb-${projectRef}-auth-token` : "supabase.auth.token";
 })();
 
-const ROLE_SCOPES = ["student", "vendor", "rider", "admin"];
+const ROLE_SCOPES = ["student", "vendor", "rider", "admin", "web"];
 
 function scopedAuthStorageKey(baseKey, pathname = window.location.pathname) {
-  const scope = resolveInstallScope(pathname);
+  const scope = isRoleAppBuild()
+    ? currentAppRole
+    : resolveInstallScope(pathname);
   return scope ? `${baseKey}-${scope}` : baseKey;
 }
 

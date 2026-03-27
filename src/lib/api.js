@@ -1,6 +1,6 @@
 import { supabase } from "./supabase.js";
 import { validatePassword } from "./passwords.js";
-import { getAppUrl } from "./site.js";
+import { getAuthCallbackUrl, getResetPasswordUrl } from "./appConfig.js";
 import { CURRENT_TERMS_VERSION } from "./terms.js";
 
 const ADMIN_DELAY_THRESHOLDS_MINUTES = {
@@ -286,7 +286,7 @@ export async function signInWithPassword(email, password) {
   return data;
 }
 
-export async function signUp({ email, password, role, full_name, business_name }) {
+export async function signUp({ email, password, role, full_name, business_name, authRole = null }) {
   const nextPassword = validatePassword(password);
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -297,7 +297,7 @@ export async function signUp({ email, password, role, full_name, business_name }
         full_name,
         business_name,
       },
-      emailRedirectTo: `${getAppUrl()}/auth/callback`,
+      emailRedirectTo: getAuthCallbackUrl(authRole ?? role),
     },
   });
 
@@ -312,7 +312,7 @@ export async function signUpWithPassword(payload) {
   return signUp(payload);
 }
 
-export async function requestPasswordReset(email) {
+export async function requestPasswordReset(email, { authRole = null } = {}) {
   const normalizedEmail = String(email ?? "").trim().toLowerCase();
 
   if (!normalizedEmail) {
@@ -321,7 +321,7 @@ export async function requestPasswordReset(email) {
 
   const { data, error } = await withRequestTimeout(
     () => supabase.auth.resetPasswordForEmail(normalizedEmail, {
-      redirectTo: `${getAppUrl()}/reset-password`,
+      redirectTo: getResetPasswordUrl(authRole),
     }),
     CONNECTION_ISSUE_MESSAGE,
   );
@@ -333,7 +333,7 @@ export async function requestPasswordReset(email) {
   return data;
 }
 
-export async function resendVerificationEmail(email) {
+export async function resendVerificationEmail(email, { authRole = null } = {}) {
   const normalizedEmail = String(email ?? "").trim().toLowerCase();
 
   if (!normalizedEmail) {
@@ -345,7 +345,7 @@ export async function resendVerificationEmail(email) {
       type: "signup",
       email: normalizedEmail,
       options: {
-        emailRedirectTo: `${getAppUrl()}/auth/callback`,
+        emailRedirectTo: getAuthCallbackUrl(authRole),
       },
     }),
     CONNECTION_ISSUE_MESSAGE,

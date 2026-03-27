@@ -1,11 +1,11 @@
 {
-  "id": "/rider",
+  "id": "/",
   "name": "ChopBox Rider",
   "short_name": "CB Rider",
   "description": "Rider jobs, delivery flow, and payouts.",
   "display": "standalone",
-  "start_url": "/rider",
-  "scope": "/rider",
+  "start_url": "/",
+  "scope": "/",
   "background_color": "#fcf5e9",
   "theme_color": "#176b4d",
   "icons": [

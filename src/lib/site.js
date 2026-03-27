@@ -1,25 +1,11 @@
-function normalizeUrl(value) {
-  const normalized = String(value ?? "").trim();
-  return normalized ? normalized.replace(/\/$/, "") : "";
-}
+import { getCurrentAppOrigin, getPublicSiteUrl, isWebAppBuild } from "./appConfig.js";
 
 export function getAppUrl() {
-  const configured = normalizeUrl(import.meta.env.VITE_APP_URL);
-
-  if (configured) {
-    return configured;
-  }
-
-  if (typeof window !== "undefined") {
-    return window.location.origin;
-  }
-
-  throw new Error("Missing VITE_APP_URL");
+  return getCurrentAppOrigin();
 }
 
 export function getCanonicalSiteUrl() {
-  const canonical = normalizeUrl(import.meta.env.VITE_SITE_URL);
-  return canonical || getAppUrl();
+  return isWebAppBuild() ? getPublicSiteUrl() : getCurrentAppOrigin();
 }
 
 export function buildCanonicalUrl(pathname = "/") {
