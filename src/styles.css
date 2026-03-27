@@ -731,13 +731,41 @@ p {
 .marketing-shell {
   min-height: 100vh;
   padding: 1rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.marketing-shell::before,
+.marketing-shell::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border-radius: 999px;
+}
+
+.marketing-shell::before {
+  inset: 3rem auto auto -8rem;
+  width: 18rem;
+  height: 18rem;
+  background: radial-gradient(circle, rgba(240, 139, 62, 0.12), transparent 70%);
+  opacity: 0.8;
+}
+
+.marketing-shell::after {
+  inset: 18rem -6rem auto auto;
+  width: 15rem;
+  height: 15rem;
+  background: radial-gradient(circle, rgba(23, 107, 77, 0.08), transparent 70%);
+  opacity: 0.85;
 }
 
 .marketing-page {
   width: min(1120px, 100%);
   margin: 0 auto;
   display: grid;
-  gap: 1rem;
+  gap: 1.05rem;
+  position: relative;
+  z-index: 1;
 }
 
 .marketing-topbar,
@@ -786,6 +814,7 @@ p {
 .marketing-footer p,
 .marketing-signal-cell p,
 .marketing-card p,
+.marketing-quote-card p,
 .marketing-lead {
   color: var(--text-secondary);
 }
@@ -797,30 +826,68 @@ p {
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
+  position: relative;
+  overflow: hidden;
+  animation: chop-page-in 260ms both;
 }
 
 .marketing-hero {
   display: grid;
-  gap: 1.2rem;
-  padding: 1.15rem;
+  gap: 1.25rem;
+  padding: 1.2rem;
+}
+
+.marketing-hero::before,
+.marketing-section::before {
+  content: "";
+  position: absolute;
+  width: 16rem;
+  height: 16rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 139, 62, 0.08), transparent 68%);
+  pointer-events: none;
+}
+
+.marketing-hero::before {
+  inset: auto -5rem -7rem auto;
+}
+
+.marketing-section::before {
+  inset: -9rem auto auto -6rem;
 }
 
 .marketing-hero-copy,
 .marketing-section-heading,
 .marketing-signal-grid,
 .marketing-signal-cell,
-.marketing-card,
-.marketing-footer {
+.marketing-card {
   display: grid;
+}
+
+.marketing-hero > *,
+.marketing-section > *,
+.marketing-footer > * {
+  position: relative;
+  z-index: 1;
 }
 
 .marketing-hero-copy {
   gap: 0.9rem;
   align-content: start;
+  position: relative;
+  z-index: 1;
 }
 
 .marketing-eyebrow {
   margin: 0;
+}
+
+.marketing-tension-line {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--accent-warm-strong);
 }
 
 .marketing-hero h1,
@@ -836,8 +903,18 @@ p {
 }
 
 .marketing-section-heading {
-  gap: 0.3rem;
-  margin-bottom: 0.9rem;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  position: relative;
+  z-index: 1;
+}
+
+.marketing-section-heading::after {
+  content: "";
+  width: min(12rem, 38%);
+  height: 0.55rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(240, 139, 62, 0.22), rgba(23, 107, 77, 0.08));
 }
 
 .marketing-section-heading .eyebrow {
@@ -864,6 +941,8 @@ p {
 
 .marketing-hero-panel {
   min-width: 0;
+  position: relative;
+  z-index: 1;
 }
 
 .marketing-illustration-shell,
@@ -875,12 +954,15 @@ p {
   background:
     radial-gradient(circle at top right, rgba(240, 139, 62, 0.14), transparent 32%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(245, 249, 246, 0.9));
-  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.04);
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.04),
+    var(--shadow-food-glow);
 }
 
 .marketing-illustration-shell {
   display: grid;
   place-items: center;
+  position: relative;
 }
 
 .marketing-illustration {
@@ -888,11 +970,13 @@ p {
   max-height: 280px;
   display: block;
   object-fit: contain;
+  filter: drop-shadow(0 16px 28px rgba(18, 41, 32, 0.1));
 }
 
 .marketing-signal-card {
   display: grid;
   gap: 0.9rem;
+  position: relative;
 }
 
 .marketing-signal-topline {
@@ -902,7 +986,7 @@ p {
 
 .marketing-signal-grid,
 .marketing-grid {
-  gap: 0.8rem;
+  gap: 0.85rem;
 }
 
 .marketing-grid {
@@ -912,10 +996,27 @@ p {
 .marketing-signal-cell,
 .marketing-card {
   gap: 0.6rem;
-  padding: 0.95rem;
+  padding: 1rem;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: inset 0 0 0 1px rgba(20, 49, 39, 0.05);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
+    0 14px 26px rgba(18, 41, 32, 0.06),
+    0 8px 18px rgba(240, 139, 62, 0.04);
+  transition:
+    transform var(--transition-slow),
+    box-shadow var(--transition-slow),
+    border-color var(--transition-slow),
+    background-color var(--transition-slow);
+}
+
+.marketing-signal-cell:hover,
+.marketing-card:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
+    0 20px 34px rgba(18, 41, 32, 0.08),
+    0 12px 20px rgba(240, 139, 62, 0.07);
 }
 
 .marketing-card-step {
@@ -938,7 +1039,7 @@ p {
 }
 
 .marketing-section {
-  padding: 1.1rem;
+  padding: 1.15rem;
 }
 
 .marketing-grid-tight .marketing-card {
@@ -957,7 +1058,179 @@ p {
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 244, 238, 0.92));
 }
 
+.marketing-mc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  padding: 0.38rem 0.72rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(23, 107, 77, 0.1), rgba(23, 107, 77, 0.06));
+  border: 1px solid rgba(23, 107, 77, 0.12);
+  color: var(--accent-strong);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.marketing-mc-dot {
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-warm) 0%, var(--accent) 100%);
+  box-shadow: 0 0 0 4px rgba(240, 139, 62, 0.08);
+}
+
+.marketing-hero-visual {
+  align-items: stretch;
+}
+
+.marketing-balance-card,
+.marketing-preview-balance,
+.marketing-quote-card {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(20, 49, 39, 0.06);
+  box-shadow:
+    0 18px 34px rgba(18, 41, 32, 0.08),
+    0 12px 18px rgba(240, 139, 62, 0.06);
+}
+
+.marketing-balance-card {
+  position: absolute;
+  inset: auto 1rem 1rem 1rem;
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.95rem;
+  border-radius: 20px;
+  backdrop-filter: blur(10px);
+}
+
+.marketing-balance-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.marketing-balance-caption,
+.marketing-preview-balance-label {
+  color: var(--text-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.marketing-balance-card strong,
+.marketing-preview-balance strong {
+  font-size: clamp(1.9rem, 7vw, 2.7rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-family: var(--font-display);
+}
+
+.marketing-balance-card p {
+  margin: 0;
+  max-width: 20rem;
+  color: var(--text-secondary);
+}
+
+.marketing-conversion-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  width: fit-content;
+  padding: 0.5rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(247, 246, 242, 0.94);
+  border: 1px solid rgba(20, 49, 39, 0.06);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.marketing-preview-card {
+  overflow: hidden;
+}
+
+.marketing-preview-balance {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.95rem;
+  border-radius: 18px;
+}
+
+.marketing-floating-token {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.08) 34%),
+    linear-gradient(135deg, rgba(240, 139, 62, 0.94), rgba(23, 107, 77, 0.96));
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  box-shadow:
+    0 18px 26px rgba(18, 41, 32, 0.14),
+    0 0 0 8px rgba(240, 139, 62, 0.06);
+  animation: chop-fade-in 260ms both, chop-steam-drift 5.2s ease-in-out infinite;
+}
+
+.marketing-steam {
+  position: absolute;
+  width: 3.4rem;
+  height: 1.3rem;
+  border-radius: 999px;
+  border-top: 2px solid rgba(240, 139, 62, 0.2);
+  border-right: 2px solid transparent;
+  border-left: 2px solid transparent;
+  opacity: 0.18;
+  animation: chop-steam-drift 4.6s ease-in-out infinite;
+}
+
+.marketing-steam-one {
+  top: 1rem;
+  right: 4.6rem;
+}
+
+.marketing-steam-two {
+  top: 1.7rem;
+  right: 5.7rem;
+  animation-delay: 420ms;
+}
+
+.marketing-quote-card {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 0.95rem;
+  padding: 1rem;
+  border-radius: 20px;
+}
+
+.marketing-quote-card p {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.marketing-quote-card strong {
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
 .marketing-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
   padding: 1rem 1.1rem;
 }
 
@@ -965,6 +1238,25 @@ p {
   color: var(--accent-strong);
   font-weight: 700;
   text-decoration: none;
+}
+
+@media (min-width: 820px) {
+  .marketing-hero {
+    grid-template-columns: minmax(0, 1.02fr) minmax(320px, 0.98fr);
+    align-items: stretch;
+  }
+
+  .marketing-grid,
+  .marketing-signal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .marketing-section-trust .marketing-grid,
+  .marketing-section-problem .marketing-grid,
+  .marketing-section-solution .marketing-grid,
+  .marketing-grid-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .app-shell {

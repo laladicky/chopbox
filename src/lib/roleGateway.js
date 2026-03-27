@@ -154,11 +154,11 @@ export function resolveRoleRouteRedirect({
   }
 
   if (!session?.user) {
-    if (pathname === "/student" || pathname === "/admin") {
+    if (pathname === "/admin") {
       return "/start";
     }
 
-    if ((pathname === "/vendor" || pathname === "/rider") && !isStandalone) {
+    if ((pathname === "/student" || pathname === "/vendor" || pathname === "/rider") && !isStandalone) {
       return null;
     }
 

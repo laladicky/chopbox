@@ -664,17 +664,24 @@ function pageMetadata(pathname, profileRole) {
     };
   }
 
+  if (pathname === "/student" && !profileRole) {
+    return {
+      title: "ChopBox for Students | Meal Credits that stay for food",
+      description: "ChopBox turns money into Meal Credits so students can keep food money focused on meals, campus vendors, and delivery that fits real campus movement.",
+    };
+  }
+
   if (pathname === "/vendor" && !profileRole) {
     return {
-      title: "ChopBox for Vendors | Reach campus demand with less friction",
-      description: "ChopBox helps campus vendors manage student orders with clearer kitchen flow and cleaner delivery handoff.",
+      title: "ChopBox for Vendors | Meal-ready campus demand",
+      description: "ChopBox helps campus vendors serve students whose food money is already set aside through Meal Credits, with clearer kitchen flow and cleaner delivery handoff.",
     };
   }
 
   if (pathname === "/rider" && !profileRole) {
     return {
-      title: "ChopBox for Riders | Clearer campus delivery flow",
-      description: "ChopBox gives campus riders a cleaner pickup, delivery, and earnings workflow built around student orders.",
+      title: "ChopBox for Riders | Clearer campus meal delivery",
+      description: "ChopBox gives campus riders a clearer pickup, drop-off, and confirmation flow built around student Meal Credit orders.",
     };
   }
 
@@ -3238,6 +3245,18 @@ export default function App() {
           <PublicLandingPage
             variant="vendor"
             onPrimaryAction={() => openStartGateway("vendor")}
+            onSecondaryAction={() => navigateTo("/")}
+          />
+        </Suspense>
+      );
+    }
+
+    if (webAppBuild && pathname === "/student" && !standaloneDisplayMode) {
+      return (
+        <Suspense fallback={<FullScreenLoader message="Loading student info..." />}>
+          <PublicLandingPage
+            variant="student"
+            onPrimaryAction={() => openStartGateway("student")}
             onSecondaryAction={() => navigateTo("/")}
           />
         </Suspense>
