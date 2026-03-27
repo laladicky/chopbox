@@ -15,10 +15,10 @@ const LANDING_VARIANTS = {
   home: {
     roleLabel: "Student",
     eyebrow: "Campus meal access",
-    tension: "Food money doesn't always go to food.",
+    tension: "Food money doesn't always reach food.",
     title: "Never skip a meal again.",
     description:
-      "ChopBox turns the money you set aside into Meal Credits, so your food balance stays ready for food when campus life gets chaotic.",
+      "ChopBox converts your food budget into Meal Credits — a protected balance locked for campus meals, no matter how busy your day gets.",
     primaryLabel: "Start Ordering",
     secondaryLabel: "For Vendors",
     tertiaryLabel: "For Riders",
@@ -29,13 +29,13 @@ const LANDING_VARIANTS = {
     heroSignalTitle: "Money becomes Meal Credits before the order.",
     heroSignals: [
       {
-        title: "Food budget stays protected",
-        description: "The balance is set aside for meals, not random spending that happens during the day.",
+        title: "Your food budget stays protected",
+        description: "Meal Credits are locked for food — they can't drift into airtime, transport, or anything else.",
         icon: WalletMinimal,
       },
       {
-        title: "Campus vendors stay close",
-        description: "You order from familiar places with delivery built around the routes you actually use.",
+        title: "Campus vendors are already close",
+        description: "Order from the vendors you know, with delivery built around the routes you actually use.",
         icon: Store,
       },
     ],
@@ -43,23 +43,23 @@ const LANDING_VARIANTS = {
       {
         id: "problem",
         eyebrow: "Why students feel the gap",
-        title: "When a day gets hard, meals are usually the first thing to slip.",
+        title: "When a day gets hard, food is usually the first thing to slip.",
         lead:
-          "The problem is not just hunger. It is the way food money disappears, timing breaks down, and ordering still feels harder than it should.",
+          "The problem is not just hunger. It's the way food money disappears before an order is even placed — and how hard it becomes to recover.",
         cards: [
           {
-            title: "Food money leaks away",
-            description: "You set money aside for lunch, then transport, airtime, and little daily costs eat it before you place the order.",
+            title: "Food money quietly leaks",
+            description: "You set money aside for lunch, then transport, airtime, and small costs eat it before you place the order.",
             icon: WalletMinimal,
           },
           {
-            title: "Long days turn into missed meals",
-            description: "A lab, lecture block, or project stretch can push food so far back that you end up skipping it entirely.",
+            title: "Long days become skipped meals",
+            description: "A lab block, lecture stretch, or project crunch pushes food so far back that skipping feels easier.",
             icon: Clock3,
           },
           {
-            title: "Campus ordering still feels scattered",
-            description: "The food is nearby, but menus, payment, and delivery timing often do not line up when you are actually hungry.",
+            title: "Campus ordering feels scattered",
+            description: "The food is nearby — but menus, payment, and delivery timing rarely line up when you're actually hungry.",
             icon: GraduationCap,
           },
         ],
@@ -69,23 +69,23 @@ const LANDING_VARIANTS = {
         eyebrow: "The ChopBox system",
         title: "Money becomes Meal Credits.",
         lead:
-          "Meal Credits make food money behave like food money. The amount you set aside stays inside the campus meal system until it becomes an order.",
+          "Meal Credits are not a wallet balance. They are food money that has already made its commitment — held inside the campus meal system until they become an order.",
         cards: [
           {
-            title: "Meal Credits stay for meals",
-            description: "They are not a normal wallet balance, so they do not quietly drift into non-food spending.",
+            title: "MC stays for meals only",
+            description: "Once converted, Meal Credits cannot be spent on anything but food — by design, not by discipline.",
             icon: WalletMinimal,
             badge: "MC rule",
           },
           {
-            title: "Orders start with real intent",
-            description: "Campus vendors see demand from students who already set aside money for food.",
+            title: "Campus demand becomes real",
+            description: "Vendors see orders backed by money already set aside — not hopeful requests from students still deciding.",
             icon: Store,
             badge: "Campus demand",
           },
           {
             title: "Delivery fits campus movement",
-            description: "Pickup, drop-off, and order tracking stay connected in one flow built around hostels, lecture blocks, and meet points.",
+            description: "Pickup, drop-off, and tracking stay connected in one flow built around hostels, lecture blocks, and real meet points.",
             icon: MapPin,
             badge: "Campus flow",
           },
@@ -94,45 +94,72 @@ const LANDING_VARIANTS = {
       {
         id: "how",
         eyebrow: "How it works",
-        title: "A meal routine that holds together under pressure.",
+        title: "Three steps. One meal routine that holds.",
         lead:
-          "ChopBox is not a normal wallet. It is a feeding system that keeps meal money inside the path to food.",
+          "ChopBox is not a delivery app. It is a feeding system that keeps your food budget inside the path to food — from top-up to table.",
         cards: [
           {
             title: "Convert money into Meal Credits",
-            description: "Set your food budget aside first, so the amount is ready when you need a meal.",
+            description: "Set your food budget aside first. The balance is protected and ready when hunger arrives.",
             icon: WalletMinimal,
             step: "01",
           },
           {
-            title: "Order from nearby campus vendors",
-            description: "Pick a familiar vendor, place the order, and keep the food journey visible from the start.",
+            title: "Order from campus vendors",
+            description: "Pick a familiar vendor, browse the menu, and place your order with your Meal Credits.",
             icon: Store,
             step: "02",
           },
           {
             title: "Track prep and delivery",
-            description: "Follow the handoff from vendor to rider until the meal reaches your drop-off point.",
+            description: "Follow your meal from vendor to rider until it reaches your drop-off point.",
             icon: Bike,
             step: "03",
           },
         ],
       },
       {
-        id: "trust",
-        eyebrow: "Built for campus reality",
-        title: "Designed for repeat campus use, not one-off delivery hype.",
+        id: "roles",
+        eyebrow: "Built for everyone on campus",
+        title: "One system. Three clear roles.",
         lead:
-          "ChopBox is framed as a campus feeding system from the start, with separate student, vendor, and rider flows that stay clear as real usage grows.",
+          "Students order. Vendors prepare. Riders deliver. Each role has its own focused app — so nothing gets confused when campus gets busy.",
         cards: [
           {
-            title: "Campus-first pilot framing",
-            description: "The product is shaped around lunch breaks, hostel routines, and the short movement loops that define student eating habits.",
+            title: "Students",
+            description: "Convert money into Meal Credits, browse campus vendors, and track every meal from order to drop-off.",
+            icon: GraduationCap,
+            roleTag: "Primary",
+          },
+          {
+            title: "Vendors",
+            description: "See MC-backed orders in a clean kitchen view. Prepare, update, and hand off without the scramble.",
+            icon: Store,
+            roleTag: "Kitchen",
+          },
+          {
+            title: "Riders",
+            description: "Pick up ready meals with clear context, deliver to confirmed campus points, and track completion.",
+            icon: Bike,
+            roleTag: "Delivery",
+          },
+        ],
+      },
+      {
+        id: "trust",
+        eyebrow: "Built for campus reality",
+        title: "Designed for repeat use — not one-off delivery hype.",
+        lead:
+          "ChopBox is shaped around the way campus life actually works: lunch windows, hostel clusters, lecture-day routines, and the short loops that define student eating.",
+        cards: [
+          {
+            title: "Campus-first from the ground up",
+            description: "Every decision — from Meal Credits to rider flow — is built around the hostel, canteen, and lecture block reality of student life.",
             icon: GraduationCap,
           },
           {
             title: "Operational clarity by role",
-            description: "Students, vendors, and riders each open into their own ChopBox app so the system stays understandable in daily use.",
+            description: "Students, vendors, and riders each open into their own ChopBox surface — so the system stays understandable as real usage grows.",
             icon: ReceiptText,
           },
         ],
@@ -146,10 +173,10 @@ const LANDING_VARIANTS = {
   student: {
     roleLabel: "Student",
     eyebrow: "For students",
-    tension: "Food money doesn't always go to food.",
+    tension: "Food money doesn't always reach food.",
     title: "Never skip a meal again.",
     description:
-      "ChopBox turns the money you set aside into Meal Credits, so your food balance stays ready for food when campus life gets chaotic.",
+      "ChopBox converts your food budget into Meal Credits — a protected balance locked for campus meals, so your money goes where it's supposed to.",
     primaryLabel: "Start with ChopBox",
     secondaryLabel: "Back to ChopBox",
     tertiaryLabel: null,
@@ -161,12 +188,12 @@ const LANDING_VARIANTS = {
     heroSignals: [
       {
         title: "Meal money stays visible",
-        description: "You can see the balance that is still protected for food.",
+        description: "Your protected food balance is always right there — clear and ready.",
         icon: WalletMinimal,
       },
       {
         title: "Campus delivery stays close",
-        description: "The flow is shaped around nearby vendors and real drop-off points.",
+        description: "Shaped around nearby vendors and real campus drop-off points.",
         icon: MapPin,
       },
     ],
@@ -178,23 +205,23 @@ const LANDING_VARIANTS = {
     tension: "Rush hour gets messy when demand shows up half-ready.",
     title: "Serve campus demand without the scramble.",
     description:
-      "ChopBox helps campus demand arrive meal-ready by turning student money into Meal Credits before the order enters your kitchen flow.",
+      "ChopBox helps campus demand arrive meal-ready by converting student money into Meal Credits before the order enters your kitchen.",
     primaryLabel: "Start with ChopBox",
     secondaryLabel: "Back to ChopBox",
     tertiaryLabel: null,
     heroBalance: 280,
     heroLabel: "MC-backed orders queued",
     heroSignalLabel: "Campus demand",
-    heroSignalTitle: "Food spend is already committed before service starts.",
+    heroSignalTitle: "Food spend is committed before service starts.",
     heroSignals: [
       {
         title: "Students arrive ready to order",
-        description: "Meal Credits keep food spend focused, which makes campus demand feel more real.",
+        description: "Meal Credits keep food spend focused — campus demand feels more real.",
         icon: WalletMinimal,
       },
       {
         title: "Kitchen flow stays clearer",
-        description: "Placed, preparing, and ready orders stay easier to sort during lunch peaks.",
+        description: "Placed, preparing, and ready orders are easier to sort during lunch peaks.",
         icon: ReceiptText,
       },
       {
@@ -213,12 +240,12 @@ const LANDING_VARIANTS = {
         cards: [
           {
             title: "Rush hour becomes guesswork",
-            description: "Students ask, browse, and disappear when ordering and payment are still scattered across too many steps.",
+            description: "Students browse and disappear when ordering and payment are still scattered across too many steps.",
             icon: Store,
           },
           {
             title: "Kitchen status gets blurry",
-            description: "Accepted, preparing, and ready meals can start to feel the same when staff are moving fast.",
+            description: "Accepted, preparing, and ready meals start to feel the same when staff are moving fast.",
             icon: ReceiptText,
           },
           {
@@ -233,23 +260,23 @@ const LANDING_VARIANTS = {
         eyebrow: "Why the system works",
         title: "Meal Credits make demand feel more committed.",
         lead:
-          "Students set aside food money before they order, so ChopBox starts with more intention and carries that clarity through kitchen and delivery flow.",
+          "Students set aside food money before they order, so ChopBox starts with more intention and carries that clarity through kitchen and delivery.",
         cards: [
           {
             title: "Orders begin with protected food spend",
-            description: "Students are not deciding whether to spend on food at the very last second. The meal balance is already there.",
+            description: "Students are not deciding whether to spend on food at the last second. The balance is already there.",
             icon: WalletMinimal,
             badge: "MC demand",
           },
           {
             title: "Kitchen visibility improves",
-            description: "The app gives your team a cleaner way to see what has arrived, what is in progress, and what is ready to go.",
+            description: "Your team sees what has arrived, what is in progress, and what is ready — in one clear view.",
             icon: ReceiptText,
             badge: "Kitchen flow",
           },
           {
             title: "Delivery handoff stays connected",
-            description: "Vendor and rider actions stay in the same campus order path instead of breaking into side conversations.",
+            description: "Vendor and rider actions stay in the same campus order path, not scattered across side conversations.",
             icon: Bike,
             badge: "Campus ops",
           },
@@ -276,7 +303,7 @@ const LANDING_VARIANTS = {
           },
           {
             title: "Prepare and hand off with clarity",
-            description: "Mark the order ready and move it into rider pickup without losing track of the job.",
+            description: "Mark the order ready and move it into rider pickup without losing track.",
             icon: Bike,
             step: "03",
           },
@@ -291,12 +318,12 @@ const LANDING_VARIANTS = {
         cards: [
           {
             title: "Campus meal rhythm",
-            description: "The system is designed for concentrated lunch traffic, not broad city delivery assumptions.",
+            description: "Designed for concentrated lunch traffic — not broad city delivery assumptions.",
             icon: Clock3,
           },
           {
             title: "Role-separated operations",
-            description: "Students, vendors, riders, and admins each get a focused app so the workflow stays clean as volume grows.",
+            description: "Students, vendors, riders, and admins each get a focused app so workflow stays clean as volume grows.",
             icon: Store,
           },
         ],
@@ -313,7 +340,7 @@ const LANDING_VARIANTS = {
     tension: "Campus delivery gets harder when pickup and drop-off context arrive too late.",
     title: "Run campus deliveries with more clarity.",
     description:
-      "ChopBox keeps student meal demand, vendor readiness, and rider flow inside one campus system, so delivery work feels less scattered from pickup to handoff.",
+      "ChopBox keeps student meal demand, vendor readiness, and rider flow inside one campus system — so delivery work feels less scattered from pickup to handoff.",
     primaryLabel: "Start with ChopBox",
     secondaryLabel: "Back to ChopBox",
     tertiaryLabel: null,
@@ -348,17 +375,17 @@ const LANDING_VARIANTS = {
         cards: [
           {
             title: "Pickup delays steal momentum",
-            description: "You arrive at the vendor and still need to confirm what is ready, what is missing, and what you are actually taking.",
+            description: "You arrive at the vendor and still need to confirm what is ready, what is missing, and what you are taking.",
             icon: Store,
           },
           {
             title: "Drop-offs shift with campus movement",
-            description: "Lecture blocks, hostels, and meeting points change fast, so vague handoff details cost real time.",
+            description: "Lecture blocks, hostels, and meeting points change fast — vague handoff details cost real time.",
             icon: MapPin,
           },
           {
             title: "Status confusion affects earnings",
-            description: "When delivery progress is unclear, riders feel the delay immediately in both coordination and payout visibility.",
+            description: "When delivery progress is unclear, riders feel the delay in both coordination and payout visibility.",
             icon: WalletMinimal,
           },
         ],
@@ -368,11 +395,11 @@ const LANDING_VARIANTS = {
         eyebrow: "Why the system works",
         title: "Meal Credits keep the whole job inside a food-first flow.",
         lead:
-          "Because students set food money aside before ordering, the rider flow starts from committed meal demand and stays easier to follow all the way to delivery confirmation.",
+          "Because students set food money aside before ordering, the rider flow starts from committed meal demand and stays easier to follow all the way to confirmation.",
         cards: [
           {
             title: "Orders start with protected meal spend",
-            description: "You are moving a real food order, not chasing a loose request that may fall apart halfway through.",
+            description: "You are moving a real food order — not chasing a loose request that may fall apart halfway through.",
             icon: WalletMinimal,
             badge: "MC system",
           },
@@ -384,7 +411,7 @@ const LANDING_VARIANTS = {
           },
           {
             title: "Delivery stays accountable",
-            description: "The job continues through confirmation, which helps the system keep delivery outcomes traceable.",
+            description: "The job continues through confirmation, keeping delivery outcomes traceable for everyone.",
             icon: Bike,
             badge: "Confirmed handoff",
           },
@@ -554,7 +581,63 @@ function LandingHeroPanel({ content, variant }) {
   );
 }
 
+function MCFlowDiagram() {
+  return (
+    <div className="marketing-mc-flow">
+      <div className="marketing-mc-flow-step">
+        <div className="marketing-mc-flow-icon marketing-mc-flow-icon-money">
+          <WalletMinimal size={20} strokeWidth={1.8} />
+        </div>
+        <span className="marketing-mc-flow-label">Your money</span>
+      </div>
+      <div className="marketing-mc-flow-arrow">
+        <ArrowRight size={18} strokeWidth={2} />
+        <span>converts to</span>
+      </div>
+      <div className="marketing-mc-flow-step marketing-mc-flow-step-mc">
+        <div className="marketing-mc-flow-icon marketing-mc-flow-icon-mc">
+          <span>MC</span>
+        </div>
+        <span className="marketing-mc-flow-label">Meal Credits</span>
+      </div>
+      <div className="marketing-mc-flow-arrow">
+        <ArrowRight size={18} strokeWidth={2} />
+        <span>becomes</span>
+      </div>
+      <div className="marketing-mc-flow-step">
+        <div className="marketing-mc-flow-icon marketing-mc-flow-icon-food">
+          <Store size={20} strokeWidth={1.8} />
+        </div>
+        <span className="marketing-mc-flow-label">Your meal</span>
+      </div>
+    </div>
+  );
+}
+
+function RoleCard({ card }) {
+  const Icon = card.icon;
+  const isStudent = card.roleTag === "Primary";
+
+  return (
+    <article className={`marketing-role-card ${isStudent ? "marketing-role-card-primary" : ""}`}>
+      <div className="marketing-role-card-top">
+        <span className="section-icon-badge marketing-role-icon">
+          <Icon size={18} strokeWidth={1.9} />
+        </span>
+        <span className={`marketing-role-tag ${isStudent ? "marketing-role-tag-primary" : ""}`}>
+          {card.roleTag}
+        </span>
+      </div>
+      <h3>{card.title}</h3>
+      <p>{card.description}</p>
+    </article>
+  );
+}
+
 function LandingSection({ section }) {
+  const isRoles = section.id === "roles";
+  const isSolution = section.id === "solution";
+
   return (
     <section className={`marketing-section marketing-section-${section.id}`}>
       <div className="marketing-section-heading">
@@ -563,9 +646,15 @@ function LandingSection({ section }) {
         <p className="marketing-lead">{section.lead}</p>
       </div>
 
-      <div className={`marketing-grid ${section.id === "how" ? "marketing-grid-steps" : ""}`}>
+      {isSolution && <MCFlowDiagram />}
+
+      <div className={`marketing-grid ${section.id === "how" ? "marketing-grid-steps" : ""} ${isRoles ? "marketing-roles-grid" : ""}`}>
         {section.cards.map((card) => {
           const Icon = card.icon;
+
+          if (isRoles) {
+            return <RoleCard key={card.title} card={card} />;
+          }
 
           return (
             <article className="marketing-card" key={card.title}>
@@ -645,7 +734,7 @@ export default function PublicLandingPage({
             <div className="marketing-highlight-strip">
               <MealCreditsBadge>Meal Credits</MealCreditsBadge>
               <span className="status-pill neutral">Food-only balance</span>
-              <span className="status-pill neutral">Campus delivery flow</span>
+              <span className="status-pill neutral">Campus delivery</span>
             </div>
           </div>
 
@@ -654,9 +743,27 @@ export default function PublicLandingPage({
           </div>
         </section>
 
-        {content.sections.map((section) => (
+        {content.sections && content.sections.map((section) => (
           <LandingSection key={section.id} section={section} />
         ))}
+
+        {variant === "home" && (
+          <section className="marketing-section marketing-section-final-cta">
+            <div className="marketing-final-cta-inner">
+              <div className="marketing-final-cta-copy">
+                <MealCreditsBadge>Get started today</MealCreditsBadge>
+                <h2>Your food budget, finally working for you.</h2>
+                <p className="marketing-lead">
+                  Convert money into Meal Credits, order from campus vendors you know, and never let a busy day become a skipped meal.
+                </p>
+              </div>
+              <button type="button" className="marketing-final-cta-btn" onClick={onPrimaryAction}>
+                Start Ordering
+                <ArrowRight size={18} strokeWidth={2} />
+              </button>
+            </div>
+          </section>
+        )}
 
         <footer className="marketing-footer">
           <div>
@@ -664,8 +771,7 @@ export default function PublicLandingPage({
             <p>Meal Credits keep food money inside the path to food.</p>
           </div>
           <p>
-            Contact:
-            {" "}
+            Contact:{" "}
             <a href="mailto:hello@chopbox.club">hello@chopbox.club</a>
           </p>
         </footer>

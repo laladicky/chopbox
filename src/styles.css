@@ -1,11 +1,11 @@
 :root {
-  font-family: Inter, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: "DM Sans", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   color: #143127;
   background: linear-gradient(180deg, #f7f6f2 0%, #f6f3ee 100%);
   line-height: 1.5;
   font-weight: 400;
-  --font-sans: Inter, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  --font-display: Manrope, Inter, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  --font-sans: "DM Sans", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  --font-display: "DM Sans", Manrope, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   --page-base: #f7f6f2;
   --accent: #176b4d;
   --accent-strong: #114f39;
@@ -728,9 +728,11 @@ p {
   margin-left: auto;
 }
 
+/* ─── MARKETING / LANDING PAGE ─────────────────────────────────────────── */
+
 .marketing-shell {
   min-height: 100vh;
-  padding: 1rem;
+  padding: 0.75rem;
   position: relative;
   overflow: hidden;
 }
@@ -745,28 +747,30 @@ p {
 
 .marketing-shell::before {
   inset: 3rem auto auto -8rem;
-  width: 18rem;
-  height: 18rem;
-  background: radial-gradient(circle, rgba(240, 139, 62, 0.12), transparent 70%);
-  opacity: 0.8;
+  width: 22rem;
+  height: 22rem;
+  background: radial-gradient(circle, rgba(240, 139, 62, 0.14), transparent 70%);
+  opacity: 0.7;
 }
 
 .marketing-shell::after {
-  inset: 18rem -6rem auto auto;
-  width: 15rem;
-  height: 15rem;
-  background: radial-gradient(circle, rgba(23, 107, 77, 0.08), transparent 70%);
-  opacity: 0.85;
+  inset: 22rem -6rem auto auto;
+  width: 18rem;
+  height: 18rem;
+  background: radial-gradient(circle, rgba(23, 107, 77, 0.1), transparent 70%);
+  opacity: 0.8;
 }
 
 .marketing-page {
-  width: min(1120px, 100%);
+  width: min(1140px, 100%);
   margin: 0 auto;
   display: grid;
-  gap: 1.05rem;
+  gap: 0.85rem;
   position: relative;
   z-index: 1;
 }
+
+/* ── Topbar ── */
 
 .marketing-topbar,
 .marketing-footer {
@@ -777,47 +781,61 @@ p {
   flex-wrap: wrap;
 }
 
+.marketing-topbar {
+  padding: 0.6rem 0.85rem;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 14px rgba(18, 41, 32, 0.05);
+  animation: chop-page-in 200ms both;
+}
+
 .marketing-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.72rem;
 }
 
 .marketing-brand-mark {
   width: 2.6rem;
   height: 2.6rem;
-  border-radius: 16px;
+  border-radius: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--accent-strong) 0%, var(--accent) 100%);
+  background:
+    radial-gradient(circle at 35% 32%, rgba(255, 255, 255, 0.22), transparent 48%),
+    linear-gradient(145deg, var(--accent-strong) 0%, var(--accent) 100%);
   color: #fff;
   font-family: var(--font-display);
   font-size: 1rem;
   font-weight: 800;
   letter-spacing: -0.03em;
-  box-shadow: 0 14px 24px rgba(18, 41, 32, 0.12);
+  box-shadow:
+    0 10px 22px rgba(18, 41, 32, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .marketing-brand-copy {
   display: grid;
-  gap: 0.05rem;
+  gap: 0.04rem;
 }
 
 .marketing-brand-copy strong {
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 1.18rem;
   line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
 }
 
-.marketing-brand-copy span,
-.marketing-footer p,
-.marketing-signal-cell p,
-.marketing-card p,
-.marketing-quote-card p,
-.marketing-lead {
-  color: var(--text-secondary);
+.marketing-brand-copy span {
+  color: var(--text-muted);
+  font-size: 0.8rem;
 }
+
+/* ── Section base ── */
 
 .marketing-hero,
 .marketing-section,
@@ -828,23 +846,21 @@ p {
   box-shadow: var(--shadow-card);
   position: relative;
   overflow: hidden;
-  animation: chop-page-in 260ms both;
+  animation: chop-page-in 280ms both;
 }
 
-.marketing-hero {
-  display: grid;
-  gap: 1.25rem;
-  padding: 1.2rem;
+.marketing-section {
+  animation-delay: 60ms;
 }
 
 .marketing-hero::before,
 .marketing-section::before {
   content: "";
   position: absolute;
-  width: 16rem;
-  height: 16rem;
+  width: 18rem;
+  height: 18rem;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(240, 139, 62, 0.08), transparent 68%);
+  background: radial-gradient(circle, rgba(240, 139, 62, 0.07), transparent 68%);
   pointer-events: none;
 }
 
@@ -856,14 +872,6 @@ p {
   inset: -9rem auto auto -6rem;
 }
 
-.marketing-hero-copy,
-.marketing-section-heading,
-.marketing-signal-grid,
-.marketing-signal-cell,
-.marketing-card {
-  display: grid;
-}
-
 .marketing-hero > *,
 .marketing-section > *,
 .marketing-footer > * {
@@ -871,8 +879,17 @@ p {
   z-index: 1;
 }
 
+/* ── Hero ── */
+
+.marketing-hero {
+  display: grid;
+  gap: 1.4rem;
+  padding: 1.35rem;
+}
+
 .marketing-hero-copy {
-  gap: 0.9rem;
+  display: grid;
+  gap: 1rem;
   align-content: start;
   position: relative;
   z-index: 1;
@@ -884,10 +901,11 @@ p {
 
 .marketing-tension-line {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.98rem;
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.018em;
   color: var(--accent-warm-strong);
+  opacity: 0.9;
 }
 
 .marketing-hero h1,
@@ -898,45 +916,31 @@ p {
 }
 
 .marketing-hero h1 {
-  font-size: clamp(2.35rem, 10vw, 4.6rem);
-  line-height: 0.94;
-}
-
-.marketing-section-heading {
-  gap: 0.35rem;
-  margin-bottom: 1rem;
-  position: relative;
-  z-index: 1;
-}
-
-.marketing-section-heading::after {
-  content: "";
-  width: min(12rem, 38%);
-  height: 0.55rem;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(240, 139, 62, 0.22), rgba(23, 107, 77, 0.08));
-}
-
-.marketing-section-heading .eyebrow {
-  margin: 0;
+  font-size: clamp(2.6rem, 10vw, 5rem);
+  line-height: 0.92;
+  color: var(--text-primary);
 }
 
 .marketing-lead {
   margin: 0;
-  max-width: 34rem;
-  font-size: 1.02rem;
+  max-width: 36rem;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
 }
 
 .marketing-cta-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.7rem;
+  padding-top: 0.2rem;
 }
 
 .marketing-highlight-strip {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  padding-top: 0.1rem;
 }
 
 .marketing-hero-panel {
@@ -945,44 +949,40 @@ p {
   z-index: 1;
 }
 
-.marketing-illustration-shell,
-.marketing-signal-card {
-  height: 100%;
-  min-height: 280px;
-  padding: 1rem;
-  border-radius: calc(var(--radius-xl) - 4px);
-  background:
-    radial-gradient(circle at top right, rgba(240, 139, 62, 0.14), transparent 32%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(245, 249, 246, 0.9));
-  box-shadow:
-    inset 0 0 0 1px rgba(20, 49, 39, 0.04),
-    var(--shadow-food-glow);
+/* ── Section headings ── */
+
+.marketing-section {
+  padding: 1.35rem;
 }
 
-.marketing-illustration-shell {
+.marketing-section-heading {
   display: grid;
-  place-items: center;
+  gap: 0.42rem;
+  margin-bottom: 1.25rem;
   position: relative;
+  z-index: 1;
 }
 
-.marketing-illustration {
-  width: min(100%, 380px);
-  max-height: 280px;
-  display: block;
-  object-fit: contain;
-  filter: drop-shadow(0 16px 28px rgba(18, 41, 32, 0.1));
+.marketing-section-heading::after {
+  content: "";
+  width: min(10rem, 34%);
+  height: 0.5rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(240, 139, 62, 0.28), rgba(23, 107, 77, 0.06));
+  margin-top: 0.1rem;
 }
 
-.marketing-signal-card {
-  display: grid;
-  gap: 0.9rem;
-  position: relative;
+.marketing-section-heading .eyebrow {
+  margin: 0;
 }
 
-.marketing-signal-topline {
-  display: grid;
-  gap: 0.45rem;
+.marketing-section-heading h2 {
+  font-size: clamp(1.75rem, 5vw, 2.8rem);
+  line-height: 1.04;
+  max-width: 20ch;
 }
+
+/* ── Grid + Cards ── */
 
 .marketing-signal-grid,
 .marketing-grid {
@@ -995,51 +995,57 @@ p {
 
 .marketing-signal-cell,
 .marketing-card {
-  gap: 0.6rem;
-  padding: 1rem;
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.1rem;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.93);
   box-shadow:
-    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
-    0 14px 26px rgba(18, 41, 32, 0.06),
-    0 8px 18px rgba(240, 139, 62, 0.04);
+    inset 0 0 0 1px rgba(20, 49, 39, 0.055),
+    0 12px 24px rgba(18, 41, 32, 0.055),
+    0 6px 14px rgba(240, 139, 62, 0.035);
   transition:
     transform var(--transition-slow),
-    box-shadow var(--transition-slow),
-    border-color var(--transition-slow),
-    background-color var(--transition-slow);
+    box-shadow var(--transition-slow);
 }
 
 .marketing-signal-cell:hover,
 .marketing-card:hover {
   transform: translateY(-3px);
   box-shadow:
-    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
-    0 20px 34px rgba(18, 41, 32, 0.08),
-    0 12px 20px rgba(240, 139, 62, 0.07);
+    inset 0 0 0 1px rgba(20, 49, 39, 0.06),
+    0 20px 36px rgba(18, 41, 32, 0.08),
+    0 10px 20px rgba(240, 139, 62, 0.07);
 }
 
 .marketing-card-step {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 800;
-  letter-spacing: 0.1em;
-  color: var(--text-soft);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-warm);
+  background: rgba(240, 139, 62, 0.1);
+  border-radius: 999px;
+  padding: 0.25rem 0.6rem;
+  width: fit-content;
 }
 
 .marketing-card h3,
-.marketing-point-card p,
 .marketing-signal-cell strong {
   margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 1.25;
+  color: var(--text-primary);
 }
 
 .marketing-card p,
 .marketing-signal-cell p {
   margin: 0;
-  font-size: 0.94rem;
-}
-
-.marketing-section {
-  padding: 1.15rem;
+  font-size: 0.93rem;
+  line-height: 1.58;
+  color: var(--text-secondary);
 }
 
 .marketing-grid-tight .marketing-card {
@@ -1058,52 +1064,103 @@ p {
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 244, 238, 0.92));
 }
 
+/* ── MC Badge ── */
+
 .marketing-mc-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.42rem;
   width: fit-content;
-  padding: 0.38rem 0.72rem;
+  padding: 0.36rem 0.68rem;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(23, 107, 77, 0.1), rgba(23, 107, 77, 0.06));
-  border: 1px solid rgba(23, 107, 77, 0.12);
+  background: linear-gradient(180deg, rgba(23, 107, 77, 0.1), rgba(23, 107, 77, 0.065));
+  border: 1px solid rgba(23, 107, 77, 0.14);
   color: var(--accent-strong);
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.045em;
   text-transform: uppercase;
 }
 
 .marketing-mc-dot {
-  width: 0.48rem;
-  height: 0.48rem;
+  width: 0.46rem;
+  height: 0.46rem;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--accent-warm) 0%, var(--accent) 100%);
-  box-shadow: 0 0 0 4px rgba(240, 139, 62, 0.08);
+  box-shadow: 0 0 0 3px rgba(240, 139, 62, 0.1);
+  flex-shrink: 0;
 }
+
+/* ── Hero visual panel ── */
 
 .marketing-hero-visual {
   align-items: stretch;
 }
 
+.marketing-illustration-shell,
+.marketing-signal-card {
+  height: 100%;
+  min-height: 290px;
+  padding: 1.1rem;
+  border-radius: calc(var(--radius-xl) - 4px);
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.13), transparent 32%),
+    radial-gradient(circle at bottom left, rgba(23, 107, 77, 0.07), transparent 38%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(245, 249, 246, 0.9));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.045),
+    var(--shadow-food-glow);
+}
+
+.marketing-illustration-shell {
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.marketing-illustration {
+  width: min(100%, 380px);
+  max-height: 300px;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 30px rgba(18, 41, 32, 0.1));
+}
+
+.marketing-signal-card {
+  display: grid;
+  gap: 0.9rem;
+  position: relative;
+}
+
+.marketing-signal-topline {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.marketing-signal-grid {
+  display: grid;
+}
+
+/* ── Balance card ── */
+
 .marketing-balance-card,
 .marketing-preview-balance,
 .marketing-quote-card {
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.95);
   border: 1px solid rgba(20, 49, 39, 0.06);
   box-shadow:
     0 18px 34px rgba(18, 41, 32, 0.08),
-    0 12px 18px rgba(240, 139, 62, 0.06);
+    0 10px 18px rgba(240, 139, 62, 0.05);
 }
 
 .marketing-balance-card {
   position: absolute;
   inset: auto 1rem 1rem 1rem;
   display: grid;
-  gap: 0.65rem;
-  padding: 0.95rem;
+  gap: 0.7rem;
+  padding: 1rem;
   border-radius: 20px;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
 }
 
 .marketing-balance-header {
@@ -1117,36 +1174,39 @@ p {
 .marketing-balance-caption,
 .marketing-preview-balance-label {
   color: var(--text-soft);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
 }
 
 .marketing-balance-card strong,
 .marketing-preview-balance strong {
-  font-size: clamp(1.9rem, 7vw, 2.7rem);
+  font-size: clamp(2rem, 7vw, 2.9rem);
   line-height: 1;
   letter-spacing: -0.05em;
   font-family: var(--font-display);
+  color: var(--text-primary);
 }
 
 .marketing-balance-card p {
   margin: 0;
-  max-width: 20rem;
+  max-width: 22rem;
   color: var(--text-secondary);
+  font-size: 0.93rem;
+  line-height: 1.5;
 }
 
 .marketing-conversion-strip {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
   width: fit-content;
-  padding: 0.5rem 0.7rem;
+  padding: 0.46rem 0.72rem;
   border-radius: 999px;
-  background: rgba(247, 246, 242, 0.94);
-  border: 1px solid rgba(20, 49, 39, 0.06);
+  background: rgba(247, 246, 242, 0.96);
+  border: 1px solid rgba(20, 49, 39, 0.07);
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.81rem;
   font-weight: 700;
 }
 
@@ -1160,6 +1220,8 @@ p {
   padding: 0.95rem;
   border-radius: 18px;
 }
+
+/* ── Floating MC token ── */
 
 .marketing-floating-token {
   position: absolute;
@@ -1175,11 +1237,11 @@ p {
     radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.08) 34%),
     linear-gradient(135deg, rgba(240, 139, 62, 0.94), rgba(23, 107, 77, 0.96));
   color: #fff;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 900;
   letter-spacing: 0.08em;
   box-shadow:
-    0 18px 26px rgba(18, 41, 32, 0.14),
+    0 16px 26px rgba(18, 41, 32, 0.16),
     0 0 0 8px rgba(240, 139, 62, 0.06);
   animation: chop-fade-in 260ms both, chop-steam-drift 5.2s ease-in-out infinite;
 }
@@ -1207,43 +1269,313 @@ p {
   animation-delay: 420ms;
 }
 
+/* ── Quote card ── */
+
 .marketing-quote-card {
   display: grid;
-  gap: 0.7rem;
-  margin-top: 0.95rem;
-  padding: 1rem;
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+  padding: 1.1rem;
   border-radius: 20px;
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.07), transparent 44%),
+    rgba(255, 255, 255, 0.95);
 }
 
 .marketing-quote-card p {
   margin: 0;
-  font-size: 1rem;
-}
-
-.marketing-quote-card strong {
-  font-size: 0.92rem;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  font-style: italic;
   color: var(--text-primary);
 }
 
-.marketing-footer {
+.marketing-quote-card strong {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* ── MC Flow Diagram ── */
+
+.marketing-mc-flow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1.1rem;
+  background:
+    radial-gradient(circle at 20% 50%, rgba(240, 139, 62, 0.08), transparent 50%),
+    radial-gradient(circle at 80% 50%, rgba(23, 107, 77, 0.07), transparent 50%),
+    rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(20, 49, 39, 0.07);
+  border-radius: 18px;
+  box-shadow: 0 8px 20px rgba(18, 41, 32, 0.05);
+}
+
+.marketing-mc-flow-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1;
+  min-width: 80px;
+}
+
+.marketing-mc-flow-step-mc {
+  flex: 1.2;
+}
+
+.marketing-mc-flow-icon {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(20, 49, 39, 0.08);
+  box-shadow: 0 8px 16px rgba(18, 41, 32, 0.06);
+  transition: transform var(--transition-slow);
+}
+
+.marketing-mc-flow-icon:hover {
+  transform: scale(1.06);
+}
+
+.marketing-mc-flow-icon-money {
+  color: var(--text-secondary);
+}
+
+.marketing-mc-flow-icon-mc {
+  background:
+    radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.06) 44%),
+    linear-gradient(135deg, var(--accent-warm), var(--accent));
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  border-color: transparent;
+  box-shadow: 0 10px 22px rgba(240, 139, 62, 0.3);
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+.marketing-mc-flow-icon-food {
+  color: var(--accent);
+  background: rgba(23, 107, 77, 0.07);
+  border-color: rgba(23, 107, 77, 0.12);
+}
+
+.marketing-mc-flow-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-align: center;
+  letter-spacing: -0.01em;
+}
+
+.marketing-mc-flow-step-mc .marketing-mc-flow-label {
+  color: var(--accent-strong);
+}
+
+.marketing-mc-flow-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--text-soft);
+  flex-shrink: 0;
+}
+
+.marketing-mc-flow-arrow span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+/* ── Roles section ── */
+
+.marketing-roles-grid {
+  grid-template-columns: 1fr;
+}
+
+.marketing-role-card {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.15rem;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.055),
+    0 12px 24px rgba(18, 41, 32, 0.055);
+  transition:
+    transform var(--transition-slow),
+    box-shadow var(--transition-slow);
+}
+
+.marketing-role-card:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.07),
+    0 20px 36px rgba(18, 41, 32, 0.08);
+}
+
+.marketing-role-card-primary {
+  background:
+    radial-gradient(circle at top right, rgba(240, 139, 62, 0.1), transparent 52%),
+    radial-gradient(circle at bottom left, rgba(23, 107, 77, 0.07), transparent 48%),
+    rgba(255, 255, 255, 0.96);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(23, 107, 77, 0.14),
+    0 16px 32px rgba(18, 41, 32, 0.08),
+    0 8px 16px rgba(240, 139, 62, 0.06);
+}
+
+.marketing-role-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 1rem 1.1rem;
+  gap: 0.75rem;
+}
+
+.marketing-role-icon {
+  flex-shrink: 0;
+}
+
+.marketing-role-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  background: rgba(20, 49, 39, 0.06);
+  border-radius: 999px;
+  padding: 0.22rem 0.6rem;
+}
+
+.marketing-role-tag-primary {
+  color: var(--accent-strong);
+  background: rgba(23, 107, 77, 0.1);
+}
+
+.marketing-role-card h3 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  color: var(--text-primary);
+}
+
+.marketing-role-card p {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.58;
+  color: var(--text-secondary);
+}
+
+/* ── Final CTA section ── */
+
+.marketing-section-final-cta {
+  background:
+    radial-gradient(circle at 80% 20%, rgba(240, 139, 62, 0.14), transparent 44%),
+    radial-gradient(circle at 10% 80%, rgba(23, 107, 77, 0.1), transparent 44%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.97), rgba(244, 248, 246, 0.94));
+}
+
+.marketing-final-cta-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 0.25rem 0;
+}
+
+.marketing-final-cta-copy {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.marketing-final-cta-copy h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 5vw, 2.9rem);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  color: var(--text-primary);
+  max-width: 22ch;
+}
+
+.marketing-final-cta-btn {
+  width: fit-content;
+  padding: 0.88rem 1.6rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  gap: 0.6rem;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-button), 0 2px 0 rgba(255, 255, 255, 0.14) inset;
+}
+
+/* ── Footer ── */
+
+.marketing-footer {
+  padding: 1rem 1.15rem;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(8px);
+}
+
+.marketing-footer > div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.marketing-footer strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.marketing-footer p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
 }
 
 .marketing-footer a {
   color: var(--accent-strong);
   font-weight: 700;
   text-decoration: none;
+  font-size: 0.9rem;
 }
+
+/* ── Eyebrow shared ── */
+
+.eyebrow {
+  font-size: 0.79rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0;
+}
+
+/* ── Responsive ── */
 
 @media (min-width: 820px) {
   .marketing-hero {
-    grid-template-columns: minmax(0, 1.02fr) minmax(320px, 0.98fr);
+    grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
     align-items: stretch;
+    padding: 1.6rem;
+    gap: 1.6rem;
+  }
+
+  .marketing-section {
+    padding: 1.6rem;
   }
 
   .marketing-grid,
@@ -1255,6 +1587,43 @@ p {
   .marketing-section-problem .marketing-grid,
   .marketing-section-solution .marketing-grid,
   .marketing-grid-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .marketing-roles-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .marketing-final-cta-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+
+  .marketing-final-cta-btn {
+    flex-shrink: 0;
+  }
+
+  .marketing-mc-flow {
+    gap: 0.85rem;
+    padding: 1.1rem 1.5rem;
+  }
+
+  .marketing-section-final-cta .marketing-section {
+    padding: 2rem;
+  }
+}
+
+@media (min-width: 880px) {
+  .marketing-hero {
+    grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+    align-items: center;
+    padding: 1.6rem;
+  }
+
+  .marketing-grid,
+  .marketing-signal-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
