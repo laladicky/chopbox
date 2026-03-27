@@ -1,5 +1,6 @@
 import { supabase } from "./supabase.js";
 import { validatePassword } from "./passwords.js";
+import { getAppUrl } from "./site.js";
 import { CURRENT_TERMS_VERSION } from "./terms.js";
 
 const ADMIN_DELAY_THRESHOLDS_MINUTES = {
@@ -86,19 +87,6 @@ const DEFAULT_NOTIFICATION_PREFERENCES = {
 };
 const REQUEST_TIMEOUT_MS = 15000;
 const CONNECTION_ISSUE_MESSAGE = "Connection issue. Please try again.";
-
-function getAppUrl() {
-  const configured = import.meta.env.VITE_APP_URL?.trim();
-  if (configured) {
-    return configured.replace(/\/$/, "");
-  }
-
-  if (typeof window !== "undefined") {
-    return window.location.origin;
-  }
-
-  throw new Error("Missing VITE_APP_URL");
-}
 
 function normalizePhone(value) {
   return String(value ?? "").replace(/\D/g, "");

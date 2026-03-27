@@ -72,6 +72,7 @@ import {
 } from "./lib/api.js";
 import { deleteCurrentPushToken, getCurrentPushToken, getPushPermissionState, isPushNotificationSupported } from "./lib/push.js";
 import { isPushMessagingConfigured, isRoleDashboardPath, isSpecialAppPath, resolveInstallScope, roleDashboardPath, syncManifestHref } from "./lib/pwa.js";
+import { buildCanonicalUrl } from "./lib/site.js";
 import { hasAcceptedCurrentTerms } from "./lib/terms.js";
 
 const DEFAULT_DELIVERY_FEE_MC = 5;
@@ -97,6 +98,7 @@ const AuthScreen = lazy(() => import("./components/AuthScreen.jsx"));
 const AuthCallback = lazy(() => import("./components/AuthCallback.jsx"));
 const MicroStoryIntro = lazy(() => import("./components/MicroStoryIntro.jsx"));
 const ResetPasswordPage = lazy(() => import("./components/ResetPasswordPage.jsx"));
+const PublicLandingPage = lazy(() => import("./components/PublicLandingPage.jsx"));
 const OnboardingScreen = lazy(() => import("./components/OnboardingScreen.jsx"));
 const TermsPage = lazy(() => import("./components/TermsPage.jsx"));
 const TermsAcceptanceGate = lazy(() => import("./components/TermsAcceptanceGate.jsx"));
@@ -584,6 +586,160 @@ function ShellContentLoader({ message }) {
   );
 }
 
+function isStandaloneDisplayMode() {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  return window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator.standalone === true;
+}
+
+function pageMetadata(pathname, profileRole) {
+  if (pathname === "/") {
+    return {
+      title: "ChopBox | Never skip a meal again",
+      description: "ChopBox helps students order meals conveniently from nearby campus vendors with a focused food-budget experience.",
+    };
+  }
+
+  if (pathname === "/vendor" && !profileRole) {
+    return {
+      title: "ChopBox for Vendors | Reach campus demand with less friction",
+      description: "ChopBox helps campus vendors manage student orders with clearer kitchen flow and cleaner delivery handoff.",
+    };
+  }
+
+  if (pathname === "/rider" && !profileRole) {
+    return {
+      title: "ChopBox for Riders | Clearer campus delivery flow",
+      description: "ChopBox gives campus riders a cleaner pickup, delivery, and earnings workflow built around student orders.",
+    };
+  }
+
+  if (pathname === "/start" || (!profileRole && isRoleDashboardPath(pathname))) {
+    return {
+      title: "Start with ChopBox | Sign in to your meal app",
+      description: "Sign in to ChopBox to top up meal credits, order campus meals, and stay on top of your food budget.",
+    };
+  }
+
+  if (pathname === "/reset-password") {
+    return {
+      title: "Reset your password | ChopBox",
+      description: "Reset your ChopBox password and return to your campus meal flow.",
+    };
+  }
+
+  if (pathname === "/support") {
+    return {
+      title: "Support & Help | ChopBox",
+      description: "Get help with ChopBox orders, wallet rules, support questions, and campus delivery guidance.",
+    };
+  }
+
+  if (pathname === "/settings") {
+    return {
+      title: "Settings | ChopBox",
+      description: "Manage your ChopBox account, preferences, and session settings.",
+    };
+  }
+
+  if (pathname === "/profile") {
+    return {
+      title: "Profile | ChopBox",
+      description: "Manage your ChopBox identity, account details, and profile settings.",
+    };
+  }
+
+  if (pathname === "/terms") {
+    return {
+      title: "Terms & Conditions | ChopBox",
+      description: "Review the current ChopBox terms, wallet rules, and platform conditions.",
+    };
+  }
+
+  if (profileRole === "vendor") {
+    return {
+      title: "ChopBox Vendor",
+      description: "Manage vendor orders, menu flow, and campus delivery handoffs in ChopBox.",
+    };
+  }
+
+  if (profileRole === "rider") {
+    return {
+      title: "ChopBox Rider",
+      description: "Track delivery jobs, pickup steps, and payout progress with ChopBox Rider.",
+    };
+  }
+
+  if (profileRole === "admin") {
+    return {
+      title: "ChopBox Admin",
+      description: "Monitor operations, orders, vendors, riders, and controls in the ChopBox admin desk.",
+    };
+  }
+
+  return {
+    title: "ChopBox Student",
+    description: "Order campus meals, manage meal credits, and keep your food budget focused with ChopBox.",
+  };
+}
+
+function upsertHeadTag(selector, createTag, apply) {
+  if (typeof document === "undefined") {
+    return;
+  }
+
+  const existing = document.head.querySelector(selector);
+  const element = existing ?? document.createElement(createTag);
+  apply(element);
+
+  if (!existing) {
+    document.head.appendChild(element);
+  }
+}
+
+function syncPageMetadata(pathname, profileRole) {
+  if (typeof document === "undefined") {
+    return;
+  }
+
+  const { title, description } = pageMetadata(pathname, profileRole);
+  const canonicalUrl = buildCanonicalUrl(pathname);
+  const shareImage = buildCanonicalUrl("/icons/chopbox-icon-512.png");
+
+  document.title = title;
+
+  upsertHeadTag("meta[name='description']", "meta", (element) => {
+    element.setAttribute("name", "description");
+    element.setAttribute("content", description);
+  });
+
+  [
+    ["meta[property='og:title']", "og:title", title],
+    ["meta[property='og:description']", "og:description", description],
+    ["meta[property='og:type']", "og:type", "website"],
+    ["meta[property='og:url']", "og:url", canonicalUrl],
+    ["meta[property='og:image']", "og:image", shareImage],
+    ["meta[name='twitter:card']", "twitter:card", "summary"],
+    ["meta[name='twitter:title']", "twitter:title", title],
+    ["meta[name='twitter:description']", "twitter:description", description],
+    ["meta[name='twitter:image']", "twitter:image", shareImage],
+  ].forEach(([selector, key, value]) => {
+    const attribute = key.startsWith("og:") ? "property" : "name";
+
+    upsertHeadTag(selector, "meta", (element) => {
+      element.setAttribute(attribute, key);
+      element.setAttribute("content", value);
+    });
+  });
+
+  upsertHeadTag("link[rel='canonical']", "link", (element) => {
+    element.setAttribute("rel", "canonical");
+    element.setAttribute("href", canonicalUrl);
+  });
+}
+
 export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const [storyIntroSeen, setStoryIntroSeen] = useState(() => readMicroStoryIntroSeen());
@@ -726,7 +882,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    syncManifestHref(pathname, profile?.role);
+    const manifestRole = pathname === "/" || pathname === "/start" ? null : profile?.role;
+    syncManifestHref(pathname, manifestRole);
   }, [pathname, profile?.role]);
 
   useEffect(() => {
@@ -734,11 +891,15 @@ export default function App() {
   }, [pathname]);
 
   useEffect(() => {
+    syncPageMetadata(pathname, profile?.role);
+  }, [pathname, profile?.role]);
+
+  useEffect(() => {
     if (typeof window === "undefined" || !profile?.role) {
       return;
     }
 
-    if (isSpecialAppPath(pathname)) {
+    if (isSpecialAppPath(pathname) || pathname === "/") {
       return;
     }
 
@@ -2918,7 +3079,44 @@ export default function App() {
   }
 
   if (!session) {
-    if (pathname === "/" && !storyIntroSeen) {
+    if (pathname === "/") {
+      return (
+        <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
+          <PublicLandingPage
+            variant="home"
+            onPrimaryAction={() => navigateTo("/start")}
+            onSecondaryAction={() => navigateTo("/vendor")}
+            onTertiaryAction={() => navigateTo("/rider")}
+          />
+        </Suspense>
+      );
+    }
+
+    if (pathname === "/vendor" && !isStandaloneDisplayMode()) {
+      return (
+        <Suspense fallback={<FullScreenLoader message="Loading vendor info..." />}>
+          <PublicLandingPage
+            variant="vendor"
+            onPrimaryAction={() => navigateTo("/start")}
+            onSecondaryAction={() => navigateTo("/")}
+          />
+        </Suspense>
+      );
+    }
+
+    if (pathname === "/rider" && !isStandaloneDisplayMode()) {
+      return (
+        <Suspense fallback={<FullScreenLoader message="Loading rider info..." />}>
+          <PublicLandingPage
+            variant="rider"
+            onPrimaryAction={() => navigateTo("/start")}
+            onSecondaryAction={() => navigateTo("/")}
+          />
+        </Suspense>
+      );
+    }
+
+    if (pathname === "/start" && !storyIntroSeen) {
       return (
         <Suspense fallback={<FullScreenLoader message="Loading intro..." />}>
           <MicroStoryIntro onDone={completeStoryIntro} />
@@ -2970,6 +3168,20 @@ export default function App() {
           onCheckedChange={setTermsAcceptedChecked}
           onAccept={handleAcceptTerms}
           onOpenTerms={() => navigateTo("/terms")}
+        />
+      </Suspense>
+    );
+  }
+
+  if (pathname === "/") {
+    return (
+      <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
+        <PublicLandingPage
+          variant="home"
+          isAuthenticated
+          onPrimaryAction={() => navigateTo(roleDashboardPath(profile?.role))}
+          onSecondaryAction={() => navigateTo("/vendor")}
+          onTertiaryAction={() => navigateTo("/rider")}
         />
       </Suspense>
     );

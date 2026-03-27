@@ -5,7 +5,7 @@ import favicon32 from "./assets/branding/chopbox-icon-32.png";
 import { registerChopBoxServiceWorker, syncManifestHref } from "./lib/pwa.js";
 import "./styles.css";
 
-document.title = "ChopBox";
+document.title = "ChopBox | Never skip a meal again";
 
 const faviconLink = document.querySelector("link[rel='icon']") ?? document.createElement("link");
 faviconLink.setAttribute("rel", "icon");
