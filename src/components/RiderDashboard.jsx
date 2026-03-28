@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Bike, CheckCircle2, Clock3, HandCoins, ShieldQuestion, Truck, WalletMinimal } from "lucide-react";
+import { ArrowLeft, Bike, CheckCircle2, Clock3, HandCoins, MapPin, ShieldQuestion, Truck, WalletMinimal } from "lucide-react";
 import {
   formatDropoffMeta,
   formatDropoffTitle,
@@ -260,7 +260,7 @@ function DeliveryCard({
 
   return (
     <div
-      className="card nested operational-card"
+      className={`card nested operational-card rider-delivery-card ${isLive ? "rider-delivery-card-live" : "rider-delivery-card-ready"}`}
       style={isLive ? { borderLeft: "4px solid #f59e0b" } : { borderLeft: "4px solid #0f9e78" }}
     >
       <div className="card-topline order-card-topline">
@@ -276,6 +276,23 @@ function DeliveryCard({
           </div>
         </div>
         <strong className="order-card-value" style={{ color: "#0f9e78" }}>{formatGhs(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}</strong>
+      </div>
+
+      <div className="rider-delivery-facts">
+        <span className="rider-delivery-fact">
+          <MapPin size={13} strokeWidth={1.9} />
+          {pickupLocation(order)}
+        </span>
+        {dropoffTitle ? (
+          <span className="rider-delivery-fact">
+            <Truck size={13} strokeWidth={1.9} />
+            {dropoffTitle}
+          </span>
+        ) : null}
+        <span className="rider-delivery-fact">
+          <HandCoins size={13} strokeWidth={1.9} />
+          {formatGhs(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}
+        </span>
       </div>
 
       <div className="operational-summary-grid">
@@ -398,7 +415,7 @@ function DeliveryCard({
 
 function CurrentRunCard({ orders, activeTab, canAddToRun }) {
   return (
-    <div className="surface-strip run-summary-card" style={{ borderLeft: "4px solid #f59e0b", background: "rgba(245,158,11,0.03)" }}>
+    <div className="surface-strip run-summary-card rider-run-card" style={{ borderLeft: "4px solid #f59e0b", background: "rgba(245,158,11,0.03)" }}>
       <div className="section-title-row">
         <div>
           <p className="eyebrow-label" style={{ color: "#d97706" }}>Active run</p>
@@ -486,13 +503,13 @@ export default function RiderDashboard({
     : 100;
 
   return (
-    <section className="grid-role">
+    <section className="grid-role rider-shell">
 
       {/* ─── RIDER HUB HERO ─── */}
-      <article className="card hero-card full-width" style={{ borderLeft: `5px solid ${isOnline ? "#f59e0b" : "#9ca3af"}` }}>
+      <article className="card hero-card full-width rider-hero-card" style={{ borderLeft: `5px solid ${isOnline ? "#f59e0b" : "#9ca3af"}` }}>
         <p className="eyebrow" style={{ color: isOnline ? "#d97706" : "#6b7280", fontWeight: 700, letterSpacing: "0.1em", fontSize: "0.7rem" }}>Rider Hub</p>
-        <div className="section-heading">
-          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+        <div className="section-heading rider-hero-layout">
+          <div className="rider-hero-copy" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <div
                 style={{
@@ -504,11 +521,9 @@ export default function RiderDashboard({
                   flexShrink: 0,
                 }}
               />
-              <h1 style={{ margin: 0, color: isOnline ? "inherit" : "#9ca3af" }}>
-                {isOnline ? "Online" : "Offline"}
-              </h1>
+              <h1 style={{ margin: 0, color: isOnline ? "inherit" : "#9ca3af" }}>{isOnline ? "Ready to move" : "Go online to receive jobs"}</h1>
             </div>
-            <p className="muted">
+            <p className="rider-hero-note">
               {isOnline
                 ? activeDeliveries.length > 0
                   ? `${activeDeliveries.length} active · ${sortedIncomingOrders.length} incoming job${sortedIncomingOrders.length === 1 ? "" : "s"}`
@@ -518,7 +533,7 @@ export default function RiderDashboard({
                 : "You are not visible to the dispatch system"}
             </p>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px", alignItems: "flex-end" }}>
+          <div className="rider-hero-side" style={{ display: "flex", flexDirection: "column", gap: "8px", alignItems: "flex-end" }}>
             <button
               type="button"
               className={isOnline ? "secondary" : ""}
@@ -671,7 +686,7 @@ export default function RiderDashboard({
 
                 return (
                   <div
-                    className="card nested operational-card"
+                    className={`card nested operational-card rider-job-card ${isAddToRun ? "rider-job-card-batch" : ""}`}
                     key={job.id}
                     style={isAddToRun ? { borderLeft: "4px solid #f59e0b" } : {}}
                   >
@@ -800,7 +815,7 @@ export default function RiderDashboard({
                 const dropoffTitle = formatDropoffTitle(order);
                 const dropoffMeta = formatDropoffMeta(order, { includeCode: false });
                 return (
-                  <div className="card nested operational-card" key={order.id}>
+                  <div className="card nested operational-card rider-history-card" key={order.id}>
                     <div className="card-topline order-card-topline">
                       <div className="order-card-heading">
                         <OrderFoodThumb order={order} compact />

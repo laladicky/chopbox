@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Clock3,
   CreditCard,
+  Flame,
   GraduationCap,
   LifeBuoy,
   LogOut,
@@ -45,6 +46,13 @@ function formatAmount(value) {
 
 function formatGhs(value) {
   return `GHS ${formatAmount(value)}`;
+}
+
+function truncateCopy(value, maxLength = 88) {
+  const text = String(value ?? "").trim();
+  if (!text) return "";
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, Math.max(0, maxLength - 3)).trim()}...`;
 }
 
 function AmountDisplay({ value, detail }) {
@@ -962,7 +970,8 @@ export default function StudentDashboard({
           <div className="student-home-hero-top">
             <div>
               <p className="eyebrow">{greetingForTime()}, {firstName(profileName)}</p>
-              <h2>What are you having today?</h2>
+              <h2>Pick today's meal</h2>
+              <p className="student-home-hero-caption">Meal Credits stay locked for food, so your next order stays within reach.</p>
             </div>
             <div className="student-balance-chip">
               <span className="student-balance-chip-label">MC balance</span>
@@ -970,6 +979,20 @@ export default function StudentDashboard({
                 {formatGhs(wallet?.available_balance_mc)}
               </strong>
             </div>
+          </div>
+          <div className="student-home-hero-pills">
+            <span className="student-home-hero-pill">
+              <WalletMinimal size={14} strokeWidth={1.9} />
+              Food-only MC
+            </span>
+            <span className="student-home-hero-pill">
+              <Store size={14} strokeWidth={1.9} />
+              Campus kitchens
+            </span>
+            <span className="student-home-hero-pill">
+              <Flame size={14} strokeWidth={1.9} />
+              Hot meals fast
+            </span>
           </div>
           <div className="hero-actions compact">
             <button type="button" onClick={() => setActiveView("menu")}>
@@ -1044,7 +1067,7 @@ export default function StudentDashboard({
           <div className="section-title-row">
             <h3 className="heading-with-icon">
               <WalletMinimal size={16} strokeWidth={1.9} />
-              Meal Credits (MC)
+              Meal Credits ready
             </h3>
           </div>
           <div className="student-wallet-row">
@@ -1058,7 +1081,7 @@ export default function StudentDashboard({
               <strong className="student-wallet-stat-value reserved">{formatGhs(wallet?.reserved_balance_mc)}</strong>
             </div>
           </div>
-          <p className="student-wallet-note">Meal Credits are food-only. They can&apos;t be withdrawn as cash.</p>
+          <p className="student-wallet-note">Food-only balance. No cash-out.</p>
           {weeklyMealSpendMc > 0 ? (
             <p className="student-wallet-weekly">
               <ReceiptText size={13} strokeWidth={1.8} />
@@ -1090,7 +1113,7 @@ export default function StudentDashboard({
           <div className="section-title-row">
             <h3 className="heading-with-icon">
               <CreditCard size={16} strokeWidth={1.9} />
-              Top up
+              Add Meal Credits
             </h3>
             <span className="muted">via Paystack</span>
           </div>
@@ -1128,7 +1151,7 @@ export default function StudentDashboard({
               </button>
             ))}
           </div>
-          <p className="muted">Balance updates after payment is verified.</p>
+          <p className="muted">Credits land after payment clears.</p>
         </article>
 
         {/* Vendors Card */}
@@ -1136,7 +1159,7 @@ export default function StudentDashboard({
           <div className="section-title-row">
             <h3 className="heading-with-icon">
               <Store size={16} strokeWidth={1.9} />
-              Campus kitchens
+              Open kitchens
             </h3>
             <button type="button" className="secondary compact-button" onClick={() => setActiveView("menu")}>
               <ShoppingBag size={15} strokeWidth={1.9} />
@@ -1230,11 +1253,11 @@ export default function StudentDashboard({
           <article className={walletEmpty ? "mobile-card student-first-entry-callout wallet-empty" : "mobile-card student-first-entry-callout"}>
             <div className="student-first-entry-copy">
               <p className="eyebrow-label">Getting started</p>
-              <h3>{walletEmpty ? "Top up to unlock meal ordering" : "Browse meals from campus kitchens"}</h3>
+              <h3>{walletEmpty ? "Top up to start ordering" : "Browse campus meals"}</h3>
               <p className="muted">
                 {walletEmpty
-                  ? "ChopBox uses Meal Credits. Add funds first, then pick what sounds good."
-                  : "Pick a kitchen, add items to your bag, and place your order."}
+                  ? "Add Meal Credits first, then build your bag."
+                  : "Pick a kitchen, choose your meal, and check out."}
               </p>
             </div>
             {walletEmpty ? (
@@ -1258,7 +1281,7 @@ export default function StudentDashboard({
               <Search size={16} strokeWidth={1.8} className="search-icon" />
               <input
                 type="search"
-                placeholder="Search meals, drinks, snacks..."
+                placeholder="Search meals"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
               />
@@ -1312,18 +1335,32 @@ export default function StudentDashboard({
           <div className="section-title-row">
             <h3 className="heading-with-icon">
               <ShoppingBag size={16} strokeWidth={1.9} />
-              Menu
+              Meals
               {cartItemCount > 0 ? (
                 <span className="student-menu-cart-count">{cartItemCount} in bag</span>
               ) : null}
             </h3>
           </div>
 
+          {selectedVendor ? (
+            <div className="student-menu-spotlight">
+              <div className="student-menu-spotlight-copy">
+                <span className="eyebrow-label">{vendorIsClosed ? "Kitchen paused" : "Serving now"}</span>
+                <h4>{vendorDisplayName(selectedVendor)}</h4>
+                <p>{filteredMenuItems.length} picks ready for this kitchen.</p>
+              </div>
+              <div className="student-menu-spotlight-stats">
+                <span className={`status-pill ${vendorIsClosed ? "neutral" : "accent"}`}>{vendorIsClosed ? "Closed" : "Open now"}</span>
+                <span className="status-pill neutral">{formatGhs(availableBalanceMc)} ready</span>
+              </div>
+            </div>
+          ) : null}
+
           {recentVendorItems.length > 0 ? (
             <div className="student-repeat-strip">
               <div className="student-repeat-strip-header">
                 <span className="eyebrow-label">Order again</span>
-                <span className="muted">Your recent picks</span>
+                <span className="muted">Fast repeat</span>
               </div>
               <div className="student-repeat-chip-row">
                 {recentVendorItems.map((item) => (
@@ -1369,31 +1406,42 @@ export default function StudentDashboard({
 
                 return (
                   <div className={`menu-item-row student-product-card ${inCart > 0 ? "student-product-card-selected" : ""}`} key={item.id}>
-                    <div className="menu-item-info">
-                      <div className="menu-item-identity">
+                    <div className="student-product-media">
+                      <div className="student-product-media-frame">
                         {item.image_url ? (
-                          <div className="food-thumb menu-photo-thumb student-food-photo">
+                          <div className="food-thumb menu-photo-thumb student-food-photo student-food-photo-large">
                             <img src={item.image_url} alt={item.name ? `${item.name}` : "Menu item"} loading="lazy" />
                             {popular ? <span className="student-food-tag student-food-tag-popular">Popular</span> : null}
                           </div>
                         ) : (
-                          <div className="student-food-thumb-wrap">
+                          <div className="student-food-thumb-wrap student-food-thumb-wrap-large">
                             <span className={`food-thumb tone-${(visualSeed(item.id) % 4) + 1} student-food-thumb-fallback`}>
                               {initials(item.name)}
                             </span>
                             {popular ? <span className="student-food-tag student-food-tag-popular">Popular</span> : null}
                           </div>
                         )}
+                      </div>
+                    </div>
+                    <div className="student-product-body">
+                      <div className="student-product-header">
                         <div className="student-product-copy">
                           <div className="student-product-topline">
                             <strong>{item.name}</strong>
                           </div>
-                          {item.description ? <p className="muted student-product-meta">{item.description}</p> : null}
-                          <div className="student-product-price-row">
-                            <strong className="student-product-price-value">GHS {formatAmount(item.price_mc)}</strong>
-                            {popular && !item.image_url ? <span className="student-food-tag-inline">Popular</span> : null}
-                          </div>
+                          {item.description ? <p className="muted student-product-meta">{truncateCopy(item.description)}</p> : null}
                         </div>
+                        <strong className="student-product-price-value">GHS {formatAmount(item.price_mc)}</strong>
+                      </div>
+                      <div className="student-product-detail-row">
+                        <span className="student-product-detail-pill">
+                          <Flame size={13} strokeWidth={1.9} />
+                          {popular ? "Popular pick" : "Fresh pick"}
+                        </span>
+                        <span className="student-product-detail-pill">
+                          <WalletMinimal size={13} strokeWidth={1.9} />
+                          Meal Credits
+                        </span>
                       </div>
                     </div>
                     <div className="menu-item-actions student-product-actions">
@@ -1432,18 +1480,24 @@ export default function StudentDashboard({
               </span>
               <div>
                 <span className="eyebrow-label">Your order</span>
-                <h3>Checkout</h3>
-                <p className="muted">
-                  {selectedVendor
-                    ? `From ${vendorDisplayName(selectedVendor)}`
-                    : "Choose a kitchen and drop-off to continue."}
-                </p>
+                <h3>Ready to place</h3>
+                <p className="muted">{selectedVendor ? vendorDisplayName(selectedVendor) : "Choose a kitchen and a drop-off point."}</p>
               </div>
             </div>
             <div className="student-checkout-total">
               <span>Total</span>
               <strong>GHS {formatAmount(totalAmountMc)}</strong>
             </div>
+          </div>
+          <div className="student-checkout-meta">
+            <span className="student-checkout-meta-pill">
+              <WalletMinimal size={13} strokeWidth={1.9} />
+              {formatGhs(availableBalanceMc)} ready
+            </span>
+            <span className="student-checkout-meta-pill">
+              <ShoppingBag size={13} strokeWidth={1.9} />
+              {cartItemCount} item{cartItemCount === 1 ? "" : "s"}
+            </span>
           </div>
 
           <div className="detail-list student-checkout-totals">

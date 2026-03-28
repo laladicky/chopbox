@@ -691,8 +691,8 @@ export default function PublicLandingPage({
   const content = LANDING_VARIANTS[variant] ?? LANDING_VARIANTS.home;
 
   return (
-    <main className="marketing-shell">
-      <section className="marketing-page">
+    <main className="marketing-shell marketing-shell-upgraded">
+      <section className="marketing-page marketing-page-upgraded">
         <header className="marketing-topbar">
           <div className="marketing-brand">
             <span className="marketing-brand-mark">CB</span>
@@ -707,8 +707,8 @@ export default function PublicLandingPage({
           </button>
         </header>
 
-        <section className={`marketing-hero marketing-hero-${variant}`}>
-          <div className="marketing-hero-copy">
+        <section className={`marketing-hero marketing-hero-${variant} marketing-hero-upgraded`}>
+          <div className="marketing-hero-copy marketing-hero-copy-upgraded">
             <p className="eyebrow marketing-eyebrow">{content.eyebrow}</p>
             <p className="marketing-tension-line">{content.tension}</p>
             <h1>{content.title}</h1>
@@ -731,7 +731,7 @@ export default function PublicLandingPage({
               ) : null}
             </div>
 
-            <div className="marketing-highlight-strip">
+            <div className="marketing-highlight-strip marketing-highlight-strip-emphasis">
               <MealCreditsBadge>Meal Credits</MealCreditsBadge>
               <span className="status-pill neutral">Food-only balance</span>
               <span className="status-pill neutral">Campus delivery</span>

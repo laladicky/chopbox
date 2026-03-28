@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import {
+  Activity,
+  ArrowLeft,
+  CircleDollarSign,
+  ClipboardList,
+  ShieldAlert,
+  Store,
+  Truck,
+  UserCheck,
+  Users,
+} from "lucide-react";
 import {
   formatDropoffDisplayAddress,
   formatDropoffTitle,
@@ -26,14 +36,14 @@ const RIDER_CAPACITY_STATUSES = new Set(["rider_assigned", "picked_up", "in_tran
 const LIVE_STAGE_ORDER = ["placed", "preparing", "ready", "in_transit", "delivered"];
 
 const NAV_ITEMS = [
-  { id: "overview", label: "Overview" },
-  { id: "orders", label: "Orders" },
-  { id: "vendors", label: "Vendors" },
-  { id: "riders", label: "Riders" },
-  { id: "payouts", label: "Payouts" },
-  { id: "issues", label: "Issues & disputes" },
-  { id: "approvals", label: "Approvals" },
-  { id: "activity", label: "Activity log" },
+  { id: "overview", label: "Overview", icon: Activity },
+  { id: "orders", label: "Orders", icon: ClipboardList },
+  { id: "vendors", label: "Vendors", icon: Store },
+  { id: "riders", label: "Riders", icon: Truck },
+  { id: "payouts", label: "Payouts", icon: CircleDollarSign },
+  { id: "issues", label: "Issues & disputes", icon: ShieldAlert },
+  { id: "approvals", label: "Approvals", icon: UserCheck },
+  { id: "activity", label: "Activity log", icon: Users },
 ];
 
 function humanizeStatus(value) {
@@ -587,7 +597,7 @@ export default function AdminDashboard({
 
         {/* Priority triage: attention-first layout */}
         {(problematicOrders.length > 0 || totalPendingApprovals > 0 || pendingPayouts > 0) ? (
-          <div className="card" style={{ borderLeft: "4px solid #ef4444", background: "rgba(239,68,68,0.02)" }}>
+          <div className="card admin-alert-panel" style={{ borderLeft: "4px solid #ef4444", background: "rgba(239,68,68,0.02)" }}>
             <div className="section-title-row">
               <div>
                 <p className="eyebrow-label" style={{ color: "#ef4444", fontWeight: 700 }}>Requires attention now</p>
@@ -613,7 +623,7 @@ export default function AdminDashboard({
             </div>
           </div>
         ) : (
-          <div className="card" style={{ borderLeft: "4px solid #0f9e78" }}>
+          <div className="card admin-clear-panel" style={{ borderLeft: "4px solid #0f9e78" }}>
             <p className="muted" style={{ margin: 0, color: "#0f9e78", fontWeight: 600 }}>No active exceptions — operations running clean.</p>
           </div>
         )}
@@ -636,7 +646,7 @@ export default function AdminDashboard({
 
         <div className="admin-board-grid">
           {/* Operations queue */}
-          <div className="card admin-primary-board">
+          <div className="card admin-primary-board admin-panel-ops">
             <div className="section-title-row">
               <div>
                 <p className="eyebrow-label">Operations</p>
@@ -659,7 +669,7 @@ export default function AdminDashboard({
           </div>
 
           {/* Approvals */}
-          <div className="card">
+          <div className="card admin-panel-approvals">
             <div className="section-title-row">
               <div>
                 <p className="eyebrow-label">Approvals</p>
@@ -691,7 +701,7 @@ export default function AdminDashboard({
           </div>
 
           {/* Payouts */}
-          <div className="card">
+          <div className="card admin-panel-payouts">
             <div className="section-title-row">
               <div>
                 <p className="eyebrow-label">Payout desk</p>
@@ -714,7 +724,7 @@ export default function AdminDashboard({
           </div>
 
           {/* Top-up requests */}
-          <div className="card">
+          <div className="card admin-panel-topups">
             <div className="section-title-row">
               <div>
                 <p className="eyebrow-label">Wallet funding</p>
@@ -743,7 +753,7 @@ export default function AdminDashboard({
           </div>
 
           {/* Zones */}
-          <div className="card">
+          <div className="card admin-panel-zones">
             <div className="section-title-row">
               <div>
                 <p className="eyebrow-label">Zones</p>
@@ -765,7 +775,7 @@ export default function AdminDashboard({
           </div>
 
           {/* Issues snapshot */}
-          <div className="card">
+          <div className="card admin-panel-issues">
             <div className="section-title-row">
               <div>
                 <p className="eyebrow-label">Issues</p>
@@ -792,7 +802,7 @@ export default function AdminDashboard({
           </div>
 
           {/* Performance */}
-          <div className="card">
+          <div className="card admin-panel-performance">
             <div className="section-title-row">
               <div>
                 <p className="eyebrow-label">Performance</p>
@@ -815,7 +825,7 @@ export default function AdminDashboard({
           </div>
 
           {/* Unit economics */}
-          <div className="card">
+          <div className="card admin-panel-finance">
             <div className="section-title-row">
               <div>
                 <p className="eyebrow-label">Unit economics</p>
@@ -833,7 +843,7 @@ export default function AdminDashboard({
           </div>
 
           {/* Wallet float */}
-          <div className="card">
+          <div className="card admin-panel-wallet">
             <div className="section-title-row">
               <div>
                 <p className="eyebrow-label">Wallet float</p>
@@ -1600,11 +1610,11 @@ export default function AdminDashboard({
     <section className={`admin-shell ${selectedDetail ? "drawer-open" : ""}`}>
 
       {/* ─── SIDEBAR ─── */}
-      <aside className="card admin-sidebar">
+      <aside className="card admin-sidebar admin-command-sidebar">
         <div>
           <p className="eyebrow" style={{ color: "#0f9e78", fontWeight: 700, letterSpacing: "0.1em", fontSize: "0.7rem" }}>ChopBox</p>
           <h2 style={{ fontWeight: 800, marginTop: "2px" }}>Control tower</h2>
-          <p className="muted" style={{ fontSize: "0.82rem" }}>Operations, risk, finance, approvals.</p>
+          <p className="muted" style={{ fontSize: "0.82rem" }}>Ops, risk, finance, approvals.</p>
         </div>
 
         {/* Attention summary in sidebar */}
@@ -1629,6 +1639,7 @@ export default function AdminDashboard({
 
         <nav className="admin-nav">
           {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
             const hasBadge = (item.id === "approvals" && vendorReviews.length + riderReviews.length > 0)
               || (item.id === "payouts" && (snapshot.payoutRequests ?? []).filter((r) => r.status === "requested").length > 0)
               || (item.id === "issues" && activeReportedIssues.length > 0)
@@ -1641,6 +1652,7 @@ export default function AdminDashboard({
                 onClick={() => { setActiveView(item.id); setSelectedDetail(null); }}
                 style={hasBadge && activeView !== item.id ? { fontWeight: 700 } : {}}
               >
+                <Icon size={15} strokeWidth={1.9} />
                 {item.label}
                 {hasBadge ? (
                   <span style={{

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Bike, CheckCircle2, Clock3, HandCoins, ReceiptText, ShieldQuestion, Store, Truck, UtensilsCrossed, WalletMinimal } from "lucide-react";
+import { ArrowLeft, Bike, CheckCircle2, Clock3, HandCoins, MapPin, ReceiptText, ShieldQuestion, Store, Truck, UtensilsCrossed, WalletMinimal } from "lucide-react";
 import {
   formatDropoffDisplayAddress,
   formatDropoffMeta,
@@ -375,9 +375,11 @@ function VendorOrderItems({ order }) {
 
 function OrderCard({ order, issue, actionPending, onTransition }) {
   const isNew = order.status === "placed";
+  const itemCount = order.order_items?.reduce((sum, item) => sum + Number(item.quantity ?? 0), 0) ?? 0;
+  const dropoffTitle = formatDropoffTitle(order) || formatDropoffDisplayAddress(order) || "Campus drop-off";
   return (
     <div
-      className="card nested operational-card"
+      className={`card nested operational-card vendor-order-card ${isNew ? "vendor-order-card-new" : ""} ${order.status === "delivery_failed" ? "vendor-order-card-issue" : ""}`}
       style={isNew ? { borderLeft: "4px solid #f59e0b" } : order.status === "delivery_failed" ? { borderLeft: "4px solid #ef4444" } : {}}
     >
       <div className="card-topline order-card-topline">
@@ -395,6 +397,21 @@ function OrderCard({ order, issue, actionPending, onTransition }) {
           </div>
         </div>
         <strong className="order-card-value">GHS {formatAmount(order.total_amount_mc)}</strong>
+      </div>
+
+      <div className="vendor-order-facts">
+        <span className="vendor-order-fact">
+          <ReceiptText size={13} strokeWidth={1.9} />
+          {itemCount} item{itemCount === 1 ? "" : "s"}
+        </span>
+        <span className="vendor-order-fact">
+          <MapPin size={13} strokeWidth={1.9} />
+          {dropoffTitle}
+        </span>
+        <span className="vendor-order-fact">
+          <WalletMinimal size={13} strokeWidth={1.9} />
+          MC-backed
+        </span>
       </div>
 
       {nextVendorStep(order) ? <p className="muted">{nextVendorStep(order)}</p> : null}
@@ -439,10 +456,12 @@ function PickupQueueCard({ order, issue, activeOrders }) {
   const pickupCode = displayOrderCode(order);
   const batchSize = vendorBatchRunSize(order, activeOrders);
   const hasRider = order.status === "rider_assigned";
+  const itemCount = order.order_items?.reduce((sum, item) => sum + Number(item.quantity ?? 0), 0) ?? 0;
+  const dropoffTitle = formatDropoffTitle(order) || formatDropoffDisplayAddress(order) || "Campus drop-off";
 
   return (
     <div
-      className="card nested operational-card vendor-pickup-card"
+      className="card nested operational-card vendor-pickup-card vendor-order-card"
       style={hasRider ? { borderLeft: "4px solid #0f9e78" } : {}}
     >
       <div className="card-topline order-card-topline">
@@ -457,6 +476,21 @@ function PickupQueueCard({ order, issue, activeOrders }) {
           </div>
         </div>
         <strong className="order-card-value">GHS {formatAmount(order.total_amount_mc)}</strong>
+      </div>
+
+      <div className="vendor-order-facts">
+        <span className="vendor-order-fact">
+          <ReceiptText size={13} strokeWidth={1.9} />
+          {itemCount} item{itemCount === 1 ? "" : "s"}
+        </span>
+        <span className="vendor-order-fact">
+          <MapPin size={13} strokeWidth={1.9} />
+          {dropoffTitle}
+        </span>
+        <span className="vendor-order-fact">
+          <Bike size={13} strokeWidth={1.9} />
+          {hasRider ? "Rider locked" : "Waiting for rider"}
+        </span>
       </div>
 
       <div className="surface-strip pickup-code-panel" style={{ borderLeft: "3px solid #0f9e78", background: "rgba(15,158,120,0.03)" }}>
@@ -553,21 +587,22 @@ export default function VendorDashboard({
   const isPayoutEligible = emailVerified && earningsSummary.available > 0 && !activePayoutRequest;
 
   return (
-    <section className="grid-role">
+    <section className="grid-role vendor-shell">
 
       {/* ─── KITCHEN BOARD HERO ─── */}
-      <article className="card hero-card full-width" style={{ borderLeft: "5px solid #f59e0b" }}>
+      <article className="card hero-card full-width vendor-hero-card" style={{ borderLeft: "5px solid #f59e0b" }}>
         <p className="eyebrow" style={{ color: "#d97706", fontWeight: 700, letterSpacing: "0.1em", fontSize: "0.7rem" }}>Kitchen Board</p>
-        <div className="section-heading">
+        <div className="section-heading vendor-hero-layout">
           <div>
-            <h1 style={{ color: newOrders.length > 0 ? "#d97706" : "inherit" }}>
+            <h1 style={{ color: newOrders.length > 0 ? "#fff4dc" : "inherit" }}>
               {newOrders.length > 0 ? newOrders.length : actionOrders.length}
             </h1>
-            <p className="muted">
+            <p className="vendor-hero-note">Every order here is already backed by committed Meal Credits. Cook with confidence.</p>
+            <p className="vendor-hero-subtitle">
               {newOrders.length > 0
-                ? "new orders awaiting acceptance"
+                ? "orders ready for the kitchen"
                 : actionOrders.length > 0
-                  ? "orders in the kitchen queue"
+                  ? "orders moving through prep"
                   : "kitchen clear — no active orders"}
             </p>
           </div>
@@ -774,7 +809,7 @@ export default function VendorDashboard({
 
               {/* Kitchen */}
               <div className="view-pane" hidden={!showKitchen} aria-hidden={!showKitchen}>
-                <div className="vendor-queue-group">
+                <div className="vendor-queue-group vendor-queue-group-new">
                   <div className="section-title-row section-title-row-tight">
                     <div>
                       <strong>New orders</strong>
@@ -795,7 +830,7 @@ export default function VendorDashboard({
                     </div>
                   )}
                 </div>
-                <div className="vendor-queue-group">
+                <div className="vendor-queue-group vendor-queue-group-prep">
                   <div className="section-title-row section-title-row-tight">
                     <div>
                       <strong>Preparing</strong>
@@ -820,7 +855,7 @@ export default function VendorDashboard({
 
               {/* Pickup */}
               <div className="view-pane" hidden={!showPickup} aria-hidden={!showPickup}>
-                <div className="vendor-queue-group">
+                <div className="vendor-queue-group vendor-queue-group-pickup">
                   <div className="section-title-row section-title-row-tight">
                     <div>
                       <strong>Ready for pickup</strong>
@@ -845,7 +880,7 @@ export default function VendorDashboard({
 
               {/* Delivery */}
               <div className="view-pane" hidden={!showDelivery} aria-hidden={!showDelivery}>
-                <div className="vendor-queue-group">
+                <div className="vendor-queue-group vendor-queue-group-delivery">
                   <div className="section-title-row section-title-row-tight">
                     <div>
                       <strong>Out for delivery</strong>
@@ -870,7 +905,7 @@ export default function VendorDashboard({
 
               {/* Scheduled */}
               <div className="view-pane" hidden={!showScheduled} aria-hidden={!showScheduled}>
-                <div className="vendor-queue-group">
+                <div className="vendor-queue-group vendor-queue-group-scheduled">
                   <div className="section-title-row section-title-row-tight">
                     <div>
                       <strong>Scheduled orders</strong>
