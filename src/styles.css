@@ -8081,6 +8081,502 @@ textarea:focus {
   }
 }
 
+/* Landing refinement pass */
+
+.landing-page {
+  gap: clamp(1.45rem, 2.8vw, 2.3rem);
+}
+
+.landing-topbar {
+  padding-inline: 0.15rem;
+}
+
+.landing-brand-mark {
+  border-radius: 20px;
+  box-shadow: 0 18px 30px rgba(17, 79, 57, 0.22), 0 6px 16px rgba(240, 139, 62, 0.08);
+}
+
+.landing-hero {
+  position: relative;
+  gap: clamp(1.15rem, 2.4vw, 1.9rem);
+  padding: clamp(1.3rem, 2.8vw, 1.95rem);
+  border: 1px solid rgba(20, 49, 39, 0.07);
+  border-radius: 38px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 193, 123, 0.34), transparent 20%),
+    radial-gradient(circle at 14% 86%, rgba(255, 170, 94, 0.16), transparent 18%),
+    linear-gradient(145deg, rgba(251, 252, 248, 0.98) 0%, rgba(244, 249, 245, 0.99) 42%, rgba(255, 244, 234, 0.97) 100%);
+  box-shadow:
+    0 34px 60px rgba(18, 41, 32, 0.1),
+    0 14px 30px rgba(240, 139, 62, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62);
+}
+
+.landing-hero::before {
+  content: "";
+  position: absolute;
+  inset: auto auto -40px -36px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(23, 107, 77, 0.12), transparent 68%);
+  pointer-events: none;
+}
+
+.landing-hero-copy {
+  gap: 0.82rem;
+  align-content: center;
+}
+
+.landing-hero h1 {
+  max-width: 9.2ch;
+  font-size: clamp(2.35rem, 5.4vw, 4.15rem);
+  line-height: 0.94;
+  letter-spacing: -0.055em;
+}
+
+.landing-hero-description {
+  max-width: 29rem;
+  font-size: 0.98rem;
+  line-height: 1.58;
+}
+
+.landing-hero-actions {
+  gap: 0.68rem;
+}
+
+.landing-proof-pills {
+  gap: 0.48rem;
+}
+
+.landing-proof-pill {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(248, 249, 247, 0.82));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.06),
+    0 10px 18px rgba(18, 41, 32, 0.04);
+}
+
+.landing-role-rail {
+  padding: 0.9rem 0.95rem;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 192, 122, 0.16), transparent 22%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(246, 249, 247, 0.82));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
+    0 16px 24px rgba(18, 41, 32, 0.05);
+}
+
+.landing-hero-visual {
+  align-self: stretch;
+  min-width: 0;
+}
+
+.landing-hero-visual-card {
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.7rem;
+  min-height: clamp(400px, 44vw, 500px);
+  padding: 0.85rem;
+  border: 1px solid rgba(20, 49, 39, 0.07);
+  border-radius: 32px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 198, 129, 0.18), transparent 22%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(247, 250, 248, 0.94));
+  box-shadow:
+    0 28px 48px rgba(18, 41, 32, 0.11),
+    0 12px 24px rgba(240, 139, 62, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.landing-hero-visual-stage {
+  position: relative;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  overflow: hidden;
+  min-height: 0;
+  padding: 0.75rem 0.35rem 0.1rem;
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 203, 137, 0.18), transparent 22%),
+    linear-gradient(180deg, rgba(250, 252, 250, 0.98), rgba(255, 246, 238, 0.92));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
+    0 16px 24px rgba(18, 41, 32, 0.05);
+}
+
+.landing-hero-glow {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 5%;
+  height: 30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 139, 62, 0.3), rgba(23, 107, 77, 0.08) 48%, transparent 72%);
+  filter: blur(18px);
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.landing-hero-illustration {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 520px);
+  justify-self: center;
+}
+
+.landing-hero-signal {
+  gap: 0.55rem;
+  padding: 0.95rem 1rem;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 197, 125, 0.14), transparent 22%),
+    linear-gradient(180deg, rgba(15, 60, 45, 0.98), rgba(20, 90, 64, 0.95));
+  box-shadow:
+    0 18px 26px rgba(14, 30, 23, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.landing-hero-signal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.landing-hero-signal-meta {
+  color: rgba(248, 255, 251, 0.74);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.landing-hero-signal-copy {
+  display: grid;
+  gap: 0.24rem;
+}
+
+.landing-hero-signal strong {
+  font-size: 1.02rem;
+  line-height: 1.28;
+}
+
+.landing-hero-signal p {
+  max-width: 30ch;
+  line-height: 1.48;
+}
+
+.landing-section {
+  padding: clamp(1.3rem, 2.8vw, 1.9rem);
+  border: 1px solid rgba(20, 49, 39, 0.06);
+  border-radius: 32px;
+  box-shadow:
+    0 24px 42px rgba(18, 41, 32, 0.07),
+    0 10px 24px rgba(240, 139, 62, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.56);
+}
+
+.landing-section-soft {
+  background:
+    radial-gradient(circle at top right, rgba(255, 189, 114, 0.18), transparent 24%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(251, 247, 241, 0.96));
+}
+
+.landing-section-features {
+  background:
+    radial-gradient(circle at top left, rgba(23, 107, 77, 0.14), transparent 24%),
+    radial-gradient(circle at bottom right, rgba(255, 190, 114, 0.1), transparent 20%),
+    linear-gradient(180deg, rgba(246, 251, 248, 0.99), rgba(238, 247, 242, 0.96));
+}
+
+.landing-section-heading {
+  gap: 0.4rem;
+  margin-bottom: 0.2rem;
+}
+
+.landing-section-heading h2 {
+  max-width: 13ch;
+  font-size: clamp(1.85rem, 3.8vw, 2.65rem);
+}
+
+.landing-section-heading p {
+  max-width: 33rem;
+}
+
+.landing-steps-grid,
+.landing-features-grid {
+  gap: 1.05rem;
+}
+
+.landing-step-card {
+  position: relative;
+  padding: 1.05rem;
+  border: 1px solid rgba(20, 49, 39, 0.05);
+  border-radius: 28px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(247, 250, 248, 0.96));
+  box-shadow:
+    0 18px 30px rgba(18, 41, 32, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.64);
+}
+
+.landing-step-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 4px;
+  border-radius: 28px 28px 0 0;
+  background: linear-gradient(90deg, rgba(23, 107, 77, 0.88), rgba(240, 139, 62, 0.88));
+}
+
+.landing-step-card:nth-child(2) {
+  background:
+    radial-gradient(circle at top right, rgba(255, 191, 120, 0.12), transparent 24%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(252, 247, 240, 0.96));
+}
+
+.landing-step-card:nth-child(3) {
+  background:
+    radial-gradient(circle at top right, rgba(23, 107, 77, 0.12), transparent 24%),
+    linear-gradient(180deg, rgba(248, 252, 250, 0.99), rgba(240, 247, 243, 0.96));
+}
+
+.landing-step-number {
+  padding: 0.36rem 0.58rem;
+  background: rgba(23, 107, 77, 0.08);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+}
+
+.landing-step-visual {
+  min-height: 168px;
+  padding: 0.85rem;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 195, 126, 0.18), transparent 22%),
+    linear-gradient(180deg, rgba(250, 252, 250, 0.99), rgba(255, 246, 238, 0.94));
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
+    0 14px 22px rgba(18, 41, 32, 0.05);
+}
+
+.landing-step-card:nth-child(2) .landing-step-visual {
+  background:
+    radial-gradient(circle at top right, rgba(23, 107, 77, 0.14), transparent 22%),
+    linear-gradient(180deg, rgba(248, 252, 250, 0.99), rgba(241, 247, 244, 0.94));
+}
+
+.landing-step-card:nth-child(3) .landing-step-visual {
+  background:
+    radial-gradient(circle at top right, rgba(255, 192, 122, 0.16), transparent 22%),
+    linear-gradient(180deg, rgba(255, 252, 247, 0.99), rgba(251, 245, 237, 0.94));
+}
+
+.landing-step-illustration {
+  width: min(100%, 220px);
+  margin-inline: auto;
+}
+
+.landing-step-copy {
+  display: grid;
+  gap: 0.26rem;
+}
+
+.landing-step-copy h3 {
+  font-size: 1.04rem;
+  line-height: 1.16;
+}
+
+.landing-step-copy p {
+  max-width: 24ch;
+  font-size: 0.92rem;
+  line-height: 1.52;
+}
+
+.landing-feature-card {
+  position: relative;
+  padding: 1.05rem;
+  border: 1px solid rgba(20, 49, 39, 0.05);
+  border-radius: 28px;
+  box-shadow:
+    0 18px 28px rgba(18, 41, 32, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58);
+}
+
+.landing-feature-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 3px;
+  border-radius: 28px 28px 0 0;
+  background: linear-gradient(90deg, rgba(23, 107, 77, 0.88), rgba(240, 139, 62, 0.88));
+  opacity: 0.7;
+}
+
+.landing-feature-card-accent {
+  background:
+    radial-gradient(circle at top right, rgba(23, 107, 77, 0.14), transparent 24%),
+    linear-gradient(180deg, rgba(246, 251, 248, 0.99), rgba(236, 247, 242, 0.96));
+}
+
+.landing-feature-card-warm {
+  background:
+    radial-gradient(circle at top right, rgba(255, 190, 114, 0.18), transparent 24%),
+    linear-gradient(180deg, rgba(255, 253, 248, 0.99), rgba(251, 244, 235, 0.96));
+}
+
+.landing-feature-card-deep {
+  background:
+    radial-gradient(circle at top right, rgba(255, 188, 112, 0.12), transparent 22%),
+    linear-gradient(180deg, rgba(18, 49, 39, 0.99), rgba(28, 62, 50, 0.97));
+  box-shadow:
+    0 22px 34px rgba(14, 30, 23, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.landing-feature-card h3 {
+  font-size: 1.06rem;
+  line-height: 1.18;
+}
+
+.landing-feature-card p {
+  max-width: 24ch;
+  font-size: 0.93rem;
+  line-height: 1.54;
+}
+
+.landing-feature-icon {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 18px;
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 49, 39, 0.05),
+    0 10px 18px rgba(18, 41, 32, 0.05);
+}
+
+.landing-trust-block {
+  gap: 0.72rem;
+  padding: clamp(1.45rem, 3vw, 2rem);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 34px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 192, 122, 0.16), transparent 24%),
+    linear-gradient(145deg, rgba(15, 45, 35, 0.99), rgba(20, 73, 55, 0.96));
+  box-shadow:
+    0 28px 48px rgba(18, 41, 32, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.landing-trust-line {
+  padding: 0.62rem 0.88rem;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.landing-final-cta {
+  gap: 0.9rem;
+  padding: clamp(1.55rem, 3vw, 2.15rem);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 34px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 198, 129, 0.24), transparent 20%),
+    linear-gradient(140deg, rgba(14, 42, 33, 0.99), rgba(23, 107, 77, 0.95) 52%, rgba(240, 139, 62, 0.86));
+  box-shadow:
+    0 32px 54px rgba(18, 41, 32, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.landing-final-cta-copy {
+  gap: 0.42rem;
+}
+
+@media (max-width: 980px) {
+  .landing-hero {
+    gap: 1.1rem;
+    padding: 1.15rem;
+  }
+
+  .landing-hero h1 {
+    max-width: 10.5ch;
+    font-size: clamp(2.2rem, 8vw, 3.35rem);
+  }
+
+  .landing-hero-visual-card {
+    min-height: auto;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  .landing-hero-visual-stage {
+    min-height: 260px;
+  }
+
+  .landing-section-heading h2 {
+    max-width: 16ch;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-hero {
+    padding: 1rem;
+  }
+
+  .landing-hero-copy {
+    gap: 0.75rem;
+  }
+
+  .landing-hero-description {
+    max-width: 100%;
+    font-size: 0.95rem;
+  }
+
+  .landing-hero-visual-card {
+    padding: 0.7rem;
+    border-radius: 26px;
+  }
+
+  .landing-hero-visual-stage {
+    min-height: 220px;
+    padding: 0.55rem 0.2rem 0;
+  }
+
+  .landing-hero-signal {
+    padding: 0.82rem 0.85rem;
+  }
+
+  .landing-hero-signal-top {
+    align-items: flex-start;
+  }
+
+  .landing-hero-signal strong {
+    font-size: 0.96rem;
+  }
+
+  .landing-proof-pills {
+    gap: 0.4rem;
+  }
+
+  .landing-step-card,
+  .landing-feature-card {
+    padding: 0.95rem;
+  }
+
+  .landing-step-visual {
+    min-height: 150px;
+  }
+
+  .landing-trust-line {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

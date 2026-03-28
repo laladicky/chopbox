@@ -214,11 +214,19 @@ export default function PublicLandingPage({
 
           <div className="landing-hero-visual">
             <div className="landing-hero-visual-card">
-              <HeroIllustration className="landing-hero-illustration landing-float-main" />
+              <div className="landing-hero-visual-stage">
+                <span className="landing-hero-glow" />
+                <HeroIllustration className="landing-hero-illustration landing-float-main" />
+              </div>
               <div className="landing-hero-signal">
-                <span className="landing-hero-signal-badge">Meal Credits</span>
-                <strong>Money becomes food-ready balance</strong>
-                <p>Built for campus routines, not generic wallet behavior.</p>
+                <div className="landing-hero-signal-top">
+                  <span className="landing-hero-signal-badge">Meal Credits</span>
+                  <span className="landing-hero-signal-meta">Food-only balance</span>
+                </div>
+                <div className="landing-hero-signal-copy">
+                  <strong>Money becomes food-ready balance</strong>
+                  <p>Built for campus routines, not generic wallet behavior.</p>
+                </div>
               </div>
             </div>
           </div>
