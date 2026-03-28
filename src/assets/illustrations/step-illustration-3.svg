@@ -1,0 +1,34 @@
+<svg width="320" height="240" viewBox="0 0 320 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="step3-bg" x1="42" y1="30" x2="282" y2="214" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F6FBF8"/>
+      <stop offset="1" stop-color="#FFF2E3"/>
+    </linearGradient>
+    <filter id="step3-shadow" x="12" y="4" width="296" height="236" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+      <feOffset dy="18"/>
+      <feGaussianBlur stdDeviation="18"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.0784314 0 0 0 0 0.239216 0 0 0 0 0.180392 0 0 0 0.12 0"/>
+      <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_1"/>
+      <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_1" result="shape"/>
+    </filter>
+  </defs>
+  <g filter="url(#step3-shadow)">
+    <rect x="30" y="22" width="260" height="180" rx="28" fill="url(#step3-bg)"/>
+    <path d="M54 154C88 138 118 130 150 130C190 130 222 142 254 160V182H54V154Z" fill="#DDF0E8"/>
+    <rect x="78" y="164" width="160" height="12" rx="6" fill="#175E46"/>
+    <rect x="106" y="116" width="86" height="20" rx="10" fill="#F6A45A"/>
+    <path d="M126 116C126 96 142 80 162 80C182 80 198 96 198 116H126Z" fill="#175E46"/>
+    <circle cx="162" cy="72" r="20" fill="#FFE3C1"/>
+    <path d="M144 70C144 58 152 48 164 46C176 48 184 58 184 72V76H144V70Z" fill="#175E46"/>
+    <rect x="130" y="130" width="64" height="18" rx="9" fill="#FFF1DE"/>
+    <rect x="136" y="136" width="18" height="6" rx="3" fill="#175E46"/>
+    <rect x="160" y="136" width="28" height="6" rx="3" fill="#D9ECE4"/>
+    <path d="M104 98C98 84 104 68 118 62C124 78 120 92 104 98Z" fill="#F9C774"/>
+    <path d="M208 104C204 88 212 72 228 66C232 82 226 98 208 104Z" fill="#F19B4C"/>
+    <circle cx="238" cy="72" r="18" fill="#FFF2DF"/>
+    <path d="M238 64V80" stroke="#175E46" stroke-width="6" stroke-linecap="round"/>
+    <path d="M230 72H246" stroke="#175E46" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>

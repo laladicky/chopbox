@@ -1,0 +1,61 @@
+<svg width="640" height="540" viewBox="0 0 640 540" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="hero-bg" x1="88" y1="64" x2="530" y2="452" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F6FBF8"/>
+      <stop offset="1" stop-color="#FFF2E4"/>
+    </linearGradient>
+    <linearGradient id="hero-phone" x1="368" y1="112" x2="482" y2="382" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1C7554"/>
+      <stop offset="1" stop-color="#114936"/>
+    </linearGradient>
+    <linearGradient id="hero-card" x1="384" y1="156" x2="464" y2="286" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F5FBF8"/>
+    </linearGradient>
+    <linearGradient id="hero-bowl" x1="164" y1="294" x2="318" y2="400" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFA65C"/>
+      <stop offset="1" stop-color="#F07032"/>
+    </linearGradient>
+    <filter id="hero-shadow" x="52" y="36" width="548" height="472" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+      <feOffset dy="24"/>
+      <feGaussianBlur stdDeviation="24"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.0784314 0 0 0 0 0.239216 0 0 0 0 0.180392 0 0 0 0.14 0"/>
+      <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_1"/>
+      <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_1" result="shape"/>
+    </filter>
+  </defs>
+  <g filter="url(#hero-shadow)">
+    <rect x="100" y="60" width="440" height="360" rx="40" fill="url(#hero-bg)"/>
+    <circle cx="172" cy="124" r="44" fill="#FFE2BF"/>
+    <circle cx="496" cy="104" r="32" fill="#D9F0E7"/>
+    <path d="M118 354C160 326 202 312 244 312C290 312 326 330 362 346C398 362 434 374 478 374C500 374 520 370 540 362V420H118V354Z" fill="#EAF5EF"/>
+    <rect x="156" y="170" width="156" height="154" rx="28" fill="#175E46"/>
+    <path d="M172 292C184 250 206 212 244 184C272 204 290 240 298 292H172Z" fill="url(#hero-bowl)"/>
+    <path d="M182 292H288C284 314 270 334 235 334C200 334 186 314 182 292Z" fill="#F7D17D"/>
+    <path d="M212 206C212 192 222 180 240 174C238 192 230 206 212 206Z" fill="#FFCC7F"/>
+    <path d="M248 208C248 188 260 172 282 168C280 188 270 204 248 208Z" fill="#F29A4B"/>
+    <path d="M202 178C220 186 228 204 226 222C208 214 198 198 202 178Z" fill="#4AB082"/>
+    <path d="M186 144L224 122L262 144V174C262 214 236 238 224 244C212 238 186 214 186 174V144Z" fill="#F8C56E"/>
+    <path d="M224 140L254 156V176C254 205 235 224 224 230C213 224 194 205 194 176V156L224 140Z" fill="#FFF3D8"/>
+    <path d="M214 174H234" stroke="#175E46" stroke-width="10" stroke-linecap="round"/>
+    <path d="M224 164V184" stroke="#175E46" stroke-width="10" stroke-linecap="round"/>
+    <rect x="360" y="102" width="132" height="256" rx="30" fill="#0F3D2E"/>
+    <rect x="372" y="116" width="108" height="228" rx="24" fill="url(#hero-phone)"/>
+    <rect x="386" y="150" width="80" height="72" rx="22" fill="url(#hero-card)"/>
+    <circle cx="410" cy="176" r="14" fill="#FFE1BC"/>
+    <rect x="430" y="168" width="22" height="9" rx="4.5" fill="#175E46"/>
+    <rect x="430" y="182" width="28" height="9" rx="4.5" fill="#CFE8DD"/>
+    <rect x="386" y="238" width="80" height="36" rx="18" fill="#F7A35B"/>
+    <rect x="398" y="252" width="24" height="8" rx="4" fill="#FFF7EE"/>
+    <rect x="386" y="286" width="80" height="16" rx="8" fill="#D0E6DC"/>
+    <rect x="386" y="310" width="56" height="12" rx="6" fill="#D0E6DC"/>
+    <circle cx="512" cy="214" r="34" fill="#FFF3E3"/>
+    <path d="M512 194L522 204L512 214L502 204L512 194Z" fill="#F39A4B"/>
+    <path d="M512 214L522 224L512 234L502 224L512 214Z" fill="#175E46"/>
+    <path d="M126 344H516" stroke="#D9EAE1" stroke-width="12" stroke-linecap="round"/>
+    <path d="M180 120C180 98 194 84 216 78" stroke="#F7C37A" stroke-width="10" stroke-linecap="round"/>
+    <path d="M448 88C448 70 460 60 478 56" stroke="#DDEFE7" stroke-width="8" stroke-linecap="round"/>
+  </g>
+</svg>

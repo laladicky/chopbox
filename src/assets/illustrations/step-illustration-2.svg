@@ -1,0 +1,37 @@
+<svg width="320" height="240" viewBox="0 0 320 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="step2-bg" x1="42" y1="30" x2="282" y2="214" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF7EE"/>
+      <stop offset="1" stop-color="#F6FBF8"/>
+    </linearGradient>
+    <filter id="step2-shadow" x="12" y="4" width="296" height="236" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+      <feOffset dy="18"/>
+      <feGaussianBlur stdDeviation="18"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.0784314 0 0 0 0 0.239216 0 0 0 0 0.180392 0 0 0 0.12 0"/>
+      <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_1"/>
+      <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_1" result="shape"/>
+    </filter>
+  </defs>
+  <g filter="url(#step2-shadow)">
+    <rect x="30" y="22" width="260" height="180" rx="28" fill="url(#step2-bg)"/>
+    <rect x="58" y="48" width="98" height="128" rx="22" fill="#0F3D2E"/>
+    <rect x="68" y="60" width="78" height="108" rx="18" fill="#175E46"/>
+    <rect x="78" y="72" width="58" height="34" rx="14" fill="#FFF4E1"/>
+    <path d="M90 100C94 86 104 78 118 74C128 80 134 88 138 100H90Z" fill="#F5A356"/>
+    <path d="M90 100H138C136 112 126 122 114 122C102 122 92 112 90 100Z" fill="#F7D47F"/>
+    <rect x="78" y="118" width="58" height="10" rx="5" fill="#CFE8DD"/>
+    <rect x="78" y="134" width="42" height="10" rx="5" fill="#CFE8DD"/>
+    <rect x="174" y="64" width="86" height="44" rx="18" fill="#FFFFFF"/>
+    <circle cx="198" cy="86" r="14" fill="#FFE2BF"/>
+    <rect x="218" y="78" width="24" height="8" rx="4" fill="#175E46"/>
+    <rect x="218" y="92" width="30" height="8" rx="4" fill="#D8ECE4"/>
+    <rect x="174" y="120" width="86" height="54" rx="20" fill="#FFF0DF"/>
+    <path d="M190 154C194 138 206 126 224 122C236 128 244 140 248 154H190Z" fill="#F19A4B"/>
+    <path d="M190 154H248C246 166 236 176 220 176C204 176 194 166 190 154Z" fill="#F8CF76"/>
+    <circle cx="252" cy="56" r="16" fill="#D9F0E7"/>
+    <path d="M252 48V64" stroke="#175E46" stroke-width="6" stroke-linecap="round"/>
+    <path d="M244 56H260" stroke="#175E46" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>
