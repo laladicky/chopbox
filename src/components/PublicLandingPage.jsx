@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Bike,
   CheckCircle2,
+  ChevronRight,
   Clock3,
   CreditCard,
   GraduationCap,
@@ -13,6 +14,7 @@ import {
   WalletMinimal,
   X,
 } from "lucide-react";
+import logoFull from "../assets/branding/chopbox-logo-full.png";
 import { getRoleAppUrl, isWebAppBuild } from "../lib/appConfig.js";
 import "./PublicLandingPage.css";
 
@@ -28,118 +30,154 @@ const NAV_ITEMS = [
 
 const PROBLEM_ITEMS = [
   {
-    title: "Students skip meals",
-    description: "Poor budgeting and unexpected expenses often leave students without food.",
+    eyebrow: "Students",
+    title: "Skipping meals becomes normal",
+    description: "Poor budgeting and surprise expenses leave students without a dependable food balance.",
     Icon: GraduationCap,
   },
   {
-    title: "Vendors lose money",
-    description: "Fake or cancelled orders lead to wasted food and lost revenue.",
+    eyebrow: "Vendors",
+    title: "Kitchen demand stays uncertain",
+    description: "Cancelled and fake orders waste food, staff time, and confidence in campus demand.",
     Icon: Store,
   },
   {
-    title: "Riders face inefficiency",
-    description: "Unstructured demand leads to low-value trips and wasted time.",
+    eyebrow: "Riders",
+    title: "Delivery runs lose value fast",
+    description: "Scattered pickups and loose order timing create longer trips with weaker earnings.",
     Icon: Bike,
   },
 ];
 
-const SYSTEM_POINTS = [
+const CLOSED_LOOP_TABS = [
   {
-    title: "Protected at the wallet level",
-    description: "Meal Credits stay dedicated to food, so students always know what balance is truly available for meals.",
+    role: "student",
+    label: "For students",
+    eyebrow: "Students",
+    title: "Meal Credits protect the budget before hunger becomes a problem.",
+    description:
+      "Students fund a separate meal balance and spend it only on food, so campus meals stay visible, planned, and available.",
+    bullets: [
+      "Food money stays dedicated to food",
+      "Balance is clear before checkout",
+      "Trusted campus vendors in one place",
+    ],
+    visualLabel: "Meal Credits wallet",
+    visualHeadline: "Fund once. Spend only on meals.",
+    visualRows: [
+      { label: "Wallet funded", value: "Food-only balance ready" },
+      { label: "Campus vendors", value: "Approved kitchens only" },
+      { label: "Delivery handoff", value: "Tracked through drop-off" },
+    ],
   },
   {
-    title: "Guaranteed before kitchens prepare",
-    description: "Orders arrive prepaid, which removes cancellations from the cooking flow and gives vendors a cleaner queue.",
+    role: "vendor",
+    label: "For vendors",
+    eyebrow: "Vendors",
+    title: "Kitchens work from real demand instead of guesswork.",
+    description:
+      "Every ChopBox order is prepaid before prep begins, giving vendors cleaner queues, fewer reversals, and more predictable daily flow.",
+    bullets: [
+      "Orders arrive already funded",
+      "Less food waste from cancellations",
+      "Clearer prep-to-pickup timing",
+    ],
+    visualLabel: "Guaranteed queue",
+    visualHeadline: "Cook for confirmed orders only.",
+    visualRows: [
+      { label: "Queue health", value: "Prepaid before prep" },
+      { label: "Kitchen signal", value: "Real order volume only" },
+      { label: "Pickup timing", value: "Structured rider collection" },
+    ],
   },
   {
-    title: "Structured delivery across campus",
-    description: "Riders move through a tighter handoff process with batching that makes each trip more worthwhile.",
+    role: "rider",
+    label: "For riders",
+    eyebrow: "Riders",
+    title: "Campus delivery works better when pickups are structured.",
+    description:
+      "Riders move through clearer pickup timing and tighter batching, so short campus runs become more efficient and more worthwhile.",
+    bullets: [
+      "Prepaid orders move faster into fulfillment",
+      "Batching improves trip value",
+      "Cleaner handoff between vendor and rider",
+    ],
+    visualLabel: "Campus run",
+    visualHeadline: "Batch smarter. Deliver cleaner.",
+    visualRows: [
+      { label: "Pickup batch", value: "Grouped by vendor" },
+      { label: "Trip value", value: "Shorter, cleaner routes" },
+      { label: "Drop-off flow", value: "Structured status updates" },
+    ],
   },
 ];
 
 const HOW_IT_WORKS_STEPS = [
-  {
-    number: "01",
-    title: "Fund your wallet",
-    description: "Add money as Meal Credits dedicated only for food.",
-    Icon: CreditCard,
-  },
-  {
-    number: "02",
-    title: "Order your meal",
-    description: "Choose from trusted vendors on campus.",
-    Icon: ReceiptText,
-  },
-  {
-    number: "03",
-    title: "Get it delivered",
-    description: "Riders deliver efficiently through optimized batching.",
-    Icon: Bike,
-  },
+  { number: "01", title: "Fund your wallet", description: "Add money as Meal Credits dedicated only for food.", Icon: CreditCard },
+  { number: "02", title: "Order your meal", description: "Choose from trusted vendors operating on campus.", Icon: ReceiptText },
+  { number: "03", title: "Get it delivered", description: "Riders deliver efficiently through optimized campus batching.", Icon: Bike },
 ];
 
-const DIFFERENTIATORS = [
-  {
-    title: "Money for food stays food",
-    description: "Funds cannot be used for anything else.",
-    Icon: WalletMinimal,
-  },
-  {
-    title: "Zero fake or cancelled orders",
-    description: "Every order is prepaid and guaranteed.",
-    Icon: ShieldCheck,
-  },
+const ADVANTAGE_FEATURES = [
+  { title: "Money for food stays food", description: "Meal Credits cannot be redirected into other spending.", tone: "forest" },
+  { title: "Zero fake or cancelled orders", description: "Every kitchen order is prepaid before prep begins.", tone: "charcoal" },
+];
+
+const ADVANTAGE_SUPPORT = [
   {
     title: "Built for campus life",
-    description: "Designed specifically for student environments.",
+    description: "Purpose-built for student schedules, vendor operations, and tight campus routes.",
     Icon: GraduationCap,
   },
   {
     title: "Faster, more efficient delivery",
-    description: "Batched delivery improves speed and reduces cost.",
+    description: "Batching improves speed, lowers waste, and makes short trips count.",
     Icon: Clock3,
   },
 ];
-
 const ROLE_DETAILS = [
   {
     id: "students",
     role: "student",
     title: "Students",
-    description: "Never skip meals. Take control of your food budget and order with confidence.",
-    detail: "Meal Credits make food money visible, predictable, and usable when it matters.",
+    promise: "Never skip meals.",
+    description:
+      "Take control of your food budget, keep spending visible, and order with confidence when campus days get unpredictable.",
+    actionLabel: "Get started",
     Icon: GraduationCap,
   },
   {
     id: "vendors",
     role: "vendor",
     title: "Vendors",
-    description: "Receive guaranteed orders, eliminate cancellations, and operate more efficiently.",
-    detail: "Prepaid demand means kitchens can plan around real orders instead of uncertainty.",
+    promise: "Cook for guaranteed demand.",
+    description:
+      "Receive prepaid orders, eliminate cancellations, and run a cleaner kitchen flow built for campus volume.",
+    actionLabel: "See vendor flow",
     Icon: Store,
   },
   {
     id: "riders",
     role: "rider",
     title: "Riders",
-    description: "Deliver smarter with batched orders, earn more per trip, and reduce downtime.",
-    detail: "Structured pickup and drop-off flow turns short campus trips into cleaner runs.",
+    promise: "Deliver smarter on campus.",
+    description:
+      "Batch more efficiently, reduce downtime, and work from better-structured pickup and drop-off timing.",
+    actionLabel: "See rider flow",
     Icon: Bike,
   },
 ];
 
-const TRUST_METRICS = [
-  { value: "3", label: "coordinated roles" },
-  { value: "1", label: "prepaid meal loop" },
-  { value: "0", label: "unfunded orders" },
+const RELIABILITY_SIGNALS = [
+  "Meal Credits stay food-only from funding to checkout.",
+  "Vendors receive orders that are already guaranteed.",
+  "Riders operate in a clearer pickup and handoff sequence.",
 ];
 
-const TRUST_POINTS = [
-  "Students know what meal balance is left before they check out.",
-  "Vendors only receive orders that are already funded.",
-  "Riders work through clearer batching, pickup, and handoff flow.",
+const RELIABILITY_PANELS = [
+  { title: "Food-only wallet", body: "Dedicated meal balance" },
+  { title: "Prepaid checkout", body: "Guaranteed before prep" },
+  { title: "Campus batching", body: "Structured delivery flow" },
 ];
 
 const FOOTER_COLUMNS = [
@@ -163,8 +201,8 @@ const FOOTER_COLUMNS = [
     title: "Company",
     links: [
       { label: "Terms", href: "/terms" },
-      { label: "Start here", href: "/" },
-      { label: "Campus platform", href: "#role-based" },
+      { label: "Support", href: "/support" },
+      { label: "Vendor status", href: "/vendors/status" },
     ],
   },
 ];
@@ -178,16 +216,14 @@ const VARIANT_CONTENT = {
     primaryLabel: "Get Started",
     secondaryLabel: "Join as Vendor",
     secondaryMode: "vendor",
-    heroTag: "Students, vendors, and riders in one structured loop",
-    heroBalanceLabel: "Meal Credits wallet",
-    heroBalanceValue: "GHS 84.00 MC",
-    heroBalanceMeta: "Food-only balance",
-    heroQueueTitle: "Guaranteed campus orders",
-    heroQueueMeta: "Prepaid before prep begins",
-    heroBatchTitle: "Structured rider batching",
-    heroBatchMeta: "Shorter waits, cleaner handoffs",
     roleHighlight: "student",
-    reliabilityChip: "Built for dependable daily meals",
+    heroTag: "Students, vendors, and riders stay inside one accountable meal loop.",
+    heroVisualBadge: "Guaranteed campus orders",
+    heroVisualCaption: "Prepaid before prep. Structured through delivery.",
+    heroStatA: "Food-only balance",
+    heroStatB: "Campus-approved vendors",
+    heroStatC: "Batched delivery handoff",
+    reliabilityChip: "Built for dependable campus feeding",
     footerNote: "Meal Credits are dedicated to food purchases inside the ChopBox system.",
   },
   student: {
@@ -198,16 +234,14 @@ const VARIANT_CONTENT = {
     primaryLabel: "Get Started",
     secondaryLabel: "Back Home",
     secondaryMode: "home",
-    heroTag: "Track meal money clearly before checkout",
-    heroBalanceLabel: "Your meal balance",
-    heroBalanceValue: "GHS 84.00 MC",
-    heroBalanceMeta: "Ready for meals only",
-    heroQueueTitle: "Trusted campus vendors",
-    heroQueueMeta: "Order confidently from approved kitchens",
-    heroBatchTitle: "Reliable drop-off flow",
-    heroBatchMeta: "Campus delivery without guesswork",
     roleHighlight: "student",
-    reliabilityChip: "Designed around everyday student routines",
+    heroTag: "Meal budgeting becomes visible before the day gets expensive.",
+    heroVisualBadge: "Your meal balance",
+    heroVisualCaption: "Food-only credits ready for approved campus vendors.",
+    heroStatA: "Spend only on meals",
+    heroStatB: "Know what is left",
+    heroStatC: "Order with confidence",
+    reliabilityChip: "Designed for daily student routines",
     footerNote: "Meal Credits keep food budgets visible instead of drifting into other spending.",
   },
   vendor: {
@@ -218,16 +252,14 @@ const VARIANT_CONTENT = {
     primaryLabel: "Join as Vendor",
     secondaryLabel: "Back Home",
     secondaryMode: "home",
-    heroTag: "Guaranteed demand before the kitchen starts moving",
-    heroBalanceLabel: "Live prepaid queue",
-    heroBalanceValue: "12 funded meals",
-    heroBalanceMeta: "Orders already covered",
-    heroQueueTitle: "Zero fake tickets",
-    heroQueueMeta: "No unpaid demand entering the kitchen",
-    heroBatchTitle: "Cleaner prep-to-pickup handoff",
-    heroBatchMeta: "Riders collect within a more structured flow",
     roleHighlight: "vendor",
-    reliabilityChip: "Built to protect kitchen time and margin",
+    heroTag: "Guaranteed demand protects kitchen time, margin, and planning.",
+    heroVisualBadge: "Live prepaid queue",
+    heroVisualCaption: "Orders are funded before the kitchen starts moving.",
+    heroStatA: "No fake tickets",
+    heroStatB: "Cleaner prep queue",
+    heroStatC: "Structured pickup timing",
+    reliabilityChip: "Built to protect kitchen operations",
     footerNote: "Every order enters the vendor flow prepaid, which reduces waste and cancellations.",
   },
   rider: {
@@ -238,15 +270,13 @@ const VARIANT_CONTENT = {
     primaryLabel: "Join as Rider",
     secondaryLabel: "Back Home",
     secondaryMode: "home",
-    heroTag: "Batched campus runs with clearer pickups and drop-offs",
-    heroBalanceLabel: "Active pickup run",
-    heroBalanceValue: "3 orders - 1 vendor",
-    heroBalanceMeta: "Ready for one clean route",
-    heroQueueTitle: "Less idle waiting",
-    heroQueueMeta: "Funded demand moves faster into pickup",
-    heroBatchTitle: "Higher-value campus trips",
-    heroBatchMeta: "Structured batching improves efficiency",
     roleHighlight: "rider",
+    heroTag: "Campus runs work better when pickup timing and batching stay structured.",
+    heroVisualBadge: "Active pickup batch",
+    heroVisualCaption: "Grouped vendor handoff, cleaner drop-off flow.",
+    heroStatA: "Less idle waiting",
+    heroStatB: "Higher-value trips",
+    heroStatC: "Clearer status updates",
     reliabilityChip: "Designed for smoother campus fulfillment",
     footerNote: "Prepaid order flow helps riders work with fewer dead-end trips and cleaner batching.",
   },
@@ -299,34 +329,44 @@ function openRoute(route, fallback) {
   fallback?.();
 }
 
-function SectionIntro({ eyebrow, title, body, light = false }) {
+function SectionIntro({ eyebrow, title, body, align = "center", light = false }) {
   return (
-    <div className={light ? "cbx-section__intro cbx-section__intro--light" : "cbx-section__intro"}>
-      <p className="cbx-section__eyebrow">{eyebrow}</p>
+    <div className={["cbx-section-intro", align === "left" ? "cbx-section-intro--left" : "", light ? "cbx-section-intro--light" : ""].filter(Boolean).join(" ")}>
+      <p className="cbx-section-intro__eyebrow">{eyebrow}</p>
       <h2>{title}</h2>
       <p>{body}</p>
     </div>
   );
 }
 
-function ProblemCard({ title, description, Icon }) {
+function ProblemCard({ eyebrow, title, description, Icon }) {
   return (
     <article className="cbx-problem-card">
-      <span className="cbx-icon-badge" aria-hidden="true">
-        <Icon size={18} strokeWidth={2} />
-      </span>
-      <h3>{title}</h3>
-      <p>{description}</p>
+      <div className="cbx-problem-card__media" aria-hidden="true">
+        <span className="cbx-problem-card__label">{eyebrow}</span>
+        <span className="cbx-icon-chip">
+          <Icon size={18} strokeWidth={2} />
+        </span>
+        <div className="cbx-problem-card__stripes">
+          <span />
+          <span />
+          <span />
+        </div>
+      </div>
+      <div className="cbx-problem-card__body">
+        <h3>{title}</h3>
+        <p>{description}</p>
+      </div>
     </article>
   );
 }
 
-function StepCard({ number, title, description, Icon }) {
+function ProcessCard({ number, title, description, Icon }) {
   return (
-    <article className="cbx-step-card">
-      <div className="cbx-step-card__header">
-        <span className="cbx-step-card__number">{number}</span>
-        <span className="cbx-step-card__icon" aria-hidden="true">
+    <article className="cbx-process-card">
+      <div className="cbx-process-card__top">
+        <span className="cbx-process-card__number">{number}</span>
+        <span className="cbx-icon-chip cbx-icon-chip--warm">
           <Icon size={18} strokeWidth={2} />
         </span>
       </div>
@@ -336,45 +376,21 @@ function StepCard({ number, title, description, Icon }) {
   );
 }
 
-function DifferentiatorCard({ title, description, Icon }) {
+function RoleCard({ title, promise, description, actionLabel, Icon, onAction, active = false, id }) {
   return (
-    <article className="cbx-feature-card">
-      <span className="cbx-icon-badge cbx-icon-badge--soft" aria-hidden="true">
-        <Icon size={18} strokeWidth={2} />
-      </span>
-      <h3>{title}</h3>
-      <p>{description}</p>
-    </article>
-  );
-}
-
-function RoleCard({
-  id,
-  title,
-  description,
-  detail,
-  Icon,
-  actionLabel,
-  onAction,
-  active = false,
-}) {
-  return (
-    <article
-      id={id}
-      className={active ? "cbx-role-card cbx-role-card--active" : "cbx-role-card"}
-    >
-      <div className="cbx-role-card__header">
-        <span className="cbx-icon-badge" aria-hidden="true">
+    <article id={id} className={active ? "cbx-role-card cbx-role-card--active" : "cbx-role-card"}>
+      <div className="cbx-role-card__top">
+        <span className="cbx-icon-chip">
           <Icon size={18} strokeWidth={2} />
         </span>
-        {active ? <span className="cbx-role-card__tag">Focused here</span> : null}
+        {active ? <span className="cbx-role-card__tag">Current focus</span> : null}
       </div>
       <h3>{title}</h3>
+      <strong>{promise}</strong>
       <p>{description}</p>
-      <p className="cbx-role-card__detail">{detail}</p>
-      <button type="button" className="cbx-role-card__link" onClick={onAction}>
+      <button type="button" className="cbx-inline-link" onClick={onAction}>
         {actionLabel}
-        <ArrowRight size={15} strokeWidth={2} />
+        <ChevronRight size={16} strokeWidth={2} />
       </button>
     </article>
   );
@@ -396,7 +412,6 @@ function FooterColumn({ title, links, onLinkClick }) {
     </div>
   );
 }
-
 export default function PublicLandingPage({
   variant = "home",
   isAuthenticated = false,
@@ -406,6 +421,12 @@ export default function PublicLandingPage({
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const content = VARIANT_CONTENT[variant] ?? VARIANT_CONTENT.home;
+  const [activeLoopRole, setActiveLoopRole] = useState(content.roleHighlight);
+  const activeLoop = CLOSED_LOOP_TABS.find((item) => item.role === activeLoopRole) ?? CLOSED_LOOP_TABS[0];
+
+  useEffect(() => {
+    setActiveLoopRole(content.roleHighlight);
+  }, [content.roleHighlight]);
 
   function closeMobileNav() {
     setMobileNavOpen(false);
@@ -498,69 +519,94 @@ export default function PublicLandingPage({
 
   const navActionLabel = isAuthenticated ? "Open App" : content.primaryLabel;
   const finalSecondaryLabel = variant === "home" ? "Join the Platform" : "Back Home";
-  const finalSecondaryAction = () => {
+
+  function handleFinalSecondaryAction() {
     closeMobileNav();
+
     if (variant === "home") {
       scrollToSection("role-based");
       return;
     }
 
     openRoute("home", onSecondaryAction);
-  };
+  }
 
   return (
     <main className={`cbx-landing cbx-landing--${variant}`} id="landing-top">
-      <div className="cbx-landing__frame">
-        <header className="cbx-nav">
-          <button type="button" className="cbx-brand" onClick={() => scrollToSection("landing-top")}>
-            <span className="cbx-brand__mark">CB</span>
-            <span className="cbx-brand__copy">
-              <strong>ChopBox</strong>
-              <span>Campus meal-credit system</span>
-            </span>
-          </button>
+      <header className="cbx-nav-shell">
+        <div className="cbx-shell">
+          <div className="cbx-nav">
+            <a href="#landing-top" className="cbx-brand" onClick={(event) => handleAnchorClick(event, "#landing-top")} aria-label="ChopBox home">
+              <img src={logoFull} alt="ChopBox" className="cbx-brand__image" />
+            </a>
 
-          <button
-            type="button"
-            className="cbx-nav__toggle"
-            aria-label={mobileNavOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileNavOpen}
-            onClick={() => setMobileNavOpen((current) => !current)}
-          >
-            {mobileNavOpen ? <X size={18} strokeWidth={2} /> : <Menu size={18} strokeWidth={2} />}
-          </button>
+            <button
+              type="button"
+              className="cbx-nav__toggle"
+              aria-label={mobileNavOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileNavOpen}
+              onClick={() => setMobileNavOpen((current) => !current)}
+            >
+              {mobileNavOpen ? <X size={18} strokeWidth={2} /> : <Menu size={18} strokeWidth={2} />}
+            </button>
 
-          <div className={mobileNavOpen ? "cbx-nav__panel is-open" : "cbx-nav__panel"}>
-            <nav className="cbx-nav__links" aria-label="Primary">
-              {NAV_ITEMS.map((item) => (
-                <a
-                  key={item.label}
-                  className="cbx-nav__link"
-                  href={`#${item.target}`}
-                  onClick={(event) => handleAnchorClick(event, `#${item.target}`)}
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
+            <div className={mobileNavOpen ? "cbx-nav__panel is-open" : "cbx-nav__panel"}>
+              <nav className="cbx-nav__links" aria-label="Primary">
+                {NAV_ITEMS.map((item) => (
+                  <a key={item.label} href={`#${item.target}`} className="cbx-nav__link" onClick={(event) => handleAnchorClick(event, `#${item.target}`)}>
+                    {item.label}
+                  </a>
+                ))}
+              </nav>
 
-            <div className="cbx-nav__cta">
-              <button type="button" className="cbx-button cbx-button--primary" onClick={handlePrimaryAction}>
+              <button type="button" className="cbx-button cbx-button--primary cbx-nav__cta" onClick={handlePrimaryAction}>
                 {navActionLabel}
               </button>
             </div>
           </div>
-        </header>
+        </div>
+      </header>
 
+      <div className="cbx-shell">
         <section className="cbx-hero">
-          <div className="cbx-hero__content">
-            <div className="cbx-kicker-row">
-              <span className="cbx-kicker-pill">{content.eyebrow}</span>
-              <span className="cbx-kicker-pill cbx-kicker-pill--soft">{content.reliabilityChip}</span>
+          <div className="cbx-hero__media" aria-hidden="true">
+            <div className="cbx-hero__image-panel">
+              <div className="cbx-hero__image-badge">{content.heroVisualBadge}</div>
+              <div className="cbx-hero__image-plate">
+                <div className="cbx-hero__image-plate-core" />
+                <div className="cbx-hero__image-ticket cbx-hero__image-ticket--top">
+                  <strong>Meal Credits</strong>
+                  <span>{content.heroStatA}</span>
+                </div>
+                <div className="cbx-hero__image-ticket cbx-hero__image-ticket--bottom">
+                  <strong>Closed-loop flow</strong>
+                  <span>{content.heroStatB}</span>
+                </div>
+                <img src={logoFull} alt="" className="cbx-hero__image-logo" />
+              </div>
+              <p className="cbx-hero__image-caption">{content.heroVisualCaption}</p>
+            </div>
+
+            <div className="cbx-hero__stat-row">
+              <div className="cbx-hero__stat-card">
+                <span>Balance logic</span>
+                <strong>{content.heroStatA}</strong>
+              </div>
+              <div className="cbx-hero__stat-card">
+                <span>Platform structure</span>
+                <strong>{content.heroStatC}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="cbx-hero__copy">
+            <div className="cbx-hero__kickers">
+              <span className="cbx-kicker">{content.eyebrow}</span>
+              <span className="cbx-kicker cbx-kicker--soft">{content.reliabilityChip}</span>
             </div>
 
             <h1>{content.headline}</h1>
-            <p className="cbx-hero__lede">{content.description}</p>
+            <p>{content.description}</p>
 
             <div className="cbx-hero__actions">
               <button type="button" className="cbx-button cbx-button--primary" onClick={handlePrimaryAction}>
@@ -572,175 +618,94 @@ export default function PublicLandingPage({
               </button>
             </div>
 
-            <div className="cbx-hero__highlights">
-              <div className="cbx-highlight">
-                <span>Protected balance</span>
-                <strong>{content.heroBalanceMeta}</strong>
-              </div>
-              <div className="cbx-highlight">
-                <span>Campus-ready</span>
-                <strong>Prepaid orders only</strong>
-              </div>
-              <div className="cbx-highlight">
-                <span>Delivery flow</span>
-                <strong>Structured for short campus routes</strong>
-              </div>
-            </div>
-
             <div className="cbx-hero__trust">
               <CheckCircle2 size={16} strokeWidth={2} />
-              <p>{content.heroTag}</p>
-            </div>
-          </div>
-
-          <div className="cbx-hero__visual" aria-hidden="true">
-            <div className="cbx-mockup">
-              <div className="cbx-mockup__wallet">
-                <div>
-                  <span className="cbx-mockup__label">{content.heroBalanceLabel}</span>
-                  <strong>{content.heroBalanceValue}</strong>
-                </div>
-                <span className="cbx-mockup__coin">MC</span>
-              </div>
-
-              <div className="cbx-mockup__grid">
-                <div className="cbx-mockup__panel">
-                  <div className="cbx-mockup__panel-head">
-                    <span className="cbx-icon-badge cbx-icon-badge--soft">
-                      <ReceiptText size={16} strokeWidth={2} />
-                    </span>
-                    <div>
-                      <p>{content.heroQueueTitle}</p>
-                      <span>{content.heroQueueMeta}</span>
-                    </div>
-                  </div>
-
-                  <div className="cbx-order-list">
-                    <div className="cbx-order-row">
-                      <div>
-                        <strong>Jollof + chicken</strong>
-                        <span>Vendor accepted - ready next</span>
-                      </div>
-                      <span className="cbx-order-row__price">18 MC</span>
-                    </div>
-                    <div className="cbx-order-row">
-                      <div>
-                        <strong>Waakye bowl</strong>
-                        <span>Prepaid and queued</span>
-                      </div>
-                      <span className="cbx-order-row__price">14 MC</span>
-                    </div>
-                    <div className="cbx-order-row">
-                      <div>
-                        <strong>Plantain + egg</strong>
-                        <span>Drop-off confirmed</span>
-                      </div>
-                      <span className="cbx-order-row__price">9 MC</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="cbx-mockup__stack">
-                  <div className="cbx-mockup__status">
-                    <span className="cbx-icon-badge cbx-icon-badge--soft">
-                      <Bike size={16} strokeWidth={2} />
-                    </span>
-                    <strong>{content.heroBatchTitle}</strong>
-                    <p>{content.heroBatchMeta}</p>
-                  </div>
-
-                  <div className="cbx-mockup__status cbx-mockup__status--warm">
-                    <span className="cbx-icon-badge cbx-icon-badge--warm">
-                      <Store size={16} strokeWidth={2} />
-                    </span>
-                    <strong>Closed-loop checkout</strong>
-                    <p>Student funds to vendor prep to rider delivery.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="cbx-mockup__rail">
-                <div className="cbx-rail-step">
-                  <CreditCard size={16} strokeWidth={2} />
-                  <span>Wallet funded</span>
-                </div>
-                <div className="cbx-rail-step">
-                  <WalletMinimal size={16} strokeWidth={2} />
-                  <span>Meal Credits locked</span>
-                </div>
-                <div className="cbx-rail-step">
-                  <Store size={16} strokeWidth={2} />
-                  <span>Vendor prepares</span>
-                </div>
-                <div className="cbx-rail-step">
-                  <Bike size={16} strokeWidth={2} />
-                  <span>Rider batches delivery</span>
-                </div>
-              </div>
+              <span>{content.heroTag}</span>
             </div>
           </div>
         </section>
 
-        <section className="cbx-section cbx-section--airy" id="problem">
+        <section className="cbx-section cbx-section--problem" id="problem">
           <SectionIntro
             eyebrow="The problem"
-            title="Campus food breaks down quietly when money loses structure."
-            body="Students, vendors, and riders all feel the cost when campus meals rely on unprotected spending and loose order flow."
+            title="The campus food system breaks down when the money is unstructured."
+            body="Students, vendors, and riders all feel the cost when food access depends on loose spending and unreliable orders."
           />
-
           <div className="cbx-problem-grid">
-            {PROBLEM_ITEMS.map((item) => (
-              <ProblemCard key={item.title} {...item} />
-            ))}
+            {PROBLEM_ITEMS.map((item) => <ProblemCard key={item.title} {...item} />)}
           </div>
         </section>
+        <section className="cbx-section" id="solution">
+          <SectionIntro
+            eyebrow="The closed loop"
+            title="A system built for reliable campus feeding"
+            body="ChopBox is a prepaid meal-credit system that keeps student funds dedicated to food, gives vendors guaranteed orders, and creates a more efficient delivery flow on campus."
+          />
 
-        <section className="cbx-section cbx-section--split cbx-section--tinted" id="solution">
-          <div className="cbx-solution__content">
-            <SectionIntro
-              eyebrow="Closed-loop system"
-              title="A system built for reliable campus feeding"
-              body="ChopBox is a closed-loop food system powered by prepaid meal credits. Students can only spend on food, vendors receive guaranteed orders, and riders operate in a structured and efficient delivery flow."
-            />
-
-            <div className="cbx-solution__points">
-              {SYSTEM_POINTS.map((point) => (
-                <article key={point.title} className="cbx-solution__point">
-                  <span className="cbx-solution__point-marker" aria-hidden="true" />
-                  <div>
-                    <h3>{point.title}</h3>
-                    <p>{point.description}</p>
-                  </div>
-                </article>
+          <div className="cbx-loop">
+            <div className="cbx-loop__tabs" role="tablist" aria-label="Closed-loop views">
+              {CLOSED_LOOP_TABS.map((tab) => (
+                <button
+                  key={tab.role}
+                  type="button"
+                  className={tab.role === activeLoop.role ? "cbx-loop__tab is-active" : "cbx-loop__tab"}
+                  role="tab"
+                  aria-selected={tab.role === activeLoop.role}
+                  onClick={() => setActiveLoopRole(tab.role)}
+                >
+                  {tab.label}
+                </button>
               ))}
             </div>
-          </div>
 
-          <div className="cbx-loop-board" aria-hidden="true">
-            <div className="cbx-loop-board__core">
-              <span>Meal Credits</span>
-              <strong>Protected for food only</strong>
-            </div>
-            <div className="cbx-loop-board__flow">
-              <div className="cbx-loop-board__node">
-                <p>1</p>
-                <strong>Fund wallet</strong>
-                <span>Students start with food-ready balance.</span>
+            <div className="cbx-loop__panel">
+              <div className="cbx-loop__visual" aria-hidden="true">
+                <div className="cbx-loop__visual-main">
+                  <span>{activeLoop.visualLabel}</span>
+                  <strong>{activeLoop.visualHeadline}</strong>
+                  <div className="cbx-loop__visual-sequence">
+                    {activeLoop.visualRows.map((row) => (
+                      <div key={row.label} className="cbx-loop__visual-row">
+                        <p>{row.label}</p>
+                        <span>{row.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="cbx-loop__visual-side">
+                  <div className="cbx-loop__mini-card">
+                    <WalletMinimal size={18} strokeWidth={2} />
+                    <strong>Protected balance</strong>
+                    <span>Funds stay meal-specific.</span>
+                  </div>
+                  <div className="cbx-loop__mini-card">
+                    <ShieldCheck size={18} strokeWidth={2} />
+                    <strong>Guaranteed order</strong>
+                    <span>Prepaid before prep.</span>
+                  </div>
+                </div>
               </div>
-              <div className="cbx-loop-board__node">
-                <p>2</p>
-                <strong>Prepaid checkout</strong>
-                <span>Orders are confirmed before kitchens cook.</span>
-              </div>
-              <div className="cbx-loop-board__node">
-                <p>3</p>
-                <strong>Vendor fulfillment</strong>
-                <span>Preparation starts from funded demand only.</span>
-              </div>
-              <div className="cbx-loop-board__node">
-                <p>4</p>
-                <strong>Campus delivery</strong>
-                <span>Riders batch routes and complete structured handoff.</span>
+
+              <div className="cbx-loop__copy">
+                <p className="cbx-loop__eyebrow">{activeLoop.eyebrow}</p>
+                <h3>{activeLoop.title}</h3>
+                <p>{activeLoop.description}</p>
+                <ul className="cbx-check-list">
+                  {activeLoop.bullets.map((bullet) => (
+                    <li key={bullet}>
+                      <CheckCircle2 size={16} strokeWidth={2} />
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className="cbx-button cbx-button--secondary" onClick={() => handleRoleAction(activeLoop.role)}>
+                  {activeLoop.role === "student"
+                    ? "Explore student access"
+                    : activeLoop.role === "vendor"
+                      ? "Explore vendor access"
+                      : "Explore rider access"}
+                </button>
               </div>
             </div>
           </div>
@@ -748,132 +713,163 @@ export default function PublicLandingPage({
 
         <section className="cbx-section" id="how-it-works">
           <SectionIntro
-            eyebrow="How it works"
-            title="Three simple steps to a more reliable meal routine."
-            body="The flow stays easy for students while the structure behind it keeps vendors and riders in a better operating lane."
+            eyebrow="How ChopBox works"
+            title="Three steps to reliable meals"
+            body="The student flow stays simple on the surface while the system behind it keeps vendors and riders in a better operating lane."
           />
-
-          <div className="cbx-step-grid">
-            {HOW_IT_WORKS_STEPS.map((step) => (
-              <StepCard key={step.number} {...step} />
-            ))}
+          <div className="cbx-process-grid">
+            {HOW_IT_WORKS_STEPS.map((step) => <ProcessCard key={step.number} {...step} />)}
           </div>
         </section>
 
-        <section className="cbx-section cbx-section--muted" id="differentiators">
+        <section className="cbx-section cbx-section--dark-contrast" id="differentiators">
           <SectionIntro
-            eyebrow="Why ChopBox"
-            title="The advantage is not just convenience. It is control."
-            body="ChopBox behaves like an operating system for campus meals, not a generic delivery storefront."
+            eyebrow="Why ChopBox wins"
+            title="The advantage is structure, not noise."
+            body="ChopBox behaves like an operating system for campus feeding, not a generic delivery storefront."
           />
 
-          <div className="cbx-feature-grid">
-            {DIFFERENTIATORS.map((item) => (
-              <DifferentiatorCard key={item.title} {...item} />
+          <div className="cbx-advantage-grid">
+            {ADVANTAGE_FEATURES.map((item) => (
+              <article key={item.title} className={`cbx-advantage-banner cbx-advantage-banner--${item.tone}`}>
+                <div className="cbx-advantage-banner__overlay" />
+                <div className="cbx-advantage-banner__content">
+                  <span>Core advantage</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="cbx-advantage-support">
+            {ADVANTAGE_SUPPORT.map((item) => (
+              <article key={item.title} className="cbx-advantage-support__card">
+                <span className="cbx-icon-chip">
+                  <item.Icon size={18} strokeWidth={2} />
+                </span>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                </div>
+              </article>
             ))}
           </div>
         </section>
 
-        <section className="cbx-section cbx-section--roles" id="role-based">
-          <SectionIntro
-            eyebrow="Built for you"
-            title="One campus system, designed for every side of the meal flow."
-            body="The product works best when students, vendors, and riders all get a clearer operating experience."
-          />
-
-          <div className="cbx-role-grid">
-            {ROLE_DETAILS.map((roleCard) => (
-              <RoleCard
-                key={roleCard.role}
-                {...roleCard}
-                active={content.roleHighlight === roleCard.role}
-                actionLabel={
-                  roleCard.role === "student"
-                    ? "Get started"
-                    : roleCard.role === "vendor"
-                      ? "See vendor flow"
-                      : "See rider flow"
-                }
-                onAction={() => handleRoleAction(roleCard.role)}
-              />
-            ))}
-          </div>
-        </section>
-
-        <section className="cbx-section cbx-section--split cbx-section--clean" id="reliability">
-          <div className="cbx-trust-copy">
+        <section className="cbx-section" id="role-based">
+          <div className="cbx-role-heading">
             <SectionIntro
-              eyebrow="System reliability"
-              title="Built for reliable campus feeding"
-              body="ChopBox creates a structured and accountable system where students always have access to meals, vendors receive consistent demand, and riders operate efficiently."
+              eyebrow="Built for everyone on campus"
+              title="One platform, designed around every side of the meal flow."
+              body="Students, vendors, and riders each get a clearer operating experience inside the same structured system."
+              align="left"
             />
-
-            <ul className="cbx-trust-points">
-              {TRUST_POINTS.map((point) => (
-                <li key={point}>
-                  <CheckCircle2 size={16} strokeWidth={2} />
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="cbx-role-heading__aside">
+              <p>This is where ChopBox stops looking like a generic delivery app. The value is different for each role, but the system stays connected.</p>
+            </div>
           </div>
 
-          <div className="cbx-trust-panel">
-            <div className="cbx-trust-metrics">
-              {TRUST_METRICS.map((metric) => (
-                <article key={metric.label} className="cbx-trust-metric">
-                  <strong>{metric.value}</strong>
-                  <span>{metric.label}</span>
-                </article>
-              ))}
+          <div className="cbx-role-layout">
+            <RoleCard {...ROLE_DETAILS[0]} active={content.roleHighlight === ROLE_DETAILS[0].role} onAction={() => handleRoleAction(ROLE_DETAILS[0].role)} />
+
+            <div className="cbx-role-visual" aria-hidden="true">
+              <div className="cbx-role-visual__panel">
+                <span className="cbx-role-visual__eyebrow">Campus network</span>
+                <strong>Structured drop-offs, approved vendors, visible meal balance.</strong>
+                <div className="cbx-role-visual__routes">
+                  <span>Meal Credits</span>
+                  <span>Vendor queue</span>
+                  <span>Rider batch</span>
+                </div>
+              </div>
             </div>
 
-            <div className="cbx-trust-panel__note">
-              <ShieldCheck size={18} strokeWidth={2} />
-              <div>
-                <strong>Dependability over hype</strong>
-                <p>The promise is simple: funded orders, campus-aware routing, and cleaner food access for all three sides of the platform.</p>
+            <RoleCard {...ROLE_DETAILS[1]} active={content.roleHighlight === ROLE_DETAILS[1].role} onAction={() => handleRoleAction(ROLE_DETAILS[1].role)} />
+            <RoleCard {...ROLE_DETAILS[2]} active={content.roleHighlight === ROLE_DETAILS[2].role} onAction={() => handleRoleAction(ROLE_DETAILS[2].role)} />
+          </div>
+        </section>
+        <section className="cbx-section" id="reliability">
+          <SectionIntro
+            eyebrow="A system built to last"
+            title="Built for reliable campus feeding"
+            body="ChopBox creates a structured and accountable system where students always have access to meals, vendors receive consistent demand, and riders operate efficiently."
+          />
+
+          <div className="cbx-reliability">
+            <div className="cbx-reliability__copy">
+              <p className="cbx-reliability__label">How it works</p>
+              <h3>Prepaid orders eliminate risk before the delivery flow even starts.</h3>
+              <p>Money is committed before a kitchen prepares and before a rider makes the trip. That single rule makes the whole system more dependable.</p>
+              <ul className="cbx-check-list">
+                {RELIABILITY_SIGNALS.map((item) => (
+                  <li key={item}>
+                    <CheckCircle2 size={16} strokeWidth={2} />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="cbx-reliability__visual" aria-hidden="true">
+              <div className="cbx-reliability__hero-card">
+                <img src={logoFull} alt="" className="cbx-reliability__logo" />
+                <strong>Reliable meal access starts before checkout.</strong>
+                <p>Prepaid demand, approved vendors, and cleaner handoff timing all live inside one operating loop.</p>
+              </div>
+              <div className="cbx-reliability__signal-grid">
+                {RELIABILITY_PANELS.map((panel) => (
+                  <div key={panel.title} className="cbx-reliability__signal">
+                    <span>{panel.title}</span>
+                    <strong>{panel.body}</strong>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
         </section>
 
         <section className="cbx-final-cta" id="final-cta">
-          <SectionIntro
-            eyebrow="Final call"
-            title="Start eating smarter today"
-            body="Take control of your food budget and never miss a meal again."
-            light
-          />
-
-          <div className="cbx-final-cta__actions">
-            <button type="button" className="cbx-button cbx-button--light" onClick={handlePrimaryAction}>
-              {navActionLabel}
-              <ArrowRight size={16} strokeWidth={2} />
-            </button>
-            <button type="button" className="cbx-button cbx-button--outline-light" onClick={finalSecondaryAction}>
-              {finalSecondaryLabel}
-            </button>
+          <div className="cbx-final-cta__overlay" />
+          <div className="cbx-final-cta__content">
+            <SectionIntro eyebrow="Start eating better today" title="Start eating smarter today" body="Take control of your food budget and never miss a meal again." light />
+            <div className="cbx-final-cta__actions">
+              <button type="button" className="cbx-button cbx-button--light" onClick={handlePrimaryAction}>
+                {navActionLabel}
+                <ArrowRight size={16} strokeWidth={2} />
+              </button>
+              <button type="button" className="cbx-button cbx-button--outline" onClick={handleFinalSecondaryAction}>
+                {finalSecondaryLabel}
+              </button>
+            </div>
           </div>
         </section>
 
         <footer className="cbx-footer">
-          <div className="cbx-footer__lead">
-            <span className="cbx-brand__mark cbx-brand__mark--footer">CB</span>
-            <div>
-              <h2>ChopBox</h2>
+          <div className="cbx-footer__main">
+            <div className="cbx-footer__brand">
+              <img src={logoFull} alt="ChopBox" className="cbx-footer__logo" />
               <p>{content.footerNote}</p>
+            </div>
+
+            <div className="cbx-footer__links">
+              {FOOTER_COLUMNS.map((column) => <FooterColumn key={column.title} {...column} onLinkClick={() => closeMobileNav()} />)}
             </div>
           </div>
 
-          <div className="cbx-footer__links">
-            {FOOTER_COLUMNS.map((column) => (
-              <FooterColumn
-                key={column.title}
-                {...column}
-                onLinkClick={() => closeMobileNav()}
-              />
-            ))}
+          <div className="cbx-footer__aside">
+            <span className="cbx-footer__aside-label">Campus launch</span>
+            <h3>Move from interest to access.</h3>
+            <p>Start as a student, apply as a vendor, or track an application status without losing the main ChopBox flow.</p>
+            <div className="cbx-footer__aside-actions">
+              <button type="button" className="cbx-button cbx-button--secondary" onClick={handlePrimaryAction}>
+                {navActionLabel}
+              </button>
+              <button type="button" className="cbx-inline-link" onClick={handleSecondaryAction}>
+                {content.secondaryLabel}
+                <ChevronRight size={16} strokeWidth={2} />
+              </button>
+            </div>
           </div>
         </footer>
       </div>
