@@ -48,7 +48,7 @@ const WhyChopBox = ({ onNavigate }) => {
             </span>
           </div>
 
-          <h1 className="mb-12 font-display text-7xl font-extrabold uppercase italic leading-[0.8] tracking-tighter text-chop-dark lg:text-[10rem]">
+          <h1 className="mb-12 font-display text-4xl font-extrabold uppercase italic leading-[0.8] tracking-tighter text-chop-dark lg:text-6xl">
             Sustenance <br />
             Is Not a <br />
             <span className="text-chop-moss">Variable.</span>
@@ -107,8 +107,8 @@ const WhyChopBox = ({ onNavigate }) => {
       </section>
 
       {/* 3. MEAL CREDIT STANDARD */}
-      <section className="px-6 py-24">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[5rem] bg-chop-dark p-12 text-white shadow-2xl lg:p-24">
+      <section className="px-6 py-12">
+        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-chop-dark p-12 text-white shadow-2xl lg:p-10">
           <div
             className="pointer-events-none absolute inset-0 opacity-[0.05]"
             style={{
@@ -164,7 +164,7 @@ const WhyChopBox = ({ onNavigate }) => {
       </section>
 
       {/* 4. TRUST PILLARS */}
-      <section className="mx-auto grid max-w-7xl gap-12 px-6 py-32 md:grid-cols-2">
+      <section className="mx-auto grid max-w-7xl gap-12 px-6 py-16 md:grid-cols-2">
         <div className="flex flex-col justify-between rounded-[4rem] border border-black/5 bg-white p-16 text-left transition-colors hover:border-chop-moss">
           <div>
             <Heart className="mb-8 text-chop-moss" size={32} />
