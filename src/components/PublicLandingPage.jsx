@@ -66,7 +66,7 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction, onNavigate })
 
       <main className="relative z-10">
         {/* --- HERO SECTION --- */}
-        <header className="h-[90vh] min-h-[600px] pt-32 pb-10 px-6 max-w-7xl mx-auto flex items-center">
+        <header className="pt-28 md:pt-32 pb-12 px-6 max-w-7xl mx-auto flex items-center min-h-[70vh] md:min-h-[80vh]">
           <div className="grid lg:grid-cols-2 gap-12 items-center text-left w-full">
             <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8 }}>
               <div className="cbx-chip mb-6 text-chop-moss">
@@ -79,7 +79,7 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction, onNavigate })
                 <span className="text-chop-moss">Not here.</span>
               </h1>
               <p className="cbx-body max-w-md mb-8 text-chop-muted">
-                Never skip meals because you misused your food budget. Lock your credits and eat like a don at UCC.
+                Never skip meals because you misused your money.
               </p>
               <button onClick={onPrimaryAction} className="cbx-btn cbx-btn-primary cbx-btn-lg mb-4 group">
                 Get Started <ArrowRight size={16} />
@@ -87,7 +87,7 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction, onNavigate })
             </motion.div>
 
             <div className="relative justify-self-center lg:justify-self-end">
-              <div className="aspect-square w-full max-w-sm md:max-w-md lg:max-w-[480px] bg-white rounded-[4rem] overflow-hidden border-[12px] border-white shadow-3xl rotate-2">
+              <div className="aspect-[4/5] sm:aspect-[5/6] lg:aspect-square rounded-3xl overflow-hidden border border-white/10 bg-white/40 p-2">
                 <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1000" className="w-full h-full object-cover grayscale-[0.2]" alt="UCC Life" />
               </div>
               {/* --- MEAL CREDIT BADGE --- */}
@@ -104,7 +104,7 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction, onNavigate })
         </header>
 
         {/* --- THE IRON GATE --- */}
-        <section className="py-12 px-6 max-w-6xl mx-auto">
+        <section className="pt-16 md:pt-24 pb-12 px-6 max-w-6xl mx-auto">
           <div className="bg-chop-dark text-white rounded-[4rem] p-10 lg:p-14 flex flex-col lg:flex-row gap-12 items-center justify-between overflow-hidden relative shadow-3xl shadow-chop-dark/10">
             <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(#fff 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
             <div className="absolute top-0 right-0 w-96 h-96 bg-chop-moss/20 blur-[100px] rounded-full -mr-40 -mt-40" />
@@ -116,7 +116,7 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction, onNavigate })
               </div>
               <h2 className="cbx-h2 mb-4 italic uppercase leading-none text-white">The Iron Gate.</h2>
               <p className="cbx-body mb-8 max-w-xl text-white/70">
-                Standard wallets allow you to misuse your food budget. <br /> <br /> ChopBox converts your money into **Meal Credits (MC)**. <br />Once it's in, it's for food only.
+                Standard wallets allow you to misuse your food budget. <br /> <br /> ChopBox converts your money into Meal Credits (MC). <br />Once it's in, it's for food only.
               </p>
               <div className="grid grid-cols-2 gap-x-8 gap-y-4 max-w-lg">
                 {['Locked Credits', 'Science Market Vetted', 'Zero Misuse', 'UCC Express Delivery'].map((feat, i) => (
