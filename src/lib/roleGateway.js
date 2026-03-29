@@ -2,6 +2,8 @@ import { currentAppRole, isRoleAppBuild, roleDashboardPath, roleFromDashboardPat
 
 const SPECIAL_PATHS = new Set([
   "/",
+  "/why-chopbox",
+  "/how-it-works",
   "/start",
   "/auth/callback",
   "/reset-password",

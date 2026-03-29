@@ -661,8 +661,22 @@ function pageMetadata(pathname, profileRole) {
 
   if (pathname === "/") {
     return {
-      title: "ChopBox | Never skip a meal again",
-      description: "ChopBox helps students order meals conveniently from nearby campus vendors with a focused food-budget experience.",
+      title: "ChopBox | Food money stays food money on campus",
+      description: "ChopBox connects students, vendors, and riders through a structured meal-credit system built for reliable campus feeding.",
+    };
+  }
+
+  if (pathname === "/why-chopbox") {
+    return {
+      title: "Why ChopBox | Built on need",
+      description: "Learn why ChopBox exists and how it aligns student meal access, vendor demand, and campus delivery into one system.",
+    };
+  }
+
+  if (pathname === "/how-it-works") {
+    return {
+      title: "How ChopBox Works | Protected meal flow",
+      description: "See how ChopBox funds meal credits, protects vendor demand, and structures delivery for dependable campus meals.",
     };
   }
 
@@ -3315,6 +3329,32 @@ export default function App() {
       );
     }
 
+    if (webAppBuild && pathname === "/why-chopbox") {
+      return (
+        <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
+          <PublicLandingPage
+            variant="why-chopbox"
+            onPrimaryAction={() => openStartGateway("student")}
+            onSecondaryAction={() => navigateTo("/vendors/apply")}
+            onTertiaryAction={() => navigateTo("/rider")}
+          />
+        </Suspense>
+      );
+    }
+
+    if (webAppBuild && pathname === "/how-it-works") {
+      return (
+        <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
+          <PublicLandingPage
+            variant="how-it-works"
+            onPrimaryAction={() => openStartGateway("student")}
+            onSecondaryAction={() => navigateTo("/vendors/apply")}
+            onTertiaryAction={() => navigateTo("/rider")}
+          />
+        </Suspense>
+      );
+    }
+
     if (webAppBuild && pathname === "/vendors/apply") {
       return (
         <Suspense fallback={<FullScreenLoader message="Loading vendor application..." />}>
@@ -3522,6 +3562,46 @@ export default function App() {
       <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
         <PublicLandingPage
           variant="home"
+          isAuthenticated
+          onPrimaryAction={() => {
+            if (profile?.role && openRoleApp(profile.role, "/")) {
+              return;
+            }
+
+            navigateTo("/start");
+          }}
+          onSecondaryAction={() => navigateTo("/vendors/apply")}
+          onTertiaryAction={() => navigateTo("/rider")}
+        />
+      </Suspense>
+    );
+  }
+
+  if (pathname === "/why-chopbox" && webAppBuild) {
+    return (
+      <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
+        <PublicLandingPage
+          variant="why-chopbox"
+          isAuthenticated
+          onPrimaryAction={() => {
+            if (profile?.role && openRoleApp(profile.role, "/")) {
+              return;
+            }
+
+            navigateTo("/start");
+          }}
+          onSecondaryAction={() => navigateTo("/vendors/apply")}
+          onTertiaryAction={() => navigateTo("/rider")}
+        />
+      </Suspense>
+    );
+  }
+
+  if (pathname === "/how-it-works" && webAppBuild) {
+    return (
+      <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
+        <PublicLandingPage
+          variant="how-it-works"
           isAuthenticated
           onPrimaryAction={() => {
             if (profile?.role && openRoleApp(profile.role, "/")) {
