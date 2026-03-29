@@ -2,6 +2,13 @@ import React from 'react';
 import { motion } from 'framer-motion';
 
 export default function Navbar({ onNavigate }) {
+  const navItems = [
+    { label: "Home", path: "/" },
+    { label: "Why ChopBox", path: "/why-chopbox" },
+    { label: "Process", path: "/how-it-works" },
+    { label: "Vendors", path: "/vendors/apply" },
+  ];
+
   return (
     <nav className="fixed top-0 w-full z-50 bg-chop-sage/80 backdrop-blur-md border-b border-black/5">
       <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
@@ -13,13 +20,13 @@ export default function Navbar({ onNavigate }) {
 
         {/* Centered Links */}
         <div className="hidden md:flex items-center gap-8 text-sm font-semibold">
-          {['Home', 'About Us', 'Vendors', 'Resources'].map((item) => (
+          {navItems.map((item) => (
             <button
-              key={item}
-              onClick={() => onNavigate(`/${item.toLowerCase().replace(' ', '-')}`)}
+              key={item.path}
+              onClick={() => onNavigate(item.path)}
               className="hover:text-chop-emerald transition-colors"
             >
-              {item}
+              {item.label}
             </button>
           ))}
         </div>

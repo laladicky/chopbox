@@ -15,7 +15,25 @@ const StepCard = ({ number, icon: Icon, title, desc }) => (
   </div>
 );
 
-const PublicLandingPage = ({ variant = "student", onPrimaryAction }) => {
+const NAV_ITEMS = [
+  { label: "Home", path: "/" },
+  { label: "Why ChopBox", path: "/why-chopbox" },
+  { label: "Process", path: "/how-it-works" },
+  { label: "Vendors", path: "/vendors/apply" },
+];
+
+const PublicLandingPage = ({ variant = "student", onPrimaryAction, onNavigate }) => {
+  const navigateTo = (path) => {
+    if (typeof onNavigate === "function") {
+      onNavigate(path);
+      return;
+    }
+
+    if (typeof window !== "undefined") {
+      window.location.assign(path);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-chop-sage text-chop-dark font-sans selection:bg-chop-moss selection:text-white relative">
 
@@ -28,10 +46,16 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction }) => {
           </div>
 
           <div className="hidden md:flex items-center gap-10 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 font-display">
-            <a href="/" className="hover:text-chop-moss transition-colors">Home</a>
-            <a href="/why-chopbox" className="hover:text-chop-moss transition-colors">Why ChopBox</a>
-            <a href="/how-it-works" className="hover:text-chop-moss transition-colors">Process</a>
-            <a href="/vendors" className="hover:text-chop-moss transition-colors">Vendors</a>
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.path}
+                type="button"
+                onClick={() => navigateTo(item.path)}
+                className="hover:text-chop-moss transition-colors"
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
 
           <button onClick={onPrimaryAction} className="cbx-btn cbx-btn-primary cbx-btn-sm">

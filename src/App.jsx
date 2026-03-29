@@ -42,6 +42,7 @@ function buildLandingProps(pathname, navigate, openRoleInterface) {
   if (pathname === "/") {
     return {
       variant: "student",
+      onNavigate: navigate,
       onPrimaryAction: () => navigate("/student"), // Go straight to dashboard for now
     };
   }
@@ -49,15 +50,15 @@ function buildLandingProps(pathname, navigate, openRoleInterface) {
   if (pathname === "/vendor") {
     return {
       variant,
-      onSecondaryAction: () => openRoleInterface("vendor"),
-      onTertiaryAction: () => navigate("/"),
+      onNavigate: navigate,
+      onPrimaryAction: () => openRoleInterface("vendor"),
     };
   }
 
   return {
     variant,
+    onNavigate: navigate,
     onPrimaryAction: () => openRoleInterface(role),
-    onTertiaryAction: () => navigate("/"),
   };
 }
 
@@ -107,6 +108,7 @@ export default function App() {
   let page = (
     <PublicLandingPage
       variant="student"
+      onNavigate={navigate}
       onPrimaryAction={() => navigate("/student")}
     />
   );
@@ -121,7 +123,7 @@ export default function App() {
     );
   }
   // Route: Role Gateway (if needed later)
-  else if (pathname === "/gateway") {
+  else if (pathname === "/start" || pathname === "/gateway") {
     page = (
       <PremiumRoleGateway
         onEnterRole={openRoleInterface}

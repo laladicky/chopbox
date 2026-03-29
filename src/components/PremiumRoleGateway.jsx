@@ -36,7 +36,7 @@ const RoleCard = ({ icon: Icon, role, title, desc, onEnter, onExplore, topBorder
   </motion.div>
 );
 
-export default function PremiumRoleGateway({ onEnterRole, onExploreRole }) {
+export default function PremiumRoleGateway({ onEnterRole, onExploreRole, onOpenVendorApply }) {
   return (
     <div className="min-h-screen bg-chop-sage flex flex-col items-center justify-center px-6 py-20">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-chop-moss/5 via-transparent to-transparent pointer-events-none" />
@@ -63,7 +63,7 @@ export default function PremiumRoleGateway({ onEnterRole, onExploreRole }) {
           desc="Manage your meal credits, order food, and stay within your budget."
           topBorder="bg-chop-moss"
           onEnter={() => onEnterRole('student')}
-          onExplore={() => onExploreRole('/student')}
+          onExplore={() => onExploreRole('student')}
         />
         <RoleCard
           role="Vendor"
@@ -72,7 +72,7 @@ export default function PremiumRoleGateway({ onEnterRole, onExploreRole }) {
           desc="Manage your kitchen, track live orders, and grow your campus business."
           topBorder="bg-emerald-600"
           onEnter={() => onEnterRole('vendor')}
-          onExplore={() => onExploreRole('/vendor')}
+          onExplore={() => onExploreRole('vendor')}
         />
         <RoleCard
           role="Rider"
@@ -81,9 +81,19 @@ export default function PremiumRoleGateway({ onEnterRole, onExploreRole }) {
           desc="Accept delivery tasks, optimize your routes, and track your earnings."
           topBorder="bg-slate-800"
           onEnter={() => onEnterRole('rider')}
-          onExplore={() => onExploreRole('/rider')}
+          onExplore={() => onExploreRole('rider')}
         />
       </div>
+
+      {typeof onOpenVendorApply === "function" ? (
+        <button
+          type="button"
+          onClick={onOpenVendorApply}
+          className="cbx-btn cbx-btn-ghost mt-10 relative z-10"
+        >
+          New vendor? Apply for review
+        </button>
+      ) : null}
 
       <footer className="cbx-small mt-20 font-bold uppercase tracking-[0.3em] text-gray-400 relative z-10">
         Never Skip Meals Because You Misused Your Food Budget
