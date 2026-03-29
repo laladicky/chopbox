@@ -83,7 +83,7 @@ export default function PremiumRoleGateway({
             </div>
             <div>
               <p className="chop-eyebrow">ChopBox</p>
-              <p className="mt-1 text-sm text-slate-300">Premium role gateway for the full campus commerce stack.</p>
+              <p className="mt-1 text-sm text-slate-300">Food money, now meant for food.</p>
             </div>
           </div>
 
@@ -97,9 +97,9 @@ export default function PremiumRoleGateway({
           <motion.div variants={HERO_VARIANTS} className="max-w-3xl">
             <p className="chop-eyebrow">Choose your interface</p>
             <h1 className="chop-display mt-5 max-w-4xl text-[clamp(3.1rem,8vw,7rem)] font-semibold leading-[0.94] tracking-[-0.06em] text-white">
-              One platform.
+              Chale you chop?.
               <br />
-              Three focused surfaces.
+              Never skip meals again.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">
               Students, vendors, and riders all move through ChopBox differently. The root domain should feel like a
