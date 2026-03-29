@@ -1,4 +1,4 @@
-import React from "react";
+import React, { forwardRef } from "react";
 import { cx } from "./cx.js";
 
 const BADGE_VARIANTS = {
@@ -7,20 +7,29 @@ const BADGE_VARIANTS = {
   mc: "cbx-badge-mc",
 };
 
-export default function Badge({
+const BADGE_SIZES = {
+  sm: "cbx-badge-sm",
+  md: "",
+  lg: "cbx-badge-lg",
+};
+
+const Badge = forwardRef(function Badge({
   as: Component = "span",
   children,
   variant = "status",
   state = "neutral",
   icon = null,
+  size = "md",
   className = "",
   ...props
-}) {
+}, ref) {
   const resolvedVariant = BADGE_VARIANTS[variant] ?? BADGE_VARIANTS.status;
+  const resolvedSize = BADGE_SIZES[size] ?? BADGE_SIZES.md;
 
   return (
     <Component
-      className={cx("cbx-badge", resolvedVariant, className)}
+      ref={ref}
+      className={cx("cbx-badge", resolvedVariant, resolvedSize, className)}
       data-state={state}
       {...props}
     >
@@ -28,4 +37,8 @@ export default function Badge({
       {children}
     </Component>
   );
-}
+});
+
+Badge.displayName = "Badge";
+
+export default Badge;

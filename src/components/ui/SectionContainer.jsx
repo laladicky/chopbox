@@ -1,4 +1,4 @@
-import React from "react";
+import React, { forwardRef } from "react";
 import { cx } from "./cx.js";
 
 const SECTION_VARIANTS = {
@@ -8,23 +8,36 @@ const SECTION_VARIANTS = {
   full: "cbx-section--full",
 };
 
-export default function SectionContainer({
+const SECTION_TONES = {
+  default: "",
+  surface: "cbx-section-surface",
+  dark: "cbx-section-surface-dark",
+};
+
+const SectionContainer = forwardRef(function SectionContainer({
   as: Component = "section",
   children,
   variant = "default",
   state = "default",
+  tone = "default",
   className = "",
   ...props
-}) {
+}, ref) {
   const resolvedVariant = SECTION_VARIANTS[variant] ?? SECTION_VARIANTS.default;
+  const resolvedTone = SECTION_TONES[tone] ?? SECTION_TONES.default;
 
   return (
     <Component
-      className={cx("cbx-section", resolvedVariant, className)}
+      ref={ref}
+      className={cx("cbx-section relative", resolvedVariant, resolvedTone, className)}
       data-state={state}
       {...props}
     >
       {children}
     </Component>
   );
-}
+});
+
+SectionContainer.displayName = "SectionContainer";
+
+export default SectionContainer;
