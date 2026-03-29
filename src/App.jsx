@@ -3301,6 +3301,7 @@ export default function App() {
           <PublicLandingPage
             variant={currentAppRole}
             onPrimaryAction={() => openStartGateway(currentAppRole)}
+            onNavigate={navigateTo}
             onSecondaryAction={() => {
               const publicSiteUrl = getRoleAppUrl("web", "/");
 
@@ -3321,7 +3322,8 @@ export default function App() {
         <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
           <PublicLandingPage
             variant="home"
-            onPrimaryAction={() => openStartGateway("student")}
+            onPrimaryAction={() => navigateTo("/start")}
+            onNavigate={navigateTo}
             onSecondaryAction={() => navigateTo("/vendors/apply")}
             onTertiaryAction={() => navigateTo("/rider")}
           />
@@ -3334,7 +3336,8 @@ export default function App() {
         <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
           <PublicLandingPage
             variant="why-chopbox"
-            onPrimaryAction={() => openStartGateway("student")}
+            onPrimaryAction={() => navigateTo("/start")}
+            onNavigate={navigateTo}
             onSecondaryAction={() => navigateTo("/vendors/apply")}
             onTertiaryAction={() => navigateTo("/rider")}
           />
@@ -3347,7 +3350,8 @@ export default function App() {
         <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
           <PublicLandingPage
             variant="how-it-works"
-            onPrimaryAction={() => openStartGateway("student")}
+            onPrimaryAction={() => navigateTo("/start")}
+            onNavigate={navigateTo}
             onSecondaryAction={() => navigateTo("/vendors/apply")}
             onTertiaryAction={() => navigateTo("/rider")}
           />
@@ -3388,7 +3392,8 @@ export default function App() {
         <Suspense fallback={<FullScreenLoader message="Loading vendor info..." />}>
           <PublicLandingPage
             variant="vendor"
-            onPrimaryAction={() => navigateTo("/vendors/apply")}
+            onPrimaryAction={() => navigateTo("/start")}
+            onNavigate={navigateTo}
             onSecondaryAction={() => navigateTo("/")}
           />
         </Suspense>
@@ -3400,7 +3405,8 @@ export default function App() {
         <Suspense fallback={<FullScreenLoader message="Loading student info..." />}>
           <PublicLandingPage
             variant="student"
-            onPrimaryAction={() => openStartGateway("student")}
+            onPrimaryAction={() => navigateTo("/start")}
+            onNavigate={navigateTo}
             onSecondaryAction={() => navigateTo("/")}
           />
         </Suspense>
@@ -3412,7 +3418,8 @@ export default function App() {
         <Suspense fallback={<FullScreenLoader message="Loading rider info..." />}>
           <PublicLandingPage
             variant="rider"
-            onPrimaryAction={() => openStartGateway("rider")}
+            onPrimaryAction={() => navigateTo("/start")}
+            onNavigate={navigateTo}
             onSecondaryAction={() => navigateTo("/")}
           />
         </Suspense>
@@ -3563,13 +3570,8 @@ export default function App() {
         <PublicLandingPage
           variant="home"
           isAuthenticated
-          onPrimaryAction={() => {
-            if (profile?.role && openRoleApp(profile.role, "/")) {
-              return;
-            }
-
-            navigateTo("/start");
-          }}
+          onPrimaryAction={() => navigateTo("/start")}
+          onNavigate={navigateTo}
           onSecondaryAction={() => navigateTo("/vendors/apply")}
           onTertiaryAction={() => navigateTo("/rider")}
         />
@@ -3583,13 +3585,8 @@ export default function App() {
         <PublicLandingPage
           variant="why-chopbox"
           isAuthenticated
-          onPrimaryAction={() => {
-            if (profile?.role && openRoleApp(profile.role, "/")) {
-              return;
-            }
-
-            navigateTo("/start");
-          }}
+          onPrimaryAction={() => navigateTo("/start")}
+          onNavigate={navigateTo}
           onSecondaryAction={() => navigateTo("/vendors/apply")}
           onTertiaryAction={() => navigateTo("/rider")}
         />
@@ -3603,13 +3600,8 @@ export default function App() {
         <PublicLandingPage
           variant="how-it-works"
           isAuthenticated
-          onPrimaryAction={() => {
-            if (profile?.role && openRoleApp(profile.role, "/")) {
-              return;
-            }
-
-            navigateTo("/start");
-          }}
+          onPrimaryAction={() => navigateTo("/start")}
+          onNavigate={navigateTo}
           onSecondaryAction={() => navigateTo("/vendors/apply")}
           onTertiaryAction={() => navigateTo("/rider")}
         />
@@ -4145,3 +4137,4 @@ export default function App() {
     </main>
   );
 }
+
