@@ -1,9 +1,9 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "./styles.css";
 import App from "./App.jsx";
 import { currentAppIcon192, currentAppManifestPath, currentAppTitle } from "./lib/appConfig.js";
 import { registerChopBoxServiceWorker, syncManifestHref } from "./lib/pwa.js";
-import "./styles.css";
 
 document.title = currentAppTitle();
 
