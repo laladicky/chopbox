@@ -117,6 +117,40 @@
     padding-inline: clamp(1.25rem, 3vw, 2rem);
   }
 
+  .cbx-app-shell {
+    min-height: 100vh;
+    background: var(--cbx-color-background);
+    color: var(--cbx-color-text);
+  }
+
+  .cbx-app-shell[data-variant="surface"] {
+    background:
+      radial-gradient(circle at top left, rgba(74, 120, 86, 0.08), transparent 22%),
+      linear-gradient(180deg, #f7faf7, var(--cbx-color-background));
+  }
+
+  .cbx-app-shell[data-variant="plain"] {
+    background: var(--cbx-color-surface-strong);
+  }
+
+  .cbx-app-shell__inner {
+    width: min(100%, 88rem);
+    margin-inline: auto;
+    padding: clamp(1rem, 3vw, 2rem);
+  }
+
+  .cbx-app-shell__inner--narrow {
+    width: min(100%, 68rem);
+  }
+
+  .cbx-app-shell__inner--wide {
+    width: min(100%, 96rem);
+  }
+
+  .cbx-app-shell__inner--full {
+    width: 100%;
+  }
+
   .cbx-h1,
   .cbx-h2,
   .cbx-h3 {
@@ -179,6 +213,67 @@
     background: rgba(255, 255, 255, 0.86);
     box-shadow: var(--cbx-shadow-inset);
     color: var(--cbx-color-text);
+  }
+
+  .cbx-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2rem;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--cbx-radius-pill);
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  .cbx-badge__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .cbx-badge-status {
+    background: rgba(24, 32, 27, 0.06);
+    color: var(--cbx-color-text-soft);
+  }
+
+  .cbx-badge-status[data-state="success"] {
+    background: rgba(47, 125, 91, 0.12);
+    color: var(--cbx-color-success);
+  }
+
+  .cbx-badge-status[data-state="warning"] {
+    background: rgba(185, 133, 43, 0.14);
+    color: var(--cbx-color-warning);
+  }
+
+  .cbx-badge-status[data-state="danger"] {
+    background: rgba(185, 28, 28, 0.12);
+    color: #b91c1c;
+  }
+
+  .cbx-badge-trust {
+    background: rgba(74, 120, 86, 0.1);
+    border-color: rgba(74, 120, 86, 0.14);
+    color: var(--cbx-color-primary);
+  }
+
+  .cbx-badge-trust[data-state="warning"] {
+    background: rgba(185, 133, 43, 0.1);
+    border-color: rgba(185, 133, 43, 0.14);
+    color: var(--cbx-color-warning);
+  }
+
+  .cbx-badge-mc {
+    background: rgba(74, 120, 86, 0.12);
+    border-color: rgba(74, 120, 86, 0.18);
+    color: var(--cbx-color-primary-strong);
   }
 
   .cbx-stack-xs > * + * {
@@ -277,6 +372,21 @@
     transform: none;
   }
 
+  .cbx-btn[data-state="loading"] {
+    pointer-events: none;
+    opacity: 0.82;
+  }
+
+  .cbx-btn[data-state="loading"]::after {
+    content: "";
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 999px;
+    animation: cbx-spin 0.7s linear infinite;
+  }
+
   .cbx-card {
     position: relative;
     border: 1px solid var(--cbx-color-border);
@@ -307,6 +417,42 @@
     box-shadow: var(--cbx-shadow-soft), var(--cbx-shadow-inset);
   }
 
+  .cbx-card[data-state="interactive"] {
+    cursor: pointer;
+  }
+
+  .cbx-card[data-state="interactive"]:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--cbx-shadow-elevated), var(--cbx-shadow-inset);
+  }
+
+  .cbx-card[data-state="quiet"] {
+    opacity: 0.92;
+  }
+
+  .cbx-section {
+    width: min(100%, 80rem);
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 3vw, 2rem);
+    padding-block: clamp(3rem, 6vw, 6rem);
+  }
+
+  .cbx-section--narrow {
+    width: min(100%, 64rem);
+  }
+
+  .cbx-section--wide {
+    width: min(100%, 88rem);
+  }
+
+  .cbx-section--full {
+    width: 100%;
+  }
+
+  .cbx-section[data-state="tight"] {
+    padding-block: clamp(2rem, 4vw, 3rem);
+  }
+
   .cbx-surface-dark {
     background:
       radial-gradient(circle at top right, rgba(74, 120, 86, 0.18), transparent 28%),
@@ -330,5 +476,15 @@
   .cbx-btn,
   .cbx-card {
     transition: none;
+  }
+}
+
+@keyframes cbx-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
   }
 }
