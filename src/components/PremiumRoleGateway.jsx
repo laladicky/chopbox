@@ -2,32 +2,32 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { GraduationCap, Store, Bike } from 'lucide-react';
 
-const RoleCard = ({ icon: Icon, role, title, desc, onEnter, onExplore, btnColor, topBorder }) => (
+const RoleCard = ({ icon: Icon, role, title, desc, onEnter, onExplore, topBorder }) => (
   <motion.div
     whileHover={{ y: -8 }}
-    className="group relative bg-white rounded-[2.5rem] p-10 border border-black/5 shadow-2xl overflow-hidden"
+    className="cbx-card cbx-card-default group relative overflow-hidden"
   >
     <div className={`absolute top-0 left-0 w-full h-2 ${topBorder}`} />
 
-    <div className="relative z-10 text-left">
+    <div className="cbx-stack-lg relative z-10 text-left">
       <div className="w-14 h-14 bg-chop-sage rounded-2xl flex items-center justify-center mb-8 group-hover:scale-110 transition-transform">
         <Icon className="text-chop-moss" size={28} />
       </div>
 
-      <span className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 block mb-2">{role}</span>
-      <h3 className="text-2xl font-display font-extrabold mb-4 text-chop-dark">{title}</h3>
-      <p className="text-sm text-gray-400 leading-relaxed mb-10">{desc}</p>
+      <span className="cbx-eyebrow block">{role}</span>
+      <h3 className="cbx-h3 text-chop-dark">{title}</h3>
+      <p className="cbx-body">{desc}</p>
 
       <div className="flex flex-col gap-3">
         <button
           onClick={onEnter}
-          className={`w-full py-4 rounded-xl text-white font-bold text-[11px] uppercase tracking-widest transition-all ${btnColor} hover:brightness-110 active:scale-95 shadow-lg shadow-black/5`}
+          className="cbx-btn cbx-btn-primary w-full"
         >
           Enter App
         </button>
         <button
           onClick={onExplore}
-          className="w-full py-4 rounded-xl text-chop-moss font-bold text-[10px] uppercase tracking-widest border border-chop-moss/10 hover:bg-chop-sage transition-all"
+          className="cbx-btn cbx-btn-secondary w-full"
         >
           Explore Details
         </button>
@@ -49,10 +49,10 @@ export default function PremiumRoleGateway({ onEnterRole, onExploreRole }) {
         <div className="flex justify-center mb-8">
           <div className="w-10 h-10 bg-chop-moss rounded-xl flex items-center justify-center text-white font-black text-sm">C</div>
         </div>
-        <h1 className="text-6xl font-display font-extrabold tracking-tighter mb-6 text-chop-dark">
+        <h1 className="cbx-h2 mb-6 text-chop-dark">
           Welcome to <br />ChopBox
         </h1>
-        <p className="text-gray-500 font-medium">Please select your portal to continue.</p>
+        <p className="cbx-body">Please select your portal to continue.</p>
       </motion.div>
 
       <div className="grid md:grid-cols-3 gap-8 max-w-6xl w-full relative z-10">
@@ -61,7 +61,6 @@ export default function PremiumRoleGateway({ onEnterRole, onExploreRole }) {
           icon={GraduationCap}
           title="Campus Life"
           desc="Manage your meal credits, order food, and stay within your budget."
-          btnColor="bg-chop-moss"
           topBorder="bg-chop-moss"
           onEnter={() => onEnterRole('student')}
           onExplore={() => onExploreRole('/student')}
@@ -71,7 +70,6 @@ export default function PremiumRoleGateway({ onEnterRole, onExploreRole }) {
           icon={Store}
           title="Partner Hub"
           desc="Manage your kitchen, track live orders, and grow your campus business."
-          btnColor="bg-emerald-600"
           topBorder="bg-emerald-600"
           onEnter={() => onEnterRole('vendor')}
           onExplore={() => onExploreRole('/vendor')}
@@ -81,14 +79,13 @@ export default function PremiumRoleGateway({ onEnterRole, onExploreRole }) {
           icon={Bike}
           title="Dispatch"
           desc="Accept delivery tasks, optimize your routes, and track your earnings."
-          btnColor="bg-slate-800"
           topBorder="bg-slate-800"
           onEnter={() => onEnterRole('rider')}
           onExplore={() => onExploreRole('/rider')}
         />
       </div>
 
-      <footer className="mt-20 text-gray-400 text-[10px] font-bold uppercase tracking-[0.3em] relative z-10">
+      <footer className="cbx-small mt-20 font-bold uppercase tracking-[0.3em] text-gray-400 relative z-10">
         Never Skip Meals Because You Misused Your Food Budget
       </footer>
     </div>

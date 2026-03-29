@@ -3,15 +3,15 @@ import { motion } from 'framer-motion';
 import { Wallet, Utensils, Truck, CheckCircle2, ArrowRight, ShoppingBag, Lock, ShieldCheck } from 'lucide-react';
 
 const StepCard = ({ number, icon: Icon, title, desc }) => (
-  <div className="group cursor-default relative z-10 bg-white/60 backdrop-blur-md p-8 rounded-[3rem] border border-black/5 hover:bg-white transition-all duration-500 shadow-sm hover:shadow-2xl text-left">
+  <div className="cbx-card cbx-card-soft cbx-stack-lg group cursor-default relative z-10 text-left transition-transform duration-300 hover:-translate-y-1">
     <div className="mb-8 flex items-end justify-between border-b border-black/10 pb-4 group-hover:border-chop-moss transition-all">
       <Icon size={32} className="text-chop-moss group-hover:scale-110 transition-transform" />
       <span className="font-display font-black text-5xl text-chop-moss/20 group-hover:text-chop-moss/40 transition-colors tracking-tighter italic">
         {number}
       </span>
     </div>
-    <h3 className="text-2xl font-display font-bold mb-4 tracking-tight uppercase italic text-chop-dark">{title}</h3>
-    <p className="text-gray-500 text-sm leading-relaxed font-medium">{desc}</p>
+    <h3 className="cbx-h3 uppercase italic text-chop-dark">{title}</h3>
+    <p className="cbx-body max-w-[28ch] text-chop-muted">{desc}</p>
   </div>
 );
 
@@ -34,7 +34,7 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction }) => {
             <a href="/vendors" className="hover:text-chop-moss transition-colors">Vendors</a>
           </div>
 
-          <button onClick={onPrimaryAction} className="px-6 py-3 bg-chop-moss text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-full shadow-lg shadow-chop-moss/20 hover:scale-105 transition-all">
+          <button onClick={onPrimaryAction} className="cbx-btn cbx-btn-primary cbx-btn-sm">
             Enter App
           </button>
         </div>
@@ -45,19 +45,19 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction }) => {
         <header className="h-[90vh] min-h-[600px] pt-32 pb-10 px-6 max-w-7xl mx-auto flex items-center">
           <div className="grid lg:grid-cols-2 gap-12 items-center text-left w-full">
             <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8 }}>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-black/5 mb-6 text-chop-moss">
+              <div className="cbx-chip mb-6 text-chop-moss">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[10px] font-black uppercase tracking-widest font-display">Live at UCC Campus</span>
+                <span className="cbx-eyebrow">Live at UCC Campus</span>
               </div>
-              <h1 className="text-6xl lg:text-9xl font-display font-extrabold leading-[0.85] mb-6 tracking-tighter uppercase italic text-chop-dark">
+              <h1 className="cbx-h1 mb-6 uppercase italic text-chop-dark">
                 Sika no <br />
                 ashi? <br />
                 <span className="text-chop-moss">Not here.</span>
               </h1>
-              <p className="text-lg text-gray-500 max-w-md mb-8 leading-relaxed font-medium">
+              <p className="cbx-body max-w-md mb-8 text-chop-muted">
                 Never skip meals because you misused your food budget. Lock your credits and eat like a don at UCC.
               </p>
-              <button onClick={onPrimaryAction} className="mb-4 group flex items-center gap-4 px-12 py-5 bg-chop-moss text-white font-black uppercase tracking-widest text-[11px] rounded-full shadow-2xl hover:gap-6 transition-all shadow-chop-moss/20">
+              <button onClick={onPrimaryAction} className="cbx-btn cbx-btn-primary cbx-btn-lg mb-4 group">
                 Get Started <ArrowRight size={16} />
               </button>
             </motion.div>
@@ -70,10 +70,10 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction }) => {
               <motion.div
                 animate={{ y: [0, -10, 0] }}
                 transition={{ duration: 4, repeat: Infinity }}
-                className="absolute -top-4 -right-4 bg-white/90 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl border border-black/5 flex items-center gap-2 z-30"
+                className="cbx-chip absolute -top-4 -right-4 rounded-2xl shadow-xl z-30"
               >
                 <div className="w-6 h-6 bg-chop-moss rounded-full flex items-center justify-center text-[10px] text-white font-black">MC</div>
-                <span className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter">1.00 MC = 1.00 GHS</span>
+                <span className="cbx-small font-bold uppercase tracking-tighter text-chop-muted">1.00 MC = 1.00 GHS</span>
               </motion.div>
             </div>
           </div>
@@ -88,10 +88,10 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction }) => {
             <div className="text-left relative z-10 flex-1">
               <div className="flex items-center gap-3 mb-4">
                 <ShieldCheck className="text-chop-emerald" size={24} />
-                <span className="text-[10px] font-black uppercase tracking-[0.4em] text-chop-emerald">Locked Ecosystem</span>
+                <span className="cbx-eyebrow text-chop-emerald">Locked Ecosystem</span>
               </div>
-              <h2 className="text-5xl lg:text-7xl font-display font-extrabold tracking-tighter mb-4 italic uppercase leading-none">The Iron Gate.</h2>
-              <p className="text-white/50 mb-8 text-md leading-relaxed font-medium max-w-xl">
+              <h2 className="cbx-h2 mb-4 italic uppercase leading-none text-white">The Iron Gate.</h2>
+              <p className="cbx-body mb-8 max-w-xl text-white/70">
                 Standard wallets allow you to misuse your food budget. <br /> <br /> ChopBox converts your money into **Meal Credits (MC)**. <br />Once it's in, it's for food only.
               </p>
               <div className="grid grid-cols-2 gap-x-8 gap-y-4 max-w-lg">
@@ -126,8 +126,8 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction }) => {
         {/* --- HOW IT WORKS --- */}
         <section className="py-24 px-6 max-w-7xl mx-auto">
           <div className="mb-16 text-center lg:text-left">
-            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-chop-moss block mb-3">UCC Wavelength</span>
-            <h2 className="text-5xl lg:text-[6rem] font-display font-extrabold tracking-tighter leading-[0.9] uppercase italic text-chop-dark">How it works.</h2>
+            <span className="cbx-eyebrow block mb-3">UCC Wavelength</span>
+            <h2 className="cbx-h2 uppercase italic text-chop-dark">How it works.</h2>
           </div>
           <div className="grid md:grid-cols-3 gap-8 relative z-10">
             <StepCard
@@ -154,11 +154,11 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction }) => {
 
       {/* --- FOOTER --- */}
       <footer className="bg-white py-20 px-6 text-center border-t border-black/5 relative z-10">
-        <h2 className="text-4xl font-display font-extrabold mb-6 tracking-tight uppercase italic text-chop-dark">Ready to secure your meals?</h2>
-        <button onClick={onPrimaryAction} className="px-12 py-6 bg-chop-moss text-white font-black uppercase tracking-widest text-[11px] rounded-full shadow-xl shadow-chop-moss/20">
+        <h2 className="cbx-h2 mb-6 uppercase italic text-chop-dark">Ready to secure your meals?</h2>
+        <button onClick={onPrimaryAction} className="cbx-btn cbx-btn-primary cbx-btn-lg">
           Start Eating Better
         </button>
-        <p className="mt-12 text-[9px] font-black uppercase tracking-[0.5em] text-gray-300">ChopBox © 2026 • Cape Coast</p>
+        <p className="cbx-small mt-12 font-black uppercase tracking-[0.5em] text-gray-300">ChopBox © 2026 • Cape Coast</p>
       </footer>
     </div>
   );
