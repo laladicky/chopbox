@@ -92,6 +92,11 @@ function normalizePhone(value) {
   return String(value ?? "").replace(/\D/g, "");
 }
 
+function normalizeEmail(value) {
+  const normalized = String(value ?? "").trim().toLowerCase();
+  return normalized || null;
+}
+
 function normalizeUsername(value) {
   const normalized = String(value ?? "").trim().toLowerCase();
   return normalized || null;
@@ -1003,6 +1008,7 @@ export async function getAdminOpsSnapshot() {
       adminAuditLogsResult,
       vendorProfilesResult,
       vendorStatusesResult,
+      vendorApplicationsResult,
       riderProfilesResult,
       riderStatusesResult,
       orderIssuesResult,
@@ -1113,6 +1119,32 @@ export async function getAdminOpsSnapshot() {
       .order("updated_at", { ascending: false })
       .limit(25),
     supabase
+      .from("vendor_applications")
+      .select(`
+        id,
+        application_code,
+        business_name,
+        contact_name,
+        phone,
+        email,
+        campus,
+        operating_area,
+        cuisine_type,
+        business_description,
+        status,
+        review_note,
+        linked_profile_id,
+        submitted_at,
+        reviewed_at,
+        approved_at,
+        action_needed_at,
+        rejected_at,
+        created_at,
+        updated_at
+      `)
+      .order("updated_at", { ascending: false })
+      .limit(50),
+    supabase
       .from("profiles")
       .select("id, full_name, username, campus, phone, created_at")
       .eq("role", "rider")
@@ -1151,6 +1183,7 @@ export async function getAdminOpsSnapshot() {
       adminAuditLogsResult,
       vendorProfilesResult,
       vendorStatusesResult,
+      vendorApplicationsResult,
       riderProfilesResult,
       riderStatusesResult,
       orderIssuesResult,
@@ -1243,6 +1276,10 @@ export async function getAdminOpsSnapshot() {
         status: approvalStatusLabel(status?.is_approved, status?.rejected_at),
       };
     });
+    const vendorApplicationRows = (vendorApplicationsResult.data ?? []).map((row) => ({
+      ...row,
+      linked_profile_id: row.linked_profile_id ?? null,
+    }));
     const riderVerificationRows = (riderProfilesResult.data ?? []).map((row) => {
       const status = riderStatusById.get(row.id);
       return {
@@ -1374,6 +1411,7 @@ export async function getAdminOpsSnapshot() {
       },
       operationalSettings,
       vendorApprovals: vendorApprovalRows,
+      vendorApplications: vendorApplicationRows,
       riderVerifications: riderVerificationRows,
     };
   }, CONNECTION_ISSUE_MESSAGE, REQUEST_TIMEOUT_MS + 5000);
@@ -1381,6 +1419,50 @@ export async function getAdminOpsSnapshot() {
 
 export async function getDirectoryOptions(directory) {
   return invokeFunction("directory-options", { directory });
+}
+
+function normalizeVendorApplicationPayload(values) {
+  return {
+    business_name: String(values?.business_name ?? "").trim(),
+    contact_name: String(values?.contact_name ?? "").trim(),
+    phone: normalizePhone(values?.phone),
+    email: normalizeEmail(values?.email),
+    campus: String(values?.campus ?? "").trim(),
+    operating_area: String(values?.operating_area ?? "").trim(),
+    cuisine_type: String(values?.cuisine_type ?? "").trim(),
+    business_description: String(values?.business_description ?? "").trim(),
+  };
+}
+
+export async function submitVendorApplication(values) {
+  const payload = normalizeVendorApplicationPayload(values);
+
+  if (!payload.business_name) throw new Error("Business name is required.");
+  if (!payload.contact_name) throw new Error("Contact name is required.");
+  if (!payload.phone) throw new Error("Phone is required.");
+  if (!payload.email) throw new Error("Email is required.");
+  if (!payload.campus) throw new Error("Campus is required.");
+  if (!payload.cuisine_type) throw new Error("Cuisine type is required.");
+
+  return invokeFunction("public-vendor-application-submit", payload);
+}
+
+export async function getVendorApplicationStatus(values) {
+  const applicationCode = String(values?.application_code ?? "").trim().toUpperCase();
+  const email = normalizeEmail(values?.email);
+
+  if (!applicationCode) {
+    throw new Error("Application code is required.");
+  }
+
+  if (!email) {
+    throw new Error("Email is required.");
+  }
+
+  return invokeFunction("public-vendor-application-status", {
+    application_code: applicationCode,
+    email,
+  });
 }
 
 export async function getDropoffLocations() {
@@ -1616,6 +1698,10 @@ export async function adminOverrideOrderStatus(payload) {
 
 export async function adminSetVendorApproval(payload) {
   return invokeFunction("admin-set-vendor-approval", payload);
+}
+
+export async function adminReviewVendorApplication(payload) {
+  return invokeFunction("admin-review-vendor-application", payload);
 }
 
 export async function adminSetRiderVerification(payload) {

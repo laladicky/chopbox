@@ -9,6 +9,8 @@ const SPECIAL_PATHS = new Set([
   "/profile",
   "/settings",
   "/support",
+  "/vendors/apply",
+  "/vendors/status",
 ]);
 
 const ENTRY_ROLES = new Set(["student", "vendor", "rider"]);

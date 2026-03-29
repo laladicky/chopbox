@@ -79,7 +79,7 @@ function profileLabel(profile) {
 function statusTone(status) {
   if (["approved", "available", "delivered", "paid", "verified"].includes(status)) return "success";
   if (["rejected", "cancelled", "delivery_failed"].includes(status)) return "danger";
-  if (["requested", "ready_for_pickup", "rider_assigned", "picked_up", "in_transit", "on_hold", "pending"].includes(status)) return "accent";
+  if (["requested", "ready_for_pickup", "rider_assigned", "picked_up", "in_transit", "on_hold", "pending", "action_needed"].includes(status)) return "accent";
   return "neutral";
 }
 
@@ -308,6 +308,7 @@ export default function AdminDashboard({
   onAssignRider,
   onCancelOrder,
   onOverrideOrderStatus,
+  onReviewVendorApplication,
   onSetVendorApproval,
   onSetVendorCapacity,
   onSetRiderVerification,
@@ -323,7 +324,7 @@ export default function AdminDashboard({
   const [selectedDetail, setSelectedDetail] = useState(null);
   const [orderSearch, setOrderSearch] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
-  const [approvalTab, setApprovalTab] = useState("vendors");
+  const [approvalTab, setApprovalTab] = useState("applications");
   const [payoutTab, setPayoutTab] = useState("requested");
   const [activityTab, setActivityTab] = useState("audit");
   const [adminNote, setAdminNote] = useState("");
@@ -375,6 +376,7 @@ export default function AdminDashboard({
     rider_cost_today: 0, cost_per_delivery_today: 0, net_margin_today: 0, net_margin_per_order_today: 0,
   };
   const walletMetrics = metrics.wallet ?? { total_available_balance: 0, total_reserved_balance: 0, total_wallet_balance: 0, inflow_7d: 0, outflow_7d: 0, trend_7d: [] };
+  const vendorApplications = snapshot.vendorApplications ?? [];
 
   const vendorMap = useMemo(() => new Map((snapshot.vendorApprovals ?? []).map((row) => [row.id, row])), [snapshot.vendorApprovals]);
   const riderMap = useMemo(() => new Map((snapshot.riderVerifications ?? []).map((row) => [row.id, row])), [snapshot.riderVerifications]);
@@ -406,6 +408,13 @@ export default function AdminDashboard({
     return map;
   }, [snapshot.orderIssues]);
 
+  const pendingVendorApplications = vendorApplications.filter((row) => row.status === "pending");
+  const actionableVendorApplications = [...vendorApplications].sort((left, right) => {
+    const rank = { pending: 0, action_needed: 1, approved: 2, rejected: 3 };
+    const statusDiff = (rank[left.status] ?? 99) - (rank[right.status] ?? 99);
+    if (statusDiff !== 0) return statusDiff;
+    return new Date(right.updated_at ?? right.created_at ?? 0).getTime() - new Date(left.updated_at ?? left.created_at ?? 0).getTime();
+  });
   const vendorReviews = (snapshot.vendorApprovals ?? []).filter((row) => !row.is_approved);
   const riderReviews = (snapshot.riderVerifications ?? []).filter((row) => !row.is_verified);
   const problematicOrders = (snapshot.latestOrders ?? [])
@@ -546,12 +555,17 @@ export default function AdminDashboard({
     if (selectedDetail.type === "payout") {
       const nextRow = (snapshot.payoutRequests ?? []).find((row) => row.id === selectedDetail.data.id);
       if (nextRow && nextRow !== selectedDetail.data) { setSelectedDetail({ type: "payout", data: nextRow }); }
+      return;
+    }
+    if (selectedDetail.type === "vendor_application") {
+      const nextRow = (snapshot.vendorApplications ?? []).find((row) => row.id === selectedDetail.data.id);
+      if (nextRow && nextRow !== selectedDetail.data) { setSelectedDetail({ type: "vendor_application", data: nextRow }); setAdminNote(nextRow.review_note || ""); }
     }
   }, [selectedDetail, snapshot]);
 
   function openDetail(type, data) {
     setSelectedDetail({ type, data });
-    setAdminNote(data?.admin_note || data?.resolution_note || "");
+    setAdminNote(data?.admin_note || data?.resolution_note || data?.review_note || "");
     setPayoutReference(data?.payout_reference || "");
     setCapacityDraft(type === "vendor" ? String(data?.max_active_orders ?? 6) : type === "rider" ? String(data?.max_active_orders ?? 2) : "");
     setOrderActionNote(type === "order" ? data?.admin_attention_note || "" : "");
@@ -590,7 +604,7 @@ export default function AdminDashboard({
 
   /* ─── OVERVIEW ─── */
   if (activeView === "overview") {
-    const totalPendingApprovals = vendorReviews.length + riderReviews.length;
+    const totalPendingApprovals = pendingVendorApplications.length + vendorReviews.length + riderReviews.length;
     const pendingPayouts = (snapshot.payoutRequests ?? []).filter((row) => row.status === "requested").length;
     content = (
       <div className="admin-content-stack">
@@ -678,6 +692,15 @@ export default function AdminDashboard({
               <button type="button" className="secondary compact-button" onClick={() => setActiveView("approvals")}>Open approvals</button>
             </div>
             <div className="list">
+              {pendingVendorApplications.slice(0, 4).map((row) => (
+                <button type="button" className="admin-row" key={row.id} onClick={() => jumpToDetail("approvals", "vendor_application", row)}>
+                  <div>
+                    <strong>{row.business_name || "Vendor application"}</strong>
+                    <p className="muted">Application · {row.campus || "Campus not set"}</p>
+                  </div>
+                  <span className="status-pill accent">Pending</span>
+                </button>
+              ))}
               {vendorReviews.slice(0, 4).map((row) => (
                 <button type="button" className="admin-row" key={row.id} onClick={() => jumpToDetail("approvals", "vendor", row)}>
                   <div>
@@ -696,7 +719,7 @@ export default function AdminDashboard({
                   <span className="status-pill accent">Pending</span>
                 </button>
               ))}
-              {vendorReviews.length === 0 && riderReviews.length === 0 ? <p className="muted">No pending approvals.</p> : null}
+              {pendingVendorApplications.length === 0 && vendorReviews.length === 0 && riderReviews.length === 0 ? <p className="muted">No pending approvals.</p> : null}
             </div>
           </div>
 
@@ -1057,7 +1080,7 @@ export default function AdminDashboard({
           <SummaryCard label="Active vendors" value={String((snapshot.vendorApprovals ?? []).filter((row) => row.is_approved).length)} hint="Approved partners" />
           <SummaryCard label="Open stores" value={String((snapshot.vendorApprovals ?? []).filter((row) => row.is_approved && row.is_open !== false).length)} hint="Ready for orders" />
           <SummaryCard label="At capacity" value={String(vendorsAtCapacity.length)} hint="Queues full" tone="warn" />
-          <SummaryCard label="Pending approvals" value={String(vendorReviews.length)} hint="Awaiting review" tone={vendorReviews.length > 0 ? "warn" : undefined} />
+          <SummaryCard label="Pending approvals" value={String(pendingVendorApplications.length + vendorReviews.length + riderReviews.length)} hint="Awaiting review" tone={pendingVendorApplications.length + vendorReviews.length + riderReviews.length > 0 ? "warn" : undefined} />
           <SummaryCard label="Closed stores" value={String((snapshot.vendorApprovals ?? []).filter((row) => row.is_approved && row.is_open === false).length)} hint="Temporarily paused" />
           <SummaryCard label="Available earnings" value={`GHS ${formatAmount(vendorAvailable)}`} hint="Visible in snapshot" />
         </div>
@@ -1219,10 +1242,12 @@ export default function AdminDashboard({
       </div>
     );
   } else if (activeView === "approvals") {
-    const rows = approvalTab === "vendors" ? vendorReviews : riderReviews;
     content = (
       <div className="admin-content-stack">
         <div className="sub-tabs">
+          <button type="button" className={`tab-chip ${approvalTab === "applications" ? "active" : ""}`} onClick={() => setApprovalTab("applications")}>
+            Vendor applications {pendingVendorApplications.length > 0 ? `(${pendingVendorApplications.length})` : ""}
+          </button>
           <button type="button" className={`tab-chip ${approvalTab === "vendors" ? "active" : ""}`} onClick={() => setApprovalTab("vendors")}>
             Vendors awaiting approval {vendorReviews.length > 0 ? `(${vendorReviews.length})` : ""}
           </button>
@@ -1230,20 +1255,35 @@ export default function AdminDashboard({
             Riders awaiting verification {riderReviews.length > 0 ? `(${riderReviews.length})` : ""}
           </button>
         </div>
-        {renderRows(
-          rows,
-          ["Name", "Status", "Campus", "Phone", "Created"],
-          (row) => (
-            <>
-              <span>{row.business_name || row.username || row.full_name || "Profile"}</span>
-              <span><span className={`status-pill ${statusTone(row.status)}`}>{row.status}</span></span>
-              <span>{row.campus || "Not set"}</span>
-              <span>{row.phone || "Not set"}</span>
-              <span>{formatWhen(row.created_at)}</span>
-            </>
-          ),
-          (row) => openDetail(approvalTab === "vendors" ? "vendor" : "rider", row),
-        )}
+        {approvalTab === "applications"
+          ? renderRows(
+            actionableVendorApplications,
+            ["Business", "Status", "Campus", "Cuisine", "Submitted"],
+            (row) => (
+              <>
+                <span>{row.business_name || "Vendor application"}</span>
+                <span><span className={`status-pill ${statusTone(row.status)}`}>{humanizeStatus(row.status)}</span></span>
+                <span>{row.campus || "Not set"}</span>
+                <span>{row.cuisine_type || "Not set"}</span>
+                <span>{formatWhen(row.submitted_at || row.created_at)}</span>
+              </>
+            ),
+            (row) => openDetail("vendor_application", row),
+          )
+          : renderRows(
+            approvalTab === "vendors" ? vendorReviews : riderReviews,
+            ["Name", "Status", "Campus", "Phone", "Created"],
+            (row) => (
+              <>
+                <span>{row.business_name || row.username || row.full_name || "Profile"}</span>
+                <span><span className={`status-pill ${statusTone(row.status)}`}>{row.status}</span></span>
+                <span>{row.campus || "Not set"}</span>
+                <span>{row.phone || "Not set"}</span>
+                <span>{formatWhen(row.created_at)}</span>
+              </>
+            ),
+            (row) => openDetail(approvalTab === "vendors" ? "vendor" : "rider", row),
+          )}
       </div>
     );
   } else {
@@ -1465,6 +1505,56 @@ export default function AdminDashboard({
     );
   }
 
+  if (selectedDetail?.type === "vendor_application") {
+    const application = selectedDetail.data;
+    const linkedVendor = vendorMap.get(application.linked_profile_id);
+    const actionNeededDisabled = actionPending || adminNote.trim() === "";
+
+    drawerContent = (
+      <>
+        <div className="drawer-header">
+          <div>
+            <p className="eyebrow-label">Vendor application</p>
+            <h3>{application.business_name || "Vendor application"}</h3>
+            <p className="muted">{application.application_code} · {application.email}</p>
+          </div>
+          <span className={`status-pill ${statusTone(application.status)}`}>{humanizeStatus(application.status)}</span>
+        </div>
+        <div className="admin-drawer-content">
+          <DrawerSection title="Application details">
+            <DrawerRow label="Contact" value={application.contact_name || "n/a"} />
+            <DrawerRow label="Phone" value={application.phone || "n/a"} />
+            <DrawerRow label="Campus" value={application.campus || "n/a"} />
+            <DrawerRow label="Operating area" value={application.operating_area || "n/a"} />
+            <DrawerRow label="Cuisine" value={application.cuisine_type || "n/a"} />
+            <DrawerRow label="Submitted" value={formatWhen(application.submitted_at || application.created_at)} />
+            <DrawerRow label="Reviewed" value={formatWhen(application.reviewed_at)} />
+            <DrawerRow label="Linked vendor account" value={linkedVendor ? profileLabel(linkedVendor) : application.linked_profile_id ? shortId(application.linked_profile_id) : "Not linked"} />
+            <DrawerRow label="Description" value={application.business_description || "Not provided"} />
+          </DrawerSection>
+          <DrawerSection title="Review note">
+            <label className="stack">
+              <span>Applicant-facing note</span>
+              <textarea rows={4} value={adminNote} onChange={(event) => setAdminNote(event.target.value)} placeholder="Explain what is missing, what was approved, or why this was rejected." />
+            </label>
+            <p className="muted">A note is required when marking an application as action needed.</p>
+          </DrawerSection>
+        </div>
+        <div className="actions admin-drawer-actions">
+          <button type="button" onClick={() => onReviewVendorApplication(application.id, "approved", adminNote)} disabled={actionPending}>
+            Approve application
+          </button>
+          <button type="button" className="secondary" onClick={() => onReviewVendorApplication(application.id, "action_needed", adminNote)} disabled={actionNeededDisabled}>
+            Mark action needed
+          </button>
+          <button type="button" className="secondary" onClick={() => onReviewVendorApplication(application.id, "rejected", adminNote)} disabled={actionPending}>
+            Reject application
+          </button>
+        </div>
+      </>
+    );
+  }
+
   if (selectedDetail?.type === "vendor" || selectedDetail?.type === "rider") {
     const row = selectedDetail.data;
     const isVendor = selectedDetail.type === "vendor";
@@ -1618,16 +1708,16 @@ export default function AdminDashboard({
         </div>
 
         {/* Attention summary in sidebar */}
-        {(problematicOrders.length > 0 || vendorReviews.length + riderReviews.length > 0) ? (
+        {(problematicOrders.length > 0 || pendingVendorApplications.length + vendorReviews.length + riderReviews.length > 0) ? (
           <div style={{ padding: "10px 12px", background: "rgba(239,68,68,0.07)", borderRadius: "8px", borderLeft: "3px solid #ef4444", marginTop: "4px" }}>
             {problematicOrders.length > 0 ? (
               <p style={{ margin: "0 0 4px", fontSize: "0.78rem", fontWeight: 700, color: "#b91c1c" }}>
                 {problematicOrders.length} order{problematicOrders.length === 1 ? "" : "s"} need attention
               </p>
             ) : null}
-            {vendorReviews.length + riderReviews.length > 0 ? (
+            {pendingVendorApplications.length + vendorReviews.length + riderReviews.length > 0 ? (
               <p style={{ margin: 0, fontSize: "0.78rem", color: "#d97706", fontWeight: 600 }}>
-                {vendorReviews.length + riderReviews.length} approval{vendorReviews.length + riderReviews.length === 1 ? "" : "s"} pending
+                {pendingVendorApplications.length + vendorReviews.length + riderReviews.length} approval{pendingVendorApplications.length + vendorReviews.length + riderReviews.length === 1 ? "" : "s"} pending
               </p>
             ) : null}
           </div>
@@ -1640,7 +1730,7 @@ export default function AdminDashboard({
         <nav className="admin-nav">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const hasBadge = (item.id === "approvals" && vendorReviews.length + riderReviews.length > 0)
+            const hasBadge = (item.id === "approvals" && pendingVendorApplications.length + vendorReviews.length + riderReviews.length > 0)
               || (item.id === "payouts" && (snapshot.payoutRequests ?? []).filter((r) => r.status === "requested").length > 0)
               || (item.id === "issues" && activeReportedIssues.length > 0)
               || (item.id === "orders" && problematicOrders.length > 0);

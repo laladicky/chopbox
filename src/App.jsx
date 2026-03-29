@@ -20,6 +20,7 @@ import {
   adminOverrideOrderStatus,
   adminApprovePayout,
   adminMarkPayoutPaid,
+  adminReviewVendorApplication,
   adminRejectPayout,
   adminReleaseRiderClaim,
   adminUpdateOperationalSettings,
@@ -109,6 +110,7 @@ const AuthCallback = lazy(() => import("./components/AuthCallback.jsx"));
 const MicroStoryIntro = lazy(() => import("./components/MicroStoryIntro.jsx"));
 const ResetPasswordPage = lazy(() => import("./components/ResetPasswordPage.jsx"));
 const PublicLandingPage = lazy(() => import("./components/PublicLandingPage.jsx"));
+const PublicVendorApplicationPage = lazy(() => import("./components/PublicVendorApplicationPage.jsx"));
 const OnboardingScreen = lazy(() => import("./components/OnboardingScreen.jsx"));
 const RoleGatewayScreen = lazy(() => import("./components/RoleGatewayScreen.jsx"));
 const TermsPage = lazy(() => import("./components/TermsPage.jsx"));
@@ -661,6 +663,20 @@ function pageMetadata(pathname, profileRole) {
     return {
       title: "ChopBox | Never skip a meal again",
       description: "ChopBox helps students order meals conveniently from nearby campus vendors with a focused food-budget experience.",
+    };
+  }
+
+  if (pathname === "/vendors/apply") {
+    return {
+      title: "Apply as a Vendor | ChopBox",
+      description: "Apply to join ChopBox as a campus food vendor and move through a clear public onboarding and approval flow.",
+    };
+  }
+
+  if (pathname === "/vendors/status") {
+    return {
+      title: "Vendor Application Status | ChopBox",
+      description: "Check the current status of your ChopBox vendor application using your application code and email address.",
     };
   }
 
@@ -2766,6 +2782,21 @@ export default function App() {
     );
   }
 
+  async function handleAdminReviewVendorApplication(applicationId, nextStatus, note = "") {
+    await runAction(
+      async () => adminReviewVendorApplication({
+        application_id: applicationId,
+        status: nextStatus,
+        note: note?.trim() || null,
+      }),
+      nextStatus === "approved"
+        ? "Vendor application approved."
+        : nextStatus === "action_needed"
+          ? "Vendor application marked as action needed."
+          : "Vendor application rejected.",
+    );
+  }
+
   async function handleAdminSetRiderVerification(riderProfileId, isVerified) {
     await runAction(
       async () => adminSetRiderVerification({
@@ -3277,8 +3308,36 @@ export default function App() {
           <PublicLandingPage
             variant="home"
             onPrimaryAction={() => openStartGateway("student")}
-            onSecondaryAction={() => navigateTo("/vendor")}
+            onSecondaryAction={() => navigateTo("/vendors/apply")}
             onTertiaryAction={() => navigateTo("/rider")}
+          />
+        </Suspense>
+      );
+    }
+
+    if (webAppBuild && pathname === "/vendors/apply") {
+      return (
+        <Suspense fallback={<FullScreenLoader message="Loading vendor application..." />}>
+          <PublicVendorApplicationPage
+            mode="apply"
+            onBackHome={() => navigateTo("/")}
+            onOpenStatus={() => navigateTo("/vendors/status")}
+            onOpenApplicationForm={() => navigateTo("/vendors/apply")}
+            onOpenVendorAuth={() => openStartGateway("vendor")}
+          />
+        </Suspense>
+      );
+    }
+
+    if (webAppBuild && pathname === "/vendors/status") {
+      return (
+        <Suspense fallback={<FullScreenLoader message="Loading application status..." />}>
+          <PublicVendorApplicationPage
+            mode="status"
+            onBackHome={() => navigateTo("/")}
+            onOpenStatus={() => navigateTo("/vendors/status")}
+            onOpenApplicationForm={() => navigateTo("/vendors/apply")}
+            onOpenVendorAuth={() => openStartGateway("vendor")}
           />
         </Suspense>
       );
@@ -3289,7 +3348,7 @@ export default function App() {
         <Suspense fallback={<FullScreenLoader message="Loading vendor info..." />}>
           <PublicLandingPage
             variant="vendor"
-            onPrimaryAction={() => openStartGateway("vendor")}
+            onPrimaryAction={() => navigateTo("/vendors/apply")}
             onSecondaryAction={() => navigateTo("/")}
           />
         </Suspense>
@@ -3471,8 +3530,36 @@ export default function App() {
 
             navigateTo("/start");
           }}
-          onSecondaryAction={() => navigateTo("/vendor")}
+          onSecondaryAction={() => navigateTo("/vendors/apply")}
           onTertiaryAction={() => navigateTo("/rider")}
+        />
+      </Suspense>
+    );
+  }
+
+  if (pathname === "/vendors/apply" && webAppBuild) {
+    return (
+      <Suspense fallback={<FullScreenLoader message="Loading vendor application..." />}>
+        <PublicVendorApplicationPage
+          mode="apply"
+          onBackHome={() => navigateTo("/")}
+          onOpenStatus={() => navigateTo("/vendors/status")}
+          onOpenApplicationForm={() => navigateTo("/vendors/apply")}
+          onOpenVendorAuth={() => openStartGateway("vendor")}
+        />
+      </Suspense>
+    );
+  }
+
+  if (pathname === "/vendors/status" && webAppBuild) {
+    return (
+      <Suspense fallback={<FullScreenLoader message="Loading application status..." />}>
+        <PublicVendorApplicationPage
+          mode="status"
+          onBackHome={() => navigateTo("/")}
+          onOpenStatus={() => navigateTo("/vendors/status")}
+          onOpenApplicationForm={() => navigateTo("/vendors/apply")}
+          onOpenVendorAuth={() => openStartGateway("vendor")}
         />
       </Suspense>
     );
@@ -3961,6 +4048,7 @@ export default function App() {
             onAssignRider={handleAdminAssignRider}
             onCancelOrder={handleAdminCancelStuckOrder}
             onOverrideOrderStatus={handleAdminOverrideOrderStatus}
+            onReviewVendorApplication={handleAdminReviewVendorApplication}
             onSetVendorApproval={handleAdminSetVendorApproval}
             onSetVendorCapacity={handleAdminSetVendorCapacity}
             onSetRiderVerification={handleAdminSetRiderVerification}
