@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Bike, CheckCircle2, Clock3, HandCoins, MapPin, ReceiptText, ShieldQuestion, Store, Truck, UtensilsCrossed, WalletMinimal } from "lucide-react";
 import {
   formatDropoffDisplayAddress,
+  formatDropoffTitle,
   formatDropoffMeta,
 } from "../lib/dropoff.js";
 import {
@@ -10,8 +11,42 @@ import {
   latestOrderIssueForOrder,
 } from "../lib/issues.js";
 import OrderFoodThumb from "./OrderFoodThumb.jsx";
+import { AppShell, Badge, Button, Card } from "./ui/index.js";
+import { cx } from "./ui/cx.js";
 
 const CHOPBOX_FEE_RATE = 5;
+
+function toneToBadgeState(tone) {
+  if (tone === "success") return "success";
+  if (tone === "danger") return "danger";
+  if (tone === "accent") return "warning";
+  return "neutral";
+}
+
+function VendorStatusBadge({ children, tone = "neutral", variant = "status", className = "" }) {
+  return (
+    <Badge
+      variant={variant}
+      state={toneToBadgeState(tone)}
+      className={cx("cbx-ops-badge", className)}
+    >
+      {children}
+    </Badge>
+  );
+}
+
+function OpsPanel({ as = "article", children, variant = "default", className = "", ...props }) {
+  return (
+    <Card
+      as={as}
+      variant={variant}
+      className={cx("cbx-ops-panel", className)}
+      {...props}
+    >
+      {children}
+    </Card>
+  );
+}
 
 function formatAmount(value) {
   return Number(value ?? 0).toFixed(2);
@@ -190,7 +225,7 @@ function vendorEconomics(source) {
 function VendorRevenueBreakdown({ source }) {
   const economics = vendorEconomics(source);
   return (
-    <div className="surface-strip vendor-money-strip" style={{ borderLeft: "3px solid #0f9e78", background: "rgba(15,158,120,0.03)" }}>
+    <div className="surface-strip vendor-money-strip">
       <div className="vendor-money-row">
         <span>Order value</span>
         <strong>GHS {formatAmount(economics.orderValue)}</strong>
@@ -199,9 +234,9 @@ function VendorRevenueBreakdown({ source }) {
         <span>ChopBox fee ({CHOPBOX_FEE_RATE}%)</span>
         <strong>GHS {formatAmount(economics.feeAmount)}</strong>
       </div>
-      <div className="vendor-money-row" style={{ borderTop: "1px solid rgba(0,0,0,0.07)", paddingTop: "6px", marginTop: "2px" }}>
-        <span style={{ fontWeight: 600 }}>Your earnings</span>
-        <strong style={{ color: "#0f9e78" }}>GHS {formatAmount(economics.netAmount)}</strong>
+      <div className="vendor-money-row vendor-money-row--total">
+        <span className="vendor-money-label">Your earnings</span>
+        <strong className="vendor-money-value">GHS {formatAmount(economics.netAmount)}</strong>
       </div>
     </div>
   );
@@ -238,7 +273,7 @@ function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPe
   }, [draft.imageFile]);
 
   return (
-    <div className="card nested">
+    <OpsPanel className="nested vendor-menu-editor" variant="soft">
       <div className="card-header">
         <div>
           <strong>{item.name}</strong>
@@ -271,12 +306,14 @@ function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPe
             onChange={(event) => onDraftChange("imageFile", event.target.files?.[0] ?? null)}
           />
           <div className="actions">
-            <button type="button" className="secondary compact-button" onClick={() => fileInputRef.current?.click()} disabled={actionPending}>
+            <Button type="button" variant="secondary" size="sm" className="compact-button" onClick={() => fileInputRef.current?.click()} disabled={actionPending}>
               {previewUrl || draft.image_url ? "Replace photo" : "Upload photo"}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="ghost compact-button"
+              variant="ghost"
+              size="sm"
+              className="compact-button"
               onClick={() => {
                 if (previewUrl) { onDraftChange("imageFile", null); } else { onDraftChange("image_url", null); }
                 if (fileInputRef.current) { fileInputRef.current.value = ""; }
@@ -284,7 +321,7 @@ function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPe
               disabled={actionPending || (!previewUrl && !draft.image_url)}
             >
               {previewUrl ? "Clear selection" : "Remove photo"}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -305,15 +342,15 @@ function MenuItemEditor({ item, draft, onDraftChange, onSave, onToggle, actionPe
         {!trimmedName ? <p className="muted">Name is required.</p> : null}
         {trimmedName && !isPriceValid ? <p className="muted">Price must be greater than zero.</p> : null}
         <div className="actions">
-          <button type="submit" aria-busy={actionPending} disabled={!canSave}>
+          <Button type="submit" state={actionPending ? "loading" : "default"} disabled={!canSave}>
             {actionPending ? "Saving..." : "Save changes"}
-          </button>
-          <button type="button" className="secondary" onClick={onToggle} aria-busy={actionPending} disabled={actionPending}>
+          </Button>
+          <Button type="button" variant="secondary" state={actionPending ? "loading" : "default"} onClick={onToggle} disabled={actionPending}>
             {item.is_active ? "Mark inactive" : "Mark active"}
-          </button>
+          </Button>
         </div>
       </form>
-    </div>
+    </OpsPanel>
   );
 }
 
@@ -344,7 +381,7 @@ function VendorOrderSnapshot({ order, includeRider = true }) {
       </div>
       {dropoffMeta ? <p className="muted operational-meta-note">{dropoffMeta}</p> : null}
       {roomNote ? (
-        <div className="surface-strip operational-note-panel" style={{ borderLeft: "3px solid #f59e0b" }}>
+        <div className="surface-strip operational-note-panel operational-note-panel--warning">
           <span className="eyebrow-label">Student note</span>
           <p>{roomNote}</p>
         </div>
@@ -378,18 +415,22 @@ function OrderCard({ order, issue, actionPending, onTransition }) {
   const itemCount = order.order_items?.reduce((sum, item) => sum + Number(item.quantity ?? 0), 0) ?? 0;
   const dropoffTitle = formatDropoffTitle(order) || formatDropoffDisplayAddress(order) || "Campus drop-off";
   return (
-    <div
-      className={`card nested operational-card vendor-order-card ${isNew ? "vendor-order-card-new" : ""} ${order.status === "delivery_failed" ? "vendor-order-card-issue" : ""}`}
-      style={isNew ? { borderLeft: "4px solid #f59e0b" } : order.status === "delivery_failed" ? { borderLeft: "4px solid #ef4444" } : {}}
+    <OpsPanel
+      className={cx(
+        "nested operational-card vendor-order-card",
+        isNew && "vendor-order-card-new",
+        order.status === "delivery_failed" && "vendor-order-card-issue",
+      )}
+      variant={isNew ? "elevated" : "default"}
     >
       <div className="card-topline order-card-topline">
         <div className="order-card-heading">
           <OrderFoodThumb order={order} compact />
           <div className="order-card-heading-copy">
             <div className="row-inline">
-              <span className={`status-pill ${order.status === "delivery_failed" ? "danger" : order.status === "delivered" ? "success" : isNew ? "accent" : "neutral"}`}>
+              <VendorStatusBadge tone={order.status === "delivery_failed" ? "danger" : order.status === "delivered" ? "success" : isNew ? "accent" : "neutral"}>
                 {vendorOrderStatusLabel(order.status)}
-              </span>
+              </VendorStatusBadge>
               <strong>{displayOrderCode(order)}</strong>
             </div>
             <strong className="operational-primary-label">{customerLabel(order)}</strong>
@@ -430,25 +471,25 @@ function OrderCard({ order, issue, actionPending, onTransition }) {
 
       <div className="actions">
         {order.status === "placed" ? (
-          <button type="button" onClick={() => onTransition(order.id, "accepted")} aria-busy={actionPending} disabled={actionPending}>
+          <Button type="button" size="lg" onClick={() => onTransition(order.id, "accepted")} state={actionPending ? "loading" : "default"} disabled={actionPending}>
             <ReceiptText size={15} strokeWidth={1.9} />
             {actionPending ? "Updating..." : "Accept order"}
-          </button>
+          </Button>
         ) : null}
         {order.status === "accepted" ? (
-          <button type="button" onClick={() => onTransition(order.id, "preparing")} aria-busy={actionPending} disabled={actionPending}>
+          <Button type="button" size="lg" onClick={() => onTransition(order.id, "preparing")} state={actionPending ? "loading" : "default"} disabled={actionPending}>
             <UtensilsCrossed size={15} strokeWidth={1.9} />
             {actionPending ? "Updating..." : "Start preparing"}
-          </button>
+          </Button>
         ) : null}
         {order.status === "preparing" ? (
-          <button type="button" onClick={() => onTransition(order.id, "ready_for_pickup")} aria-busy={actionPending} disabled={actionPending}>
+          <Button type="button" size="lg" onClick={() => onTransition(order.id, "ready_for_pickup")} state={actionPending ? "loading" : "default"} disabled={actionPending}>
             <Store size={15} strokeWidth={1.9} />
             {actionPending ? "Updating..." : "Mark as ready"}
-          </button>
+          </Button>
         ) : null}
       </div>
-    </div>
+    </OpsPanel>
   );
 }
 
@@ -460,16 +501,19 @@ function PickupQueueCard({ order, issue, activeOrders }) {
   const dropoffTitle = formatDropoffTitle(order) || formatDropoffDisplayAddress(order) || "Campus drop-off";
 
   return (
-    <div
-      className="card nested operational-card vendor-pickup-card vendor-order-card"
-      style={hasRider ? { borderLeft: "4px solid #0f9e78" } : {}}
+    <OpsPanel
+      className={cx(
+        "nested operational-card vendor-pickup-card vendor-order-card",
+        hasRider && "vendor-pickup-card--assigned",
+      )}
+      variant={hasRider ? "elevated" : "default"}
     >
       <div className="card-topline order-card-topline">
         <div className="order-card-heading">
           <OrderFoodThumb order={order} compact />
           <div className="order-card-heading-copy">
             <div className="row-inline">
-              <span className={`status-pill ${hasRider ? "success" : "neutral"}`}>{vendorOrderStatusLabel(order.status)}</span>
+              <VendorStatusBadge tone={hasRider ? "success" : "neutral"}>{vendorOrderStatusLabel(order.status)}</VendorStatusBadge>
               <strong>{pickupCode}</strong>
             </div>
             <strong className="operational-primary-label">{customerLabel(order)}</strong>
@@ -493,9 +537,9 @@ function PickupQueueCard({ order, issue, activeOrders }) {
         </span>
       </div>
 
-      <div className="surface-strip pickup-code-panel" style={{ borderLeft: "3px solid #0f9e78", background: "rgba(15,158,120,0.03)" }}>
+      <div className="surface-strip pickup-code-panel pickup-code-panel--success">
         <span className="eyebrow-label">Handoff code</span>
-        <strong style={{ fontSize: "1.15rem", letterSpacing: "0.08em" }}>{pickupCode}</strong>
+        <strong className="pickup-code-value">{pickupCode}</strong>
         <p className="muted">
           {hasRider
             ? `Rider en route: ${riderLabel(order)}. Verify this code before handoff.`
@@ -513,7 +557,7 @@ function PickupQueueCard({ order, issue, activeOrders }) {
           Student reported {formatIssueType(issue.issue_type).toLowerCase()}. Status: {formatIssueStatus(issue.status).toLowerCase()}.
         </p>
       ) : null}
-    </div>
+    </OpsPanel>
   );
 }
 
@@ -587,14 +631,15 @@ export default function VendorDashboard({
   const isPayoutEligible = emailVerified && earningsSummary.available > 0 && !activePayoutRequest;
 
   return (
-    <section className="grid-role vendor-shell">
+    <AppShell variant="surface" contentWidth="wide" className="cbx-ops-app">
+      <section className="grid-role vendor-shell cbx-ops-shell cbx-ops-shell--vendor">
 
       {/* ─── KITCHEN BOARD HERO ─── */}
-      <article className="card hero-card full-width vendor-hero-card" style={{ borderLeft: "5px solid #f59e0b" }}>
-        <p className="eyebrow" style={{ color: "#d97706", fontWeight: 700, letterSpacing: "0.1em", fontSize: "0.7rem" }}>Kitchen Board</p>
+      <OpsPanel className="hero-card full-width vendor-hero-card cbx-ops-hero cbx-ops-hero--vendor" variant="elevated" as="article">
+        <p className="eyebrow vendor-hero-eyebrow">Kitchen Board</p>
         <div className="section-heading vendor-hero-layout">
           <div>
-            <h1 style={{ color: newOrders.length > 0 ? "#fff4dc" : "inherit" }}>
+            <h1 className={cx("vendor-hero-value", newOrders.length > 0 && "vendor-hero-value--highlight")}>
               {newOrders.length > 0 ? newOrders.length : actionOrders.length}
             </h1>
             <p className="vendor-hero-note">Every order here is already backed by committed Meal Credits. Cook with confidence.</p>
@@ -606,32 +651,32 @@ export default function VendorDashboard({
                   : "kitchen clear — no active orders"}
             </p>
           </div>
-          <div className="pill-row" style={{ flexDirection: "column", alignItems: "flex-end", gap: "8px" }}>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", justifyContent: "flex-end" }}>
-              <span className="pill" style={isOpen ? { background: "rgba(15,158,120,0.1)", color: "#0f6e56" } : { background: "rgba(239,68,68,0.1)", color: "#b91c1c" }}>
+          <div className="pill-row vendor-hero-badges">
+            <div className="vendor-hero-badge-row">
+              <VendorStatusBadge variant="trust" tone={isOpen ? "success" : "danger"}>
                 {isOpen ? "Open for orders" : "Closed"}
-              </span>
-              <span className={`pill ${isAtCapacity ? "danger" : isNearCapacity ? "accent" : ""}`}>{currentQueueLoad}/{vendorCapacityLimit} active</span>
-              <span className="pill">{activeMenuItems.length} menu items</span>
-              {scheduledOrders.length > 0 ? <span className="pill">{scheduledOrders.length} scheduled</span> : null}
+              </VendorStatusBadge>
+              <VendorStatusBadge tone={isAtCapacity ? "danger" : isNearCapacity ? "accent" : "neutral"}>{currentQueueLoad}/{vendorCapacityLimit} active</VendorStatusBadge>
+              <VendorStatusBadge>{activeMenuItems.length} menu items</VendorStatusBadge>
+              {scheduledOrders.length > 0 ? <VendorStatusBadge>{scheduledOrders.length} scheduled</VendorStatusBadge> : null}
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "0.72rem", color: "#0f9e78", fontWeight: 600 }}>
+            <div className="vendor-hero-trust">
               <CheckCircle2 size={12} strokeWidth={2.5} />
               All orders backed by Meal Credits — safe to cook
             </div>
           </div>
         </div>
-        <div className="order-flow" style={{ marginTop: "12px" }}>
-          <span style={{ color: "#d97706" }}><ReceiptText size={14} strokeWidth={1.9} />Accept</span>
+        <div className="order-flow vendor-hero-flow">
+          <span className="vendor-hero-flow-step vendor-hero-flow-step--accent"><ReceiptText size={14} strokeWidth={1.9} />Accept</span>
           <span><UtensilsCrossed size={14} strokeWidth={1.9} />Prepare</span>
           <span><Store size={14} strokeWidth={1.9} />Ready</span>
-          <span style={{ color: "#0f9e78" }}><Bike size={14} strokeWidth={1.9} />Handoff</span>
+          <span className="vendor-hero-flow-step vendor-hero-flow-step--success"><Bike size={14} strokeWidth={1.9} />Handoff</span>
         </div>
-      </article>
+      </OpsPanel>
 
       {/* ─── APPROVAL BANNER (only if not approved) ─── */}
       {!isApproved ? (
-        <article className="card full-width">
+        <OpsPanel className="full-width" as="article">
           <div className="section-heading">
             <div>
               <p className="eyebrow-label">Approval status</p>
@@ -639,12 +684,12 @@ export default function VendorDashboard({
             </div>
           </div>
           <p className={approvalStatus === "rejected" ? "message error" : "message info"}>{statusMessage}</p>
-        </article>
+        </OpsPanel>
       ) : null}
 
       {/* ─── EARNINGS STRIP ─── */}
-      <article className="card full-width operational-strip">
-        <div className="nested summary-tile">
+      <OpsPanel className="full-width operational-strip cbx-ops-summary-strip" as="article">
+        <div className="nested summary-tile cbx-ops-summary-tile">
           <div className="row-inline">
             <span className="eyebrow-label">Total earnings</span>
             <WalletMinimal size={16} strokeWidth={1.9} className="section-icon" />
@@ -652,15 +697,15 @@ export default function VendorDashboard({
           <strong>GHS {formatAmount(earningsSummary.total)}</strong>
           <span className="muted">All recorded</span>
         </div>
-        <div className="nested summary-tile" style={{ borderLeft: "2px solid #0f9e78" }}>
+        <div className="nested summary-tile cbx-ops-summary-tile cbx-ops-summary-tile--success">
           <div className="row-inline">
             <span className="eyebrow-label">Available</span>
             <WalletMinimal size={16} strokeWidth={1.9} className="section-icon" />
           </div>
-          <strong style={{ color: "#0f9e78" }}>GHS {formatAmount(earningsSummary.available)}</strong>
+          <strong className="cbx-ops-summary-value cbx-ops-summary-value--success">GHS {formatAmount(earningsSummary.available)}</strong>
           <span className="muted">Ready to withdraw</span>
         </div>
-        <div className="nested summary-tile">
+        <div className="nested summary-tile cbx-ops-summary-tile">
           <div className="row-inline">
             <span className="eyebrow-label">Clearing</span>
             <Clock3 size={16} strokeWidth={1.9} className="section-icon" />
@@ -668,17 +713,21 @@ export default function VendorDashboard({
           <strong>GHS {formatAmount(earningsSummary.onHold)}</strong>
           <span className="muted">Settlement window</span>
         </div>
-        <div className="nested summary-tile">
+        <div className="nested summary-tile cbx-ops-summary-tile">
           <div className="row-inline">
             <span className="eyebrow-label">Queue load</span>
             <ReceiptText size={16} strokeWidth={1.9} className="section-icon" />
           </div>
-          <strong style={{ color: isAtCapacity ? "#ef4444" : isNearCapacity ? "#f59e0b" : "inherit" }}>
+          <strong className={cx(
+            "cbx-ops-summary-value",
+            isAtCapacity && "cbx-ops-summary-value--danger",
+            !isAtCapacity && isNearCapacity && "cbx-ops-summary-value--warning",
+          )}>
             {currentQueueLoad} / {vendorCapacityLimit}
           </strong>
           <span className="muted">{vendorCapacityLabel(currentQueueLoad, vendorCapacityLimit)}</span>
         </div>
-        <div className="nested summary-tile">
+        <div className="nested summary-tile cbx-ops-summary-tile">
           <div className="row-inline">
             <span className="eyebrow-label">Settled</span>
             <ReceiptText size={16} strokeWidth={1.9} className="section-icon" />
@@ -686,10 +735,10 @@ export default function VendorDashboard({
           <strong>GHS {formatAmount(earningsSummary.settled)}</strong>
           <span className="muted">Paid out</span>
         </div>
-      </article>
+      </OpsPanel>
 
       {/* ─── STORE AVAILABILITY ─── */}
-      <article className="card full-width">
+      <OpsPanel className="full-width" as="article">
         <div className="section-title-row">
           <div>
             <p className="eyebrow-label">Kitchen status</p>
@@ -698,10 +747,10 @@ export default function VendorDashboard({
               Store availability
             </h2>
           </div>
-          <button type="button" className={isOpen ? "secondary" : ""} onClick={onToggleOpen} aria-busy={actionPending} disabled={actionPending || !isApproved}>
+          <Button type="button" variant={isOpen ? "secondary" : "primary"} size="lg" onClick={onToggleOpen} state={actionPending ? "loading" : "default"} disabled={actionPending || !isApproved}>
             <Store size={15} strokeWidth={1.9} />
             {actionPending ? "Updating..." : isOpen ? "Pause orders" : "Reopen store"}
-          </button>
+          </Button>
         </div>
         <div className="split-grid">
           <div className="surface-strip">
@@ -720,11 +769,11 @@ export default function VendorDashboard({
           </div>
         </div>
         {!isApproved ? <p className="message info">Store controls activate after vendor approval.</p> : null}
-      </article>
+      </OpsPanel>
 
       {/* ─── LIVE ORDER BOARD ─── */}
       {isApproved ? (
-        <article className="card full-width">
+        <OpsPanel className="full-width" as="article">
           <div className="section-heading">
             <div>
               <p className="eyebrow-label">Live queue</p>
@@ -735,10 +784,10 @@ export default function VendorDashboard({
             </div>
             <div className="section-heading-actions">
               {orderView !== "all" ? (
-                <button type="button" className="secondary compact-button back-button" onClick={() => setOrderView("all")}>
+                <Button type="button" variant="secondary" size="sm" className="compact-button back-button" onClick={() => setOrderView("all")}>
                   <ArrowLeft size={15} strokeWidth={1.9} />
                   All queues
-                </button>
+                </Button>
               ) : null}
             </div>
           </div>
@@ -752,16 +801,16 @@ export default function VendorDashboard({
             <div className="stack">
               {/* Issues panel */}
               {visibleIssues.length > 0 ? (
-                <div className="surface-strip" style={{ borderLeft: "3px solid #ef4444" }}>
+                <div className="surface-strip cbx-ops-callout cbx-ops-callout--danger">
                   <div className="section-title-row">
                     <div>
-                      <p className="eyebrow-label" style={{ color: "#ef4444" }}>Attention needed</p>
+                      <p className="eyebrow-label cbx-ops-callout-label cbx-ops-callout-label--danger">Attention needed</p>
                       <h3 className="heading-with-icon">
                         <ShieldQuestion size={16} strokeWidth={1.9} />
                         Reported issues
                       </h3>
                     </div>
-                    <span className="status-pill danger">{(issues ?? []).length}</span>
+                    <VendorStatusBadge tone="danger">{(issues ?? []).length}</VendorStatusBadge>
                   </div>
                   <div className="compact-list">
                     {visibleIssues.map((issue) => (
@@ -815,7 +864,7 @@ export default function VendorDashboard({
                       <strong>New orders</strong>
                       <p className="muted">Accept to confirm — every order is Meal Credit–backed.</p>
                     </div>
-                    <span className={`status-pill ${newOrders.length > 0 ? "accent" : "neutral"}`}>{newOrders.length}</span>
+                    <VendorStatusBadge tone={newOrders.length > 0 ? "accent" : "neutral"}>{newOrders.length}</VendorStatusBadge>
                   </div>
                   {newOrders.length === 0 ? (
                     <div className="empty-state compact">
@@ -836,7 +885,7 @@ export default function VendorDashboard({
                       <strong>Preparing</strong>
                       <p className="muted">Mark each order ready once plated and packaged.</p>
                     </div>
-                    <span className="status-pill neutral">{preparingOrders.length}</span>
+                    <VendorStatusBadge>{preparingOrders.length}</VendorStatusBadge>
                   </div>
                   {preparingOrders.length === 0 ? (
                     <div className="empty-state compact">
@@ -861,7 +910,7 @@ export default function VendorDashboard({
                       <strong>Ready for pickup</strong>
                       <p className="muted">Packaged and on the counter. Rider handoff in progress.</p>
                     </div>
-                    <span className="status-pill neutral">{pickupOrders.length}</span>
+                    <VendorStatusBadge>{pickupOrders.length}</VendorStatusBadge>
                   </div>
                   {pickupOrders.length === 0 ? (
                     <div className="empty-state compact">
@@ -886,7 +935,7 @@ export default function VendorDashboard({
                       <strong>Out for delivery</strong>
                       <p className="muted">Rider collected and is en route.</p>
                     </div>
-                    <span className="status-pill neutral">{deliveryOrders.length}</span>
+                    <VendorStatusBadge>{deliveryOrders.length}</VendorStatusBadge>
                   </div>
                   {deliveryOrders.length === 0 ? (
                     <div className="empty-state compact">
@@ -911,7 +960,7 @@ export default function VendorDashboard({
                       <strong>Scheduled orders</strong>
                       <p className="muted">Pre-orders queued for a future time slot.</p>
                     </div>
-                    <span className="status-pill neutral">{scheduledOrders.length}</span>
+                    <VendorStatusBadge>{scheduledOrders.length}</VendorStatusBadge>
                   </div>
                   {scheduledOrders.length === 0 ? (
                     <div className="empty-state compact">
@@ -929,11 +978,11 @@ export default function VendorDashboard({
               </div>
             </div>
           )}
-        </article>
+        </OpsPanel>
       ) : null}
 
       {/* ─── EARNINGS BREAKDOWN ─── */}
-      <article className="card full-width">
+      <OpsPanel className="full-width" as="article">
         <div className="section-title-row">
           <div>
             <p className="eyebrow-label">Monetization</p>
@@ -957,9 +1006,9 @@ export default function VendorDashboard({
                 <div className="vendor-earning-main">
                   <div className="row-inline">
                     <strong>{row.order?.order_code || `Order ${shortOrderId(row.order_id)}`}</strong>
-                    <span className={`status-pill ${row.settlement_status === "settled" ? "success" : row.settlement_status === "available" ? "accent" : "neutral"}`}>
+                    <VendorStatusBadge tone={row.settlement_status === "settled" ? "success" : row.settlement_status === "available" ? "accent" : "neutral"}>
                       {humanizeSettlementStatus(row.settlement_status)}
-                    </span>
+                    </VendorStatusBadge>
                   </div>
                   <p className="muted">{formatDateTime(row.order?.delivered_at ?? row.created_at)}</p>
                   <VendorRevenueBreakdown source={row} />
@@ -969,19 +1018,19 @@ export default function VendorDashboard({
             ))}
           </div>
         )}
-      </article>
+      </OpsPanel>
 
       {earningsSummary.total === 0 ? (
-        <article className="card full-width">
+        <OpsPanel className="full-width" as="article">
           <div className="empty-state compact">
             <strong>No earnings recorded yet</strong>
             <p>Vendor earnings appear here after completed orders clear the settlement window.</p>
           </div>
-        </article>
+        </OpsPanel>
       ) : null}
 
       {/* ─── PAYOUTS ─── */}
-      <article className="card full-width">
+      <OpsPanel className="full-width" as="article">
         <div className="section-title-row">
           <div>
             <p className="eyebrow-label">Payouts</p>
@@ -990,15 +1039,15 @@ export default function VendorDashboard({
               Withdraw earnings
             </h2>
           </div>
-          <button type="button" onClick={() => onRequestPayout(earningsSummary.available)} aria-busy={actionPending} disabled={actionPending || !isPayoutEligible}>
+          <Button type="button" size="lg" onClick={() => onRequestPayout(earningsSummary.available)} state={actionPending ? "loading" : "default"} disabled={actionPending || !isPayoutEligible}>
             <HandCoins size={15} strokeWidth={1.9} />
             {actionPending ? "Submitting..." : activePayoutRequest ? "Request pending" : "Request payout"}
-          </button>
+          </Button>
         </div>
         <div className="split-grid">
-          <div className="surface-strip" style={{ borderLeft: "2px solid #0f9e78" }}>
+          <div className="surface-strip cbx-ops-stat-callout cbx-ops-stat-callout--success">
             <span className="eyebrow-label">Available balance</span>
-            <strong style={{ color: "#0f9e78" }}>GHS {formatAmount(earningsSummary.available)}</strong>
+            <strong className="cbx-ops-summary-value cbx-ops-summary-value--success">GHS {formatAmount(earningsSummary.available)}</strong>
             <span className="muted">Withdrawable now</span>
           </div>
           <div className="surface-strip">
@@ -1047,10 +1096,10 @@ export default function VendorDashboard({
             ))
           )}
         </div>
-      </article>
+      </OpsPanel>
 
       {/* ─── ADD MENU ITEM ─── */}
-      <article className="card">
+      <OpsPanel as="article">
         <div className="section-heading">
           <div>
             <p className="eyebrow-label">Menu management</p>
@@ -1085,12 +1134,14 @@ export default function VendorDashboard({
                 onChange={(event) => onMenuFormChange("imageFile", event.target.files?.[0] ?? null)}
               />
               <div className="actions">
-                <button type="button" className="secondary compact-button" onClick={() => createImageInputRef.current?.click()} disabled={actionPending}>
+                <Button type="button" variant="secondary" size="sm" className="compact-button" onClick={() => createImageInputRef.current?.click()} disabled={actionPending}>
                   {createPreviewUrl ? "Replace photo" : "Upload photo"}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="ghost compact-button"
+                  variant="ghost"
+                  size="sm"
+                  className="compact-button"
                   onClick={() => {
                     onMenuFormChange("imageFile", null);
                     if (createImageInputRef.current) { createImageInputRef.current.value = ""; }
@@ -1098,7 +1149,7 @@ export default function VendorDashboard({
                   disabled={actionPending || !createPreviewUrl}
                 >
                   Clear selection
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -1114,16 +1165,16 @@ export default function VendorDashboard({
             <span>Price (GHS)</span>
             <input type="number" min="0.01" step="0.01" value={menuForm.price_mc} onChange={(event) => onMenuFormChange("price_mc", event.target.value)} required />
           </label>
-          <button type="submit" aria-busy={actionPending} disabled={actionPending || !menuForm.name.trim() || !createPriceValid}>
+          <Button type="submit" size="lg" state={actionPending ? "loading" : "default"} disabled={actionPending || !menuForm.name.trim() || !createPriceValid}>
             {actionPending ? "Saving..." : "Add menu item"}
-          </button>
+          </Button>
           {!menuForm.name.trim() ? <p className="muted">Name is required.</p> : null}
           {menuForm.name.trim() && !createPriceValid ? <p className="muted">Price must be greater than zero.</p> : null}
         </form>
-      </article>
+      </OpsPanel>
 
       {/* ─── MENU CATALOG ─── */}
-      <article className="card full-width">
+      <OpsPanel className="full-width" as="article">
         <div className="section-heading">
           <div>
             <p className="eyebrow-label">Catalog</p>
@@ -1189,7 +1240,8 @@ export default function VendorDashboard({
             </div>
           </div>
         )}
-      </article>
-    </section>
+      </OpsPanel>
+      </section>
+    </AppShell>
   );
 }
