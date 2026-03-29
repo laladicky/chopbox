@@ -17,6 +17,13 @@ import {
   X,
 } from "lucide-react";
 import logoWordmark from "../assets/branding/chopbox-wordmark.png";
+import HeroIllustration from "../assets/illustrations/HeroIllustration.jsx";
+import StepIllustrationOne from "../assets/illustrations/StepIllustrationOne.jsx";
+import StepIllustrationTwo from "../assets/illustrations/StepIllustrationTwo.jsx";
+import StepIllustrationThree from "../assets/illustrations/StepIllustrationThree.jsx";
+import sceneOne from "../assets/illustrations/onboarding/scene-1.svg";
+import sceneTwo from "../assets/illustrations/onboarding/scene-2.svg";
+import sceneThree from "../assets/illustrations/onboarding/scene-3.svg";
 import { getRoleAppUrl, isWebAppBuild } from "../lib/appConfig.js";
 import "./PublicLandingPage.css";
 
@@ -340,19 +347,40 @@ function SectionHeader({ eyebrow, title, body, align = "center" }) {
   );
 }
 
-function MediaPlaceholder({ label, note, circle = false, tall = false, compact = false }) {
+function MediaPlaceholder({
+  label,
+  note,
+  circle = false,
+  tall = false,
+  compact = false,
+  variant = "default",
+  chips = [],
+  visual = null,
+}) {
   const className = [
     "cbx-media-placeholder",
     circle ? "cbx-media-placeholder--circle" : "",
     tall ? "cbx-media-placeholder--tall" : "",
     compact ? "cbx-media-placeholder--compact" : "",
+    variant ? `cbx-media-placeholder--${variant}` : "",
   ].filter(Boolean).join(" ");
 
   return (
     <div className={className} aria-hidden="true">
-      <span className="cbx-media-placeholder__icon">
-        <Image size={compact ? 20 : 28} strokeWidth={1.8} />
-      </span>
+      {visual ? (
+        <div className="cbx-media-placeholder__visual">{visual}</div>
+      ) : (
+        <span className="cbx-media-placeholder__icon">
+          <Image size={compact ? 20 : 28} strokeWidth={1.8} />
+        </span>
+      )}
+      {chips.length ? (
+        <div className="cbx-media-placeholder__chips">
+          {chips.map((chip) => (
+            <span key={`${label}-${chip}`}>{chip}</span>
+          ))}
+        </div>
+      ) : null}
       <strong>{label}</strong>
       {note ? <span>{note}</span> : null}
     </div>
@@ -368,9 +396,9 @@ function ActionButton({ children, tone = "primary", onClick, icon = null }) {
   );
 }
 
-function FeatureCard({ eyebrow, title, body, action, onAction, Icon = null }) {
+function FeatureCard({ eyebrow, title, body, action, onAction, Icon = null, tone = "default" }) {
   return (
-    <article className="cbx-feature-card">
+    <article className={tone === "default" ? "cbx-feature-card" : `cbx-feature-card cbx-feature-card--${tone}`}>
       {eyebrow ? <p className="cbx-feature-card__eyebrow">{eyebrow}</p> : null}
       {Icon ? (
         <span className="cbx-feature-card__icon">
@@ -614,7 +642,13 @@ export default function PublicLandingPage({ variant = "home", isAuthenticated = 
         <section className="cbx-page-section cbx-page-section--hero-home">
           <div className="cbx-hero-home">
             <div className="cbx-hero-home__media">
-              <MediaPlaceholder label={hero.mediaLabel} note={hero.mediaNote} circle />
+              <MediaPlaceholder
+                label={hero.mediaLabel}
+                note="Protected meal credits, trusted vendors, and campus delivery in one operating loop."
+                variant="hero"
+                chips={["Food wallet", "Vendor demand", "Rider flow"]}
+                visual={<HeroIllustration className="cbx-illustration cbx-illustration--hero" />}
+              />
             </div>
             <div className="cbx-hero-home__copy">
               <p className="cbx-page-eyebrow">{hero.eyebrow}</p>
@@ -633,7 +667,7 @@ export default function PublicLandingPage({ variant = "home", isAuthenticated = 
           <div className="cbx-grid cbx-grid--3">
             {HOME_PROBLEMS.map((item) => (
               <article key={item.title} className="cbx-problem-card">
-                <MediaPlaceholder label={item.eyebrow} compact />
+                <MediaPlaceholder label={item.eyebrow} compact variant="signal" />
                 <div className="cbx-problem-card__body">
                   <h3>{item.title}</h3>
                   <p>{item.body}</p>
@@ -647,7 +681,14 @@ export default function PublicLandingPage({ variant = "home", isAuthenticated = 
         <section className="cbx-page-section">
           <SectionHeader eyebrow="Framework" title="The closed loop" body="Credits stay committed to food, vendors only receive funded orders, and campus delivery works inside a clearer operating lane." />
           <div className="cbx-split-card">
-            <MediaPlaceholder label="Closed-loop visual" note="Wide product scene placeholder" tall />
+            <MediaPlaceholder
+              label="Closed-loop visual"
+              note="A single system ties budgeting, prep, and movement together."
+              tall
+              variant="scene"
+              chips={["Protected credits", "Funded prep", "Smarter routes"]}
+              visual={<img src={sceneThree} alt="" />}
+            />
             <div className="cbx-split-card__content">
               <article className="cbx-split-card__item"><h3>Money stays locked for food use</h3><p>Meal credits stay visible, protected, and available when students actually need to eat.</p></article>
               <article className="cbx-split-card__item"><h3>Orders arrive already guaranteed</h3><p>Vendors move from guesswork to cleaner prep because each order is funded first.</p></article>
@@ -678,7 +719,14 @@ export default function PublicLandingPage({ variant = "home", isAuthenticated = 
           <SectionHeader eyebrow="Story" title="Every role gains real advantage" body="ChopBox is strongest when each side of the food system becomes easier to trust." />
           <div className="cbx-story-mosaic">
             <article className="cbx-story-mosaic__lead">
-              <MediaPlaceholder label="Lead case-study visual" note="Large lifestyle placeholder" tall />
+              <MediaPlaceholder
+                label="Lead case-study visual"
+                note="Real campus operations become calmer when every handoff starts funded."
+                tall
+                variant="scene"
+                chips={["Students", "Vendors", "Riders"]}
+                visual={<img src={sceneOne} alt="" />}
+              />
               <div className="cbx-story-mosaic__lead-copy">
                 <h3>The campus food loop becomes dependable</h3>
                 <p>Students keep meal money visible, vendors cook against real demand, and riders work from a clearer campus operating rhythm.</p>
@@ -708,7 +756,13 @@ export default function PublicLandingPage({ variant = "home", isAuthenticated = 
                 <li><ShieldCheck size={16} strokeWidth={2} /><span>Delivery flow becomes cleaner</span></li>
               </ul>
             </div>
-            <MediaPlaceholder label="Campus team image" note="Circular image placeholder" circle />
+            <MediaPlaceholder
+              label="Campus team image"
+              note="Operational trust grows when the system feels useful to every role."
+              circle
+              variant="portrait"
+              visual={<img src={sceneTwo} alt="" />}
+            />
           </div>
         </section>
 
@@ -750,7 +804,14 @@ export default function PublicLandingPage({ variant = "home", isAuthenticated = 
             <p>When food money is loose, people feel it differently. Students skip meals, vendors second-guess demand, and riders waste time on the wrong trips.</p>
             <div className="cbx-logo-row">{WHY_LOGOS.map((logo, index) => <span key={`${logo}-${index}`} className="cbx-logo-chip">{logo}</span>)}</div>
           </div>
-          <MediaPlaceholder label="Why ChopBox hero media" note="Large full-width image placeholder" tall />
+          <MediaPlaceholder
+            label="Why ChopBox hero media"
+            note="A credible system should feel rooted in real campus behavior, not just an abstract platform pitch."
+            tall
+            variant="scene"
+            chips={["Food access", "Local circulation", "Campus trust"]}
+            visual={<img src={sceneThree} alt="" />}
+          />
         </section>
 
         <section className="cbx-page-section">
@@ -790,7 +851,12 @@ export default function PublicLandingPage({ variant = "home", isAuthenticated = 
                 <ActionButton tone="outline" onClick={() => navigate(PUBLIC_PATHS.vendor)}>Learn</ActionButton>
               </div>
             </div>
-            <MediaPlaceholder label="Growth visual" note="Wide CTA media placeholder" />
+            <MediaPlaceholder
+              label="Growth visual"
+              note="Designed for campuses where food access should feel dependable."
+              variant="poster"
+              visual={<img src={sceneOne} alt="" />}
+            />
           </div>
         </section>
       </>
@@ -812,7 +878,20 @@ export default function PublicLandingPage({ variant = "home", isAuthenticated = 
           <div className="cbx-grid cbx-grid--3">
             {HOW_WALLET_STEPS.map((item) => (
               <article key={item.title} className="cbx-process-card">
-                <MediaPlaceholder label={item.title} note="Tall process image placeholder" tall />
+                <MediaPlaceholder
+                  label={item.title}
+                  note="Clear, product-led steps that make the meal flow feel secure."
+                  tall
+                  variant="workflow"
+                  chips={["Protected", "Tracked", "Funded"]}
+                  visual={
+                    item.title === HOW_WALLET_STEPS[0].title
+                      ? <StepIllustrationOne className="cbx-illustration cbx-illustration--step" />
+                      : item.title === HOW_WALLET_STEPS[1].title
+                        ? <StepIllustrationTwo className="cbx-illustration cbx-illustration--step" />
+                        : <StepIllustrationThree className="cbx-illustration cbx-illustration--step" />
+                  }
+                />
                 <div className="cbx-process-card__content"><h3>{item.title}</h3><p>{item.body}</p></div>
               </article>
             ))}
@@ -846,12 +925,12 @@ export default function PublicLandingPage({ variant = "home", isAuthenticated = 
 
         <section className="cbx-page-section">
           <SectionHeader eyebrow="What makes ChopBox different" title="What makes ChopBox different for students" body="Your food budget works better when meals are protected, vendors are trusted, and delivery fits campus life." />
-          <div className="cbx-grid cbx-grid--3">{STUDENT_DIFFERENCE.map((item) => <article key={item.title} className="cbx-problem-card"><MediaPlaceholder label={item.title} compact /><div className="cbx-problem-card__body"><h3>{item.title}</h3><p>{item.body}</p></div></article>)}</div>
+          <div className="cbx-grid cbx-grid--3">{STUDENT_DIFFERENCE.map((item) => <article key={item.title} className="cbx-problem-card"><MediaPlaceholder label={item.title} compact variant="signal" /><div className="cbx-problem-card__body"><h3>{item.title}</h3><p>{item.body}</p></div></article>)}</div>
         </section>
 
         <section className="cbx-page-section">
           <SectionHeader eyebrow="Benefits" title="Real benefits for student life" body="Meal access becomes easier to manage when credits stay visible and reliable." />
-          <div className="cbx-grid cbx-grid--3">{STUDENT_BENEFITS.map((item) => <article key={item.title} className="cbx-benefit-card"><MediaPlaceholder label={item.title} compact /><h3>{item.title}</h3><p>{item.body}</p></article>)}</div>
+          <div className="cbx-grid cbx-grid--3">{STUDENT_BENEFITS.map((item) => <article key={item.title} className="cbx-benefit-card"><MediaPlaceholder label={item.title} compact variant="wallet" /><h3>{item.title}</h3><p>{item.body}</p></article>)}</div>
         </section>
 
         <section className="cbx-page-section">
@@ -875,11 +954,23 @@ export default function PublicLandingPage({ variant = "home", isAuthenticated = 
 
         <section className="cbx-page-section">
           <SectionHeader eyebrow="Why" title="Built for vendor success" body="Everything your kitchen needs to reach hungry students on campus." />
-          <div className="cbx-vendor-mosaic"><FeatureCard eyebrow={VENDOR_SUCCESS[0].eyebrow} title={VENDOR_SUCCESS[0].title} body={VENDOR_SUCCESS[0].body} action="Apply" onAction={handleVendorApply} /><MediaPlaceholder label="Vendor kitchen visual" note="Large card media placeholder" tall /><FeatureCard eyebrow={VENDOR_SUCCESS[1].eyebrow} title={VENDOR_SUCCESS[1].title} body={VENDOR_SUCCESS[1].body} action="Explore" onAction={() => navigate(PUBLIC_PATHS.why)} /><FeatureCard eyebrow={VENDOR_SUCCESS[2].eyebrow} title={VENDOR_SUCCESS[2].title} body={VENDOR_SUCCESS[2].body} action="Learn" onAction={() => navigate(PUBLIC_PATHS.how)} /></div>
+          <div className="cbx-vendor-mosaic">
+            <FeatureCard eyebrow={VENDOR_SUCCESS[0].eyebrow} title={VENDOR_SUCCESS[0].title} body={VENDOR_SUCCESS[0].body} action="Apply" onAction={handleVendorApply} />
+            <MediaPlaceholder
+              label="Vendor kitchen visual"
+              note="Operational confidence comes from real demand and predictable payment."
+              tall
+              variant="scene"
+              chips={["Trusted demand", "Clear prep", "Reliable payout"]}
+              visual={<img src={sceneTwo} alt="" />}
+            />
+            <FeatureCard eyebrow={VENDOR_SUCCESS[1].eyebrow} title={VENDOR_SUCCESS[1].title} body={VENDOR_SUCCESS[1].body} action="Explore" onAction={() => navigate(PUBLIC_PATHS.why)} tone="data" />
+            <FeatureCard eyebrow={VENDOR_SUCCESS[2].eyebrow} title={VENDOR_SUCCESS[2].title} body={VENDOR_SUCCESS[2].body} action="Learn" onAction={() => navigate(PUBLIC_PATHS.how)} tone="data" />
+          </div>
         </section>
 
         <section className="cbx-page-section"><SectionHeader eyebrow="Stories" title="Real stories" body="Vendor earning more, students eating better." align="left" /><div className="cbx-grid cbx-grid--3">{VENDOR_STORIES.map((story) => <TestimonialCard key={`${story.name}-${story.brand}`} {...story} />)}</div></section>
-        <section className="cbx-cta-banner cbx-cta-banner--split"><div className="cbx-cta-banner__content cbx-cta-banner__content--split"><div><p className="cbx-page-eyebrow cbx-page-eyebrow--light">Growth</p><h2>Ready to grow your business</h2><p>Join hundreds of vendors building their customer base with ChopBox today.</p><div className="cbx-actions"><ActionButton tone="light" onClick={handleVendorApply}>Apply</ActionButton><ActionButton tone="outline" onClick={() => navigate(PUBLIC_PATHS.why)}>Learn</ActionButton></div></div><MediaPlaceholder label="Vendor growth media" note="Wide CTA image placeholder" /></div></section>
+        <section className="cbx-cta-banner cbx-cta-banner--split"><div className="cbx-cta-banner__content cbx-cta-banner__content--split"><div><p className="cbx-page-eyebrow cbx-page-eyebrow--light">Growth</p><h2>Ready to grow your business</h2><p>Join hundreds of vendors building their customer base with ChopBox today.</p><div className="cbx-actions"><ActionButton tone="light" onClick={handleVendorApply}>Apply</ActionButton><ActionButton tone="outline" onClick={() => navigate(PUBLIC_PATHS.why)}>Learn</ActionButton></div></div><MediaPlaceholder label="Vendor growth media" note="A polished campus partner story should feel concrete, not generic." variant="poster" visual={<img src={sceneThree} alt="" />} /></div></section>
       </>
     );
   }
@@ -893,7 +984,7 @@ export default function PublicLandingPage({ variant = "home", isAuthenticated = 
 
         <section className="cbx-page-section">
           <SectionHeader eyebrow="Opportunity" title="Work that pays and makes sense" body="ChopBox connects you to steady campus demand without random detours, so every route works harder." />
-          <div className="cbx-rider-layout"><MediaPlaceholder label="Rider route visual" note="Tall delivery image placeholder" tall /><div className="cbx-rider-layout__stack">{RIDER_FEATURES.map((item) => <article key={item.title} className="cbx-rider-detail"><h3>{item.title}</h3><p>{item.body}</p></article>)}</div></div>
+          <div className="cbx-rider-layout"><MediaPlaceholder label="Rider route visual" note="Campus delivery should feel purposeful, not random." tall variant="route" chips={["Campus lanes", "Batching", "Better runs"]} visual={<img src={sceneOne} alt="" />} /><div className="cbx-rider-layout__stack">{RIDER_FEATURES.map((item) => <article key={item.title} className="cbx-rider-detail"><h3>{item.title}</h3><p>{item.body}</p></article>)}</div></div>
         </section>
 
         <section className="cbx-page-section"><SectionHeader eyebrow="Real riders" title="Real riders" body="What they are saying now." /><div className="cbx-grid cbx-grid--3">{RIDER_STORIES.map((story) => <TestimonialCard key={`${story.name}-${story.brand}`} {...story} />)}</div></section>
