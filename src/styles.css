@@ -1,102 +1,37 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap");
 @import "tailwindcss";
 
-/* This is where your Premium "ChopBox" palette lives now */
 @theme {
-  --color-chop-dark: #0A0F0D;
-  --color-chop-primary: #10B981;
-  --color-chop-accent: #D9F99D;
-  --color-chop-surface: #161D1A;
-  --color-chop-slate: #94A3B8;
-  --color-chop-ink: #F8FAFC;
+  /* Premium Palette from your Screenshots */
+  --color-chop-sage: #F2F7F2;
+  /* The soft light background */
+  --color-chop-moss: #4A7856;
+  /* The deep green in the footer/headers */
+  --color-chop-emerald: #10B981;
+  /* Your core brand green */
+  --color-chop-dark: #1A1A1A;
+  /* For crisp, professional text */
+  --color-chop-card: #FFFFFF;
+  /* Clean white for cards */
 
+  /* Typography Hierarchy */
   --font-sans: "Inter", ui-sans-serif, system-ui;
   --font-display: "Outfit", sans-serif;
+
+  /* Smooth Shadows for that 'Floating' look */
+  --shadow-premium: 0 10px 30px -10px rgba(0, 0, 0, 0.05);
 }
 
-/* Base resets to ensure the background is ALWAYS dark */
 @layer base {
-  :root {
-    color-scheme: dark;
-    font-family: var(--font-sans);
-  }
-
-  html {
-    @apply bg-chop-dark scroll-smooth;
-  }
-
   body {
-    @apply min-h-screen bg-chop-dark text-white antialiased;
+    @apply bg-chop-sage text-chop-dark antialiased;
     font-family: var(--font-sans);
   }
 
-  #root {
-    min-height: 100vh;
-  }
-
-  ::selection {
-    background: rgba(16, 185, 129, 0.28);
-    color: white;
-  }
-}
-
-@layer components {
-  .chop-display {
+  h1,
+  h2,
+  h3,
+  .font-display {
     font-family: var(--font-display);
-  }
-
-  .chop-eyebrow {
-    @apply text-[0.72rem] font-semibold uppercase tracking-[0.32em] text-chop-slate;
-  }
-
-  .chop-fintech-shell {
-    @apply relative min-h-screen overflow-hidden bg-chop-dark text-chop-ink;
-    background-image:
-      radial-gradient(circle at top left, rgba(16, 185, 129, 0.16), transparent 30%),
-      radial-gradient(circle at 82% 12%, rgba(217, 249, 157, 0.08), transparent 18%),
-      radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.1), transparent 28%),
-      linear-gradient(180deg, #0a0f0d 0%, #0d1412 48%, #101917 100%);
-  }
-
-  .chop-fintech-grid {
-    background-image:
-      linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
-    background-size: 72px 72px;
-    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent 88%);
-  }
-
-  .chop-fintech-panel {
-    @apply rounded-[28px] border border-white/10 bg-white/[0.04] backdrop-blur-xl;
-    box-shadow:
-      0 30px 80px rgba(0, 0, 0, 0.34),
-      inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  }
-
-  .chop-fintech-card {
-    @apply rounded-[24px] border border-white/10 bg-white/[0.03] backdrop-blur-xl;
-    box-shadow:
-      0 24px 60px rgba(0, 0, 0, 0.28),
-      inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  }
-
-  .chop-fintech-glow {
-    box-shadow:
-      0 30px 90px rgba(0, 0, 0, 0.4),
-      0 0 80px rgba(16, 185, 129, 0.08),
-      inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  }
-
-  .chop-pill {
-    @apply inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm text-slate-200 backdrop-blur-xl;
-  }
-
-  .chop-button-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-emerald-300/20 bg-chop-primary px-5 py-3 text-sm font-semibold text-chop-dark transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/60;
-    box-shadow: 0 18px 36px rgba(16, 185, 129, 0.22);
-  }
-
-  .chop-button-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-white transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-white/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20;
+    @apply tracking-tight;
   }
 }

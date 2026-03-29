@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import PremiumRoleGateway from "./components/PremiumRoleGateway.jsx";
 import PublicLandingPage from "./components/PublicLandingPage.jsx";
 import PublicVendorApplicationPage from "./components/PublicVendorApplicationPage.jsx";
+import StudentDashboard from "./components/StudentDashboard.jsx"; // Import the new UI
 import { getRoleAppUrl, roleDashboardPath } from "./lib/appConfig.js";
 
 const ROUTE_TRANSITION = {
@@ -37,6 +38,14 @@ function buildLandingProps(pathname, navigate, openRoleInterface) {
   const variant = PUBLIC_VARIANTS[pathname] ?? "student";
   const role = roleFromPath(pathname);
 
+  // Home Page configuration
+  if (pathname === "/") {
+    return {
+      variant: "student",
+      onPrimaryAction: () => navigate("/student"), // Go straight to dashboard for now
+    };
+  }
+
   if (pathname === "/vendor") {
     return {
       variant,
@@ -45,97 +54,84 @@ function buildLandingProps(pathname, navigate, openRoleInterface) {
     };
   }
 
-  if (pathname === "/student" || pathname === "/rider") {
-    return {
-      variant,
-      onPrimaryAction: () => openRoleInterface(role),
-      onTertiaryAction: () => navigate("/"),
-    };
-  }
-
   return {
     variant,
-    onPrimaryAction: () => openRoleInterface("student"),
-    onSecondaryAction: () => openRoleInterface("vendor"),
-    onTertiaryAction: () => openRoleInterface("rider"),
+    onPrimaryAction: () => openRoleInterface(role),
+    onTertiaryAction: () => navigate("/"),
   };
 }
 
 export default function App() {
   const [pathname, setPathname] = useState(() => {
-    if (typeof window === "undefined") {
-      return "/";
-    }
-
+    if (typeof window === "undefined") return "/";
     return normalizePathname(window.location.pathname);
   });
 
   useEffect(() => {
-    if (typeof window === "undefined") {
-      return undefined;
-    }
-
+    if (typeof window === "undefined") return;
     const handlePopState = () => {
       startTransition(() => {
         setPathname(normalizePathname(window.location.pathname));
       });
     };
-
     window.addEventListener("popstate", handlePopState);
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-    };
+    return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-
+    if (typeof window === "undefined") return;
     window.scrollTo(0, 0);
   }, [pathname]);
 
   function navigate(nextPath) {
-    if (typeof window === "undefined") {
-      return;
-    }
-
+    if (typeof window === "undefined") return;
     const normalized = normalizePathname(nextPath);
-
-    if (normalized === pathname) {
-      return;
-    }
-
+    if (normalized === pathname) return;
     window.history.pushState({}, "", normalized);
-    startTransition(() => {
-      setPathname(normalized);
-    });
+    startTransition(() => setPathname(normalized));
   }
 
   function openRoleInterface(role) {
-    if (typeof window === "undefined") {
-      return;
-    }
-
+    if (typeof window === "undefined") return;
     const roleUrl = getRoleAppUrl(role, "/");
-
     if (roleUrl) {
       window.location.assign(roleUrl);
       return;
     }
-
     navigate(roleDashboardPath(role));
   }
 
+  // --- PAGE ROUTING LOGIC ---
+
+  // Default: Show Home Page (Circular Image & "Sika no Ashi?")
   let page = (
-    <PremiumRoleGateway
-      onEnterRole={openRoleInterface}
-      onExploreRole={(role) => navigate(roleDashboardPath(role))}
-      onOpenVendorApply={() => navigate("/vendors/apply")}
+    <PublicLandingPage
+      variant="student"
+      onPrimaryAction={() => navigate("/student")}
     />
   );
 
-  if (pathname === "/vendors/apply" || pathname === "/vendors/status") {
+  // Route: Student Dashboard
+  if (pathname === "/student") {
+    page = (
+      <StudentDashboard
+        mcBalance="450.00"
+        studentName="Jefferson"
+      />
+    );
+  }
+  // Route: Role Gateway (if needed later)
+  else if (pathname === "/gateway") {
+    page = (
+      <PremiumRoleGateway
+        onEnterRole={openRoleInterface}
+        onExploreRole={(role) => navigate(roleDashboardPath(role))}
+        onOpenVendorApply={() => navigate("/vendors/apply")}
+      />
+    );
+  }
+  // Route: Vendor Applications
+  else if (pathname === "/vendors/apply" || pathname === "/vendors/status") {
     page = (
       <PublicVendorApplicationPage
         mode={pathname === "/vendors/status" ? "status" : "apply"}
@@ -145,7 +141,9 @@ export default function App() {
         onOpenVendorAuth={() => openRoleInterface("vendor")}
       />
     );
-  } else if (PUBLIC_VARIANTS[pathname]) {
+  }
+  // Route: Other Public Variants (Why ChopBox, etc)
+  else if (PUBLIC_VARIANTS[pathname]) {
     page = <PublicLandingPage {...buildLandingProps(pathname, navigate, openRoleInterface)} />;
   }
 
