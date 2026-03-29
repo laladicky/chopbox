@@ -1,5 +1,6 @@
+import WhyChopBox from './components/WhyChopBox';
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import { Bell, Bike, ChevronDown, GraduationCap, LifeBuoy, LogOut, MailCheck, ReceiptText, RefreshCw, Settings, Shield, Store, WalletMinimal } from "lucide-react";
+import { Lock, ShieldCheck, Clock, Heart, ArrowRight, Zap, Target, Landmark, ShieldAlert, CheckCircle2 } from 'lucide-react';
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
 import ProfileAvatar from "./components/ProfileAvatar.jsx";
@@ -559,9 +560,9 @@ function identityErrorMessage(error) {
 function isEmailVerifiedUser(user) {
   return Boolean(
     user?.email_confirmed_at
-      || user?.confirmed_at
-      || user?.email_verified
-      || user?.user_metadata?.email_verified,
+    || user?.confirmed_at
+    || user?.email_verified
+    || user?.user_metadata?.email_verified,
   );
 }
 
@@ -1575,7 +1576,7 @@ export default function App() {
     if (!order?.vendor_profile_id) {
       setStatus({
         type: "error",
-        message: "This order can’t be reordered right now.",
+        message: "This order canï¿½t be reordered right now.",
       });
       return false;
     }
@@ -2161,7 +2162,7 @@ export default function App() {
         normalizedMessage.includes("current status is")
         || normalizedMessage.includes("must be handled through its dedicated workflow")
       ) {
-        await refreshRoleData().catch(() => {});
+        await refreshRoleData().catch(() => { });
       }
 
       setStatus({
@@ -2428,7 +2429,7 @@ export default function App() {
         || normalizedMessage.includes("current status is in_transit")
         || normalizedMessage.includes("current status is delivered")
       ) {
-        await refreshRoleData().catch(() => {});
+        await refreshRoleData().catch(() => { });
         setStatus({
           type: "info",
           message: "Pickup was already confirmed for this order.",
@@ -2565,7 +2566,7 @@ export default function App() {
       const normalizedMessage = message.toLowerCase();
 
       if (normalizedMessage.includes("current status is delivered")) {
-        await refreshRoleData().catch(() => {});
+        await refreshRoleData().catch(() => { });
         setStatus({
           type: "info",
           message: "Delivery was already confirmed for this order.",
@@ -3333,14 +3334,8 @@ export default function App() {
 
     if (webAppBuild && pathname === "/why-chopbox") {
       return (
-        <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
-          <PublicLandingPage
-            variant="why-chopbox"
-            onPrimaryAction={() => navigateTo("/start")}
-            onNavigate={navigateTo}
-            onSecondaryAction={() => navigateTo("/vendors/apply")}
-            onTertiaryAction={() => navigateTo("/rider")}
-          />
+        <Suspense fallback={<FullScreenLoader message="Loading Why ChopBox." />}>
+          <WhyChopBox onNavigate={navigateTo} />
         </Suspense>
       );
     }
@@ -3581,15 +3576,8 @@ export default function App() {
 
   if (pathname === "/why-chopbox" && webAppBuild) {
     return (
-      <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
-        <PublicLandingPage
-          variant="why-chopbox"
-          isAuthenticated
-          onPrimaryAction={() => navigateTo("/start")}
-          onNavigate={navigateTo}
-          onSecondaryAction={() => navigateTo("/vendors/apply")}
-          onTertiaryAction={() => navigateTo("/rider")}
-        />
+      <Suspense fallback={<FullScreenLoader message="Loading Why ChopBox." />}>
+        <WhyChopBox onNavigate={navigateTo} />
       </Suspense>
     );
   }
@@ -3669,7 +3657,7 @@ export default function App() {
       ? "page-settings"
       : pathname === "/support"
         ? "page-support"
-      : "page-dashboard";
+        : "page-dashboard";
   const RoleIcon = roleIcon(profile?.role);
 
   return (
