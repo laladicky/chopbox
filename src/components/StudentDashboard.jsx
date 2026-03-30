@@ -1153,14 +1153,14 @@ export default function StudentDashboard({
           aria-hidden={activeView !== "home"}
         >
           <div className="cbx-student-home-grid">
-            <Card variant="elevated" className="cbx-student-balance-card cbx-surface-dark">
+            <Card variant="elevated" className="cbx-student-balance-card cbx-surface-dark rounded-[3rem] bg-chop-moss text-white">
               <div className="cbx-student-balance-card__top">
                 <div className="cbx-stack-sm">
-                  <span className="cbx-eyebrow">Wallet Overview</span>
+                  <span className="cbx-eyebrow text-chop-sage">Locked Meal Credit</span>
                   <div className="cbx-stack-xs">
-                    <h2 className="cbx-h2">{formatGhs(normalizedWallet.available_balance_mc)}</h2>
-                    <p className="cbx-body">
-                      Premium, food-only credit balance reserved for trusted campus meals.
+                    <h2 className="cbx-h2 italic">{formatGhs(normalizedWallet.available_balance_mc)}</h2>
+                    <p className="cbx-body italic font-bold">
+                      1.00 MC = 1.00 GHS. Premium, food-only credit tightly locked for UCC campus meals.
                     </p>
                   </div>
                 </div>

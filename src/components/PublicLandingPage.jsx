@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import { Wallet, Utensils, Truck, CheckCircle2, ArrowRight, ShoppingBag, Lock, ShieldCheck } from 'lucide-react';
 
@@ -87,7 +87,7 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction, onNavigate })
             </motion.div>
 
             <div className="relative justify-self-center lg:justify-self-end">
-              <div className="aspect-[4/5] sm:aspect-[5/6] lg:aspect-square rounded-3xl overflow-hidden border border-white/10 bg-white/40 p-2">
+              <div className="aspect-[4/5] sm:aspect-[5/6] lg:aspect-square rounded-[3rem] overflow-hidden border border-white/10 bg-white/40 p-2">
                 <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1000" className="w-full h-full object-cover grayscale-[0.2]" alt="UCC Life" />
               </div>
               {/* --- MEAL CREDIT BADGE --- */}
@@ -97,7 +97,7 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction, onNavigate })
                 className="cbx-chip absolute -top-4 -right-4 rounded-2xl shadow-xl z-30"
               >
                 <div className="w-6 h-6 bg-chop-moss rounded-full flex items-center justify-center text-[10px] text-white font-black">MC</div>
-                <span className="cbx-small font-bold uppercase tracking-tighter text-chop-muted">1.00 MC = 1.00 GHS</span>
+                <span className="cbx-small font-bold italic uppercase tracking-tighter text-chop-muted">1.00 MC = 1.00 GHS</span>
               </motion.div>
             </div>
           </div>
@@ -105,7 +105,7 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction, onNavigate })
 
         {/* --- THE IRON GATE --- */}
         <section className="pt-16 md:pt-24 pb-12 px-6 max-w-6xl mx-auto">
-          <div className="bg-chop-dark text-white rounded-[4rem] p-10 lg:p-14 flex flex-col lg:flex-row gap-12 items-center justify-between overflow-hidden relative shadow-3xl shadow-chop-dark/10">
+          <div className="bg-chop-dark text-white rounded-[3rem] p-10 lg:p-14 flex flex-col lg:flex-row gap-12 items-center justify-between overflow-hidden relative shadow-3xl shadow-chop-dark/10">
             <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(#fff 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
             <div className="absolute top-0 right-0 w-96 h-96 bg-chop-moss/20 blur-[100px] rounded-full -mr-40 -mt-40" />
 
@@ -130,7 +130,7 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction, onNavigate })
             {/* --- INTERACTIVE LOCKED WALLET --- */}
             <motion.div
               whileHover={{ scale: 1.02, boxShadow: "0 0 40px rgba(16, 185, 129, 0.15)" }}
-              className="relative z-10 w-full max-w-[320px] h-[220px] bg-white/5 rounded-[2.5rem] border border-white/10 flex items-center justify-center text-center p-8 transition-all hover:border-chop-emerald shadow-inner"
+              className="relative z-10 w-full max-w-[320px] h-[220px] bg-white/5 rounded-[3rem] border border-white/10 flex items-center justify-center text-center p-8 transition-all hover:border-chop-emerald shadow-inner"
             >
               <div className="absolute top-4 right-6 text-white/10 font-display font-black text-4xl italic uppercase">UCC</div>
               <div className="w-full">

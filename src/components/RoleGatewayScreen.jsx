@@ -95,8 +95,8 @@ export default function RoleGatewayScreen({
   const Icon = details.icon;
 
   return (
-    <main className="auth-shell">
-      <section className="auth-card gateway-card">
+    <main className="auth-shell bg-chop-sage min-h-screen flex items-center justify-center p-6">
+      <section className="auth-card gateway-card bg-white rounded-[3rem] p-10 shadow-2xl border border-chop-moss/10 max-w-xl w-full">
         <div className="gateway-header">
           <span className={`status-pill ${copy.tone}`}>{copy.badge}</span>
           <div className="gateway-role-chip">
@@ -111,8 +111,8 @@ export default function RoleGatewayScreen({
               <Icon size={18} strokeWidth={2} />
             </div>
             <div>
-              <p className="eyebrow">ChopBox start</p>
-              <h1>{copy.title}</h1>
+              <p className="eyebrow text-chop-moss font-bold uppercase tracking-widest text-xs mb-2">ChopBox start</p>
+              <h1 className="text-3xl font-bold italic text-chop-dark">{copy.title}</h1>
             </div>
           </div>
         </div>
@@ -135,7 +135,7 @@ export default function RoleGatewayScreen({
         </div>
 
         {gatewayState?.reviewNote ? (
-          <p className={`message ${gatewayState.kind === "needs_action" ? "error" : "info"}`}>
+          <p className={`message p-4 rounded-xl text-sm font-medium ${gatewayState.kind === "needs_action" ? "bg-red-50 text-red-800" : "bg-chop-sage/30 text-chop-moss"}`}>
             Review note: {gatewayState.reviewNote}
           </p>
         ) : null}

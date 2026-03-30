@@ -4,25 +4,25 @@
   --cbx-surface: rgba(252, 252, 250, 0.92);
   --cbx-surface-soft: rgba(248, 247, 243, 0.9);
   --cbx-surface-tint: rgba(210, 227, 198, 0.48);
-  --cbx-green: #3f6a53;
-  --cbx-green-deep: #1a3b2b;
-  --cbx-green-deeper: #10261c;
-  --cbx-green-soft: rgba(210, 227, 198, 0.58);
+  --cbx-green: #8E9B90;
+  --cbx-green-deep: #4A5D4E;
+  --cbx-green-deeper: #2D3A2F;
+  --cbx-green-soft: rgba(142, 155, 144, 0.4);
   --cbx-warm: rgba(224, 90, 61, 0.12);
   --cbx-accent: #e05a3d;
-  --cbx-text: #1a3b2b;
-  --cbx-text-soft: #48584f;
-  --cbx-border: rgba(26, 59, 43, 0.08);
-  --cbx-border-strong: rgba(26, 59, 43, 0.14);
+  --cbx-text: #2D3A2F;
+  --cbx-text-soft: #4A5D4E;
+  --cbx-border: rgba(45, 58, 47, 0.08);
+  --cbx-border-strong: rgba(45, 58, 47, 0.14);
   --cbx-shadow-soft:
     inset 0 1px 0 rgba(255, 255, 255, 0.82),
-    0 4px 24px -4px rgba(26, 59, 43, 0.06);
+    0 4px 24px -4px rgba(45, 58, 47, 0.06);
   --cbx-shadow-medium:
     inset 0 1px 0 rgba(255, 255, 255, 0.82),
-    0 12px 32px -8px rgba(26, 59, 43, 0.12);
-  --cbx-radius-xl: 28px;
-  --cbx-radius-lg: 24px;
-  --cbx-radius-md: 12px;
+    0 12px 32px -8px rgba(45, 58, 47, 0.12);
+  --cbx-radius-xl: 3rem;
+  --cbx-radius-lg: 2rem;
+  --cbx-radius-md: 1.5rem;
   min-height: 100vh;
   background:
     radial-gradient(circle at top left, rgba(210, 227, 198, 0.3), transparent 22%),
