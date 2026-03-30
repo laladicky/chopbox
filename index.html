@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#176b4d" />
+    <style>
+      /* Inline critical paint — prevents white flash before stylesheet loads */
+      body { background: #f2f7f2; color: #1a1a1a; margin: 0; }
+      #root { min-height: 100vh; min-height: 100dvh; }
+    </style>
     <meta
       name="description"
       content="ChopBox helps students order meals conveniently from nearby campus vendors with a focused food-budget experience."

@@ -625,7 +625,11 @@ function FullScreenLoader({ message }) {
 
   return (
     <main className="auth-shell">
-      <p>{message}</p>
+      <div className="cbx-branded-loader">
+        <span className="cbx-branded-loader__wordmark">ChopBox</span>
+        <div className="cbx-branded-loader__spinner" />
+        <span className="cbx-branded-loader__message">{message}</span>
+      </div>
     </main>
   );
 }
@@ -633,7 +637,10 @@ function FullScreenLoader({ message }) {
 function ShellContentLoader({ message }) {
   return (
     <section className="card full-width">
-      <p>{message}</p>
+      <div className="cbx-shell-loader">
+        <div className="cbx-shell-loader__spinner" />
+        <span className="cbx-shell-loader__message">{message}</span>
+      </div>
     </section>
   );
 }
@@ -3437,7 +3444,7 @@ export default function App() {
     }
 
     if (loadingApp || !profile) {
-      return <main className="auth-shell"><p>Loading your ChopBox account...</p></main>;
+      return <FullScreenLoader message="Loading your ChopBox account..." />;
     }
 
     if (pathname === "/start") {
@@ -3773,7 +3780,7 @@ export default function App() {
         </div>
       ) : null}
 
-      {loadingApp ? <p>Refreshing data...</p> : null}
+      {loadingApp ? <ShellContentLoader message="Refreshing data..." /> : null}
 
       {pathname === "/settings" ? (
         <Suspense fallback={<ShellContentLoader message="Loading settings..." />}>
