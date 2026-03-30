@@ -9,6 +9,7 @@ import {
   currentAppRole,
   getAppRoleLabel,
   getRoleAppUrl,
+  getPublicSiteUrl,
   isRoleAppBuild,
   isWebAppBuild,
   resolveAuthTargetRole,
@@ -846,19 +847,17 @@ function syncPageMetadata(pathname, profileRole) {
 export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const [storyIntroSeen, setStoryIntroSeen] = useState(() => readMicroStoryIntroSeen());
-  const [roleLandingVisible, setRoleLandingVisible] = useState(() => {
-    if (!isRoleAppBuild() || currentAppRole === "admin") {
-      return false;
+  const [gatewayRole, setGatewayRole] = useState(() => {
+    let urlRole = null;
+    if (typeof window !== "undefined") {
+      urlRole = new URLSearchParams(window.location.search).get("role");
     }
-
-    const initialPath = window.location.pathname;
-    return initialPath === "/" || initialPath === roleDashboardPath(currentAppRole);
+    return resolvePreferredStartRole({
+      pathname: window.location.pathname,
+      preferredRole: urlRole,
+      isStandalone: isStandaloneDisplayMode(),
+    });
   });
-  const [gatewayRole, setGatewayRole] = useState(() => resolvePreferredStartRole({
-    pathname: window.location.pathname,
-    preferredRole: null,
-    isStandalone: isStandaloneDisplayMode(),
-  }));
   const [startGatewayTask, setStartGatewayTask] = useState(null);
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -961,7 +960,11 @@ export default function App() {
 
   function openStartGateway(preferredRole = gatewayRole) {
     if (!webAppBuild && roleAppBuild) {
-      setRoleLandingVisible(false);
+      const publicStartUrl = getPublicSiteUrl();
+      if (publicStartUrl) {
+        window.location.assign(publicStartUrl.endsWith("/") ? `${publicStartUrl}start` : `${publicStartUrl}/start`);
+        return;
+      }
       navigateTo("/");
       return;
     }
@@ -1068,7 +1071,11 @@ export default function App() {
       return;
     }
 
-    navigateTo(routeRedirect);
+    if (routeRedirect.startsWith("http")) {
+      window.location.assign(routeRedirect);
+    } else {
+      navigateTo(routeRedirect);
+    }
   }, [pathname, routeRedirect]);
 
   useEffect(() => {
@@ -2080,7 +2087,11 @@ export default function App() {
     await signOut();
 
     if (roleAppBuild && currentAppRole !== "admin") {
-      setRoleLandingVisible(true);
+      const publicSiteUrl = getPublicSiteUrl();
+      if (publicSiteUrl) {
+        window.location.assign(publicSiteUrl);
+        return;
+      }
       navigateTo("/");
     }
   }
@@ -2106,10 +2117,6 @@ export default function App() {
     } finally {
       setAuthError("");
       setAuthMessage("");
-
-      if (roleAppBuild) {
-        setRoleLandingVisible(false);
-      }
 
       openStartGateway("student");
     }
@@ -3355,76 +3362,8 @@ export default function App() {
   }
 
   if (!session) {
-    if (
-      roleAppBuild
-      && currentAppRole !== "admin"
-      && roleLandingVisible
-      && (pathname === "/" || pathname === roleDashboardPath(currentAppRole))
-    ) {
-      return (
-        <Suspense fallback={<FullScreenLoader message={`Loading ${getAppRoleLabel(currentAppRole).toLowerCase()} info...`} />}>
-          <PublicShell isAuthenticated={false} pathname={pathname} onNavigate={navigateTo}>
-            <PublicLandingPage
-              variant={currentAppRole}
-              isAuthenticated={false}
-              onPrimaryAction={() => openStartGateway(currentAppRole)}
-              onNavigate={navigateTo}
-              onSecondaryAction={() => {
-                const publicSiteUrl = getRoleAppUrl("web", "/");
-
-                if (publicSiteUrl) {
-                  window.location.assign(publicSiteUrl);
-                  return;
-                }
-
-                setRoleLandingVisible(false);
-              }}
-            />
-          </PublicShell>
-        </Suspense>
-      );
-    }
-
-    if (webAppBuild && pathname === "/vendor" && !standaloneDisplayMode) {
-      return (
-        <Suspense fallback={<FullScreenLoader message="Loading vendor info..." />}>
-          <PublicLandingPage
-            variant="vendor"
-            isAuthenticated={false}
-            onPrimaryAction={() => navigateTo("/start")}
-            onNavigate={navigateTo}
-            onSecondaryAction={() => navigateTo("/")}
-          />
-        </Suspense>
-      );
-    }
-
-    if (webAppBuild && pathname === "/student" && !standaloneDisplayMode) {
-      return (
-        <Suspense fallback={<FullScreenLoader message="Loading student info..." />}>
-          <PublicLandingPage
-            variant="student"
-            isAuthenticated={false}
-            onPrimaryAction={() => navigateTo("/start")}
-            onNavigate={navigateTo}
-            onSecondaryAction={() => navigateTo("/")}
-          />
-        </Suspense>
-      );
-    }
-
-    if (webAppBuild && pathname === "/rider" && !standaloneDisplayMode) {
-      return (
-        <Suspense fallback={<FullScreenLoader message="Loading rider info..." />}>
-          <PublicLandingPage
-            variant="rider"
-            isAuthenticated={false}
-            onPrimaryAction={() => navigateTo("/start")}
-            onNavigate={navigateTo}
-            onSecondaryAction={() => navigateTo("/")}
-          />
-        </Suspense>
-      );
+    if (roleAppBuild) {
+      return <main className="auth-shell"><p>Redirecting to sign-in...</p></main>;
     }
 
     if (webAppBuild && pathname === "/start" && !storyIntroSeen) {

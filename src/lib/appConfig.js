@@ -162,7 +162,11 @@ export function getConfiguredAppOrigin(role = currentAppRole) {
 }
 
 export function getPublicSiteUrl() {
-  return getConfiguredAppOrigin("web") || getCurrentAppOrigin();
+  const webOrigin = getConfiguredAppOrigin("web");
+  if (webOrigin) {
+    return webOrigin;
+  }
+  return currentAppRole === "web" ? getCurrentAppOrigin() : "";
 }
 
 export function getRoleAppUrl(role, pathname = "/") {
@@ -202,12 +206,14 @@ export function resolveAuthTargetRole(preferredRole = null) {
 
 export function getAuthCallbackUrl(targetRole = null) {
   const resolvedRole = resolveAuthTargetRole(targetRole);
-  return getRoleAppUrl(resolvedRole, "/auth/callback") || getCurrentAppUrl("/auth/callback");
+  const preferredUrl = getRoleAppUrl(resolvedRole, "/auth/callback");
+  return preferredUrl || getCurrentAppUrl("/auth/callback");
 }
 
 export function getResetPasswordUrl(targetRole = null) {
   const resolvedRole = resolveAuthTargetRole(targetRole);
-  return getRoleAppUrl(resolvedRole, "/reset-password") || getCurrentAppUrl("/reset-password");
+  const preferredUrl = getRoleAppUrl(resolvedRole, "/reset-password");
+  return preferredUrl || getCurrentAppUrl("/reset-password");
 }
 
 export function canOpenRoleApp(role) {

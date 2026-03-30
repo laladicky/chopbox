@@ -1,4 +1,4 @@
-import { currentAppRole, isRoleAppBuild, roleDashboardPath, roleFromDashboardPath } from "./appConfig.js";
+import { currentAppRole, isRoleAppBuild, roleDashboardPath, roleFromDashboardPath, getRoleAppUrl, getPublicSiteUrl } from "./appConfig.js";
 
 const SPECIAL_PATHS = new Set([
   "/",
@@ -124,62 +124,85 @@ export function resolveRoleRouteRedirect({
   isStandalone,
   appRole = currentAppRole,
 }) {
-  if (isRoleAppBuild(appRole) && pathname === "/start") {
-    return "/";
-  }
+  const isRoleBuild = isRoleAppBuild(appRole);
 
-  if (SPECIAL_PATHS.has(pathname)) {
-    return null;
-  }
-
-  const requestedRole = roleFromDashboardPath(pathname);
-
-  if (isRoleAppBuild(appRole)) {
-    const allowedDashboardPath = roleDashboardPath(appRole);
-    const isAllowedRolePath = pathname === "/" || pathname === allowedDashboardPath;
-
-    if (!isAllowedRolePath) {
-      return "/";
+  if (isRoleBuild) {
+    if (!session?.user) {
+      if (pathname === "/auth/callback" || pathname === "/reset-password") {
+        return null;
+      }
+      // Unauthenticated access goes to main auth with role context.
+      const publicStartUrl = getPublicSiteUrl();
+      if (publicStartUrl) {
+        const base = publicStartUrl.endsWith("/") ? `${publicStartUrl}start` : `${publicStartUrl}/start`;
+        return `${base}?role=${encodeURIComponent(appRole)}`;
+      }
+      return `/start?role=${encodeURIComponent(appRole)}`; // Fallback to path if strictly no domain configured
     }
 
-    if (!session?.user || !profile?.role) {
-      return null;
+    if (!profile?.role) {
+      return null; // Wait for profile to load
     }
 
     if (profile.role !== appRole) {
-      return null;
+      if (pathname === "/auth/callback") {
+        return null;
+      }
+      // Wrong-role access: redirect to correct role app
+      return getRoleAppUrl(profile.role, "/");
     }
 
-    if (requestedRole && requestedRole !== profile.role) {
+    // Authenticated, correct role. Ensure no public/wrong paths.
+    // Allowed paths: /, dashboardPath, and special paths
+    const allowedDashboardPath = roleDashboardPath(appRole);
+    
+    // Prevent marketing paths in role app build
+    if (["/why-chopbox", "/how-it-works", "/vendors/apply", "/vendors/status", "/start"].includes(pathname)) {
       return "/";
     }
 
-    return null;
-  }
-
-  if (!session?.user) {
-    if (pathname === "/admin") {
-      return "/start";
-    }
-
-    if ((pathname === "/student" || pathname === "/vendor" || pathname === "/rider") && !isStandalone) {
+    if (SPECIAL_PATHS.has(pathname)) {
       return null;
     }
 
+    if (pathname !== "/" && pathname !== allowedDashboardPath) {
+      return "/"; // Enforce locked route
+    }
+
     return null;
+  }
+
+  // Web App Build
+  if (!session?.user) {
+    if (pathname === "/auth/callback" || pathname === "/reset-password" || pathname === "/start") {
+      return null;
+    }
+
+    if (["/", "/why-chopbox", "/how-it-works", "/vendors/apply", "/vendors/status", "/terms"].includes(pathname)) {
+      return null;
+    }
+
+    // Explicitly handle legacy redirect shims to preserve context
+    if (["/student", "/vendor", "/rider", "/admin"].includes(pathname)) {
+      const role = pathname.replace("/", "");
+      return `/start?role=${role}`;
+    }
+
+    // Redirect any other path to start gateway
+    return "/start";
   }
 
   if (!profile?.role) {
-    return null;
+    return null; // Wait for profile connection
   }
 
-  const dashboardPath = roleDashboardPath(profile.role);
-
-  if (requestedRole) {
-    return pathname === dashboardPath ? null : dashboardPath;
+  if (pathname === "/auth/callback" || pathname === "/reset-password") {
+    return null; // Let the component handle the session rendering
   }
 
-  return dashboardPath;
+  // Authenticated user on Web App goes to their correct role app
+  const targetUrl = getRoleAppUrl(profile.role, "/");
+  return targetUrl || roleDashboardPath(profile.role);
 }
 
 export function resolvePreferredStartRole({
