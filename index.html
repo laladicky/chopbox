@@ -38,6 +38,75 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      (() => {
+        const pathname = window.location.pathname;
+
+        if (pathname !== "/start") {
+          return;
+        }
+
+        const roleUrls = {
+          student: "https://student.chopbox.club",
+          vendor: "https://vendor.chopbox.club",
+          rider: "https://rider.chopbox.club",
+          admin: "https://admin.chopbox.club",
+        };
+
+        const normalizeUrl = (value) => String(value ?? "").trim().replace(/\/$/, "");
+        const validRoles = new Set(["student", "vendor", "rider", "admin"]);
+
+        const normalizeRole = (value) => {
+          const normalized = String(value ?? "").trim().toLowerCase();
+          return validRoles.has(normalized) ? normalized : "";
+        };
+
+        const projectRefFromUrl = (value) => {
+          try {
+            return new URL(value).hostname.split(".")[0] ?? "";
+          } catch {
+            return "";
+          }
+        };
+
+        const parseStoredSession = (rawValue) => {
+          try {
+            return rawValue ? JSON.parse(rawValue) : null;
+          } catch {
+            return null;
+          }
+        };
+
+        try {
+          const supabaseUrl = "https://mesklmylgefryvjtwnvd.supabase.co";
+          const projectRef = projectRefFromUrl(supabaseUrl);
+          const baseAuthStorageKey = projectRef ? `sb-${projectRef}-auth-token` : "supabase.auth.token";
+          const sessionStorageKeys = [
+            baseAuthStorageKey,
+            `${baseAuthStorageKey}-web`,
+            "supabase.auth.token",
+            "supabase.auth.token-web",
+          ];
+          const storedSession = sessionStorageKeys
+            .map((key) => parseStoredSession(window.localStorage.getItem(key)))
+            .find((value) => value?.user?.id && (value.access_token || value.refresh_token));
+          const storedRole = normalizeRole(window.localStorage.getItem("cbx-role"));
+          const targetOrigin = normalizeUrl(roleUrls[storedRole]);
+
+          if (!storedSession) {
+            return;
+          }
+
+          if (!storedRole || !targetOrigin) {
+            return;
+          }
+
+          window.location.replace(`${targetOrigin}/`);
+        } catch {
+          // Ignore bootstrap redirect failures and let the normal app load.
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

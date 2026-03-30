@@ -90,6 +90,7 @@ import { deleteCurrentPushToken, getCurrentPushToken, getPushPermissionState, is
 import { isPushMessagingConfigured, isRoleDashboardPath, isSpecialAppPath, resolveInstallScope, roleDashboardPath, syncManifestHref } from "./lib/pwa.js";
 import { resolveGatewayRoleState, resolvePreferredStartRole, resolveRoleRouteRedirect } from "./lib/roleGateway.js";
 import { buildCanonicalUrl } from "./lib/site.js";
+import { clearCachedRole, persistCachedRole } from "./lib/roleCache.js";
 import { hasAcceptedCurrentTerms } from "./lib/terms.js";
 
 const DEFAULT_DELIVERY_FEE_MC = 5;
@@ -1256,6 +1257,7 @@ export default function App() {
 
   useEffect(() => {
     if (!session) {
+      clearCachedRole();
       clearPendingIntent(PENDING_ORDER_REQUEST_STORAGE_KEY);
       clearPendingIntent(PENDING_TOPUP_REQUEST_STORAGE_KEY);
       setProfile(null);
@@ -1307,6 +1309,7 @@ export default function App() {
         const nextProfile = await getMyProfile();
         if (ignore) return;
 
+        persistCachedRole(nextProfile);
         setProfile(nextProfile);
 
         if (nextProfile.role === "student") {
@@ -1558,6 +1561,7 @@ export default function App() {
 
     await maybeRunSystemReconcile();
     const nextProfile = await getMyProfile();
+    persistCachedRole(nextProfile);
     setProfile(nextProfile);
 
     if (nextProfile.role === "student") {
@@ -2126,6 +2130,7 @@ export default function App() {
 
   async function handleSignOut() {
     await signOut();
+    clearCachedRole();
 
     if (roleAppBuild && currentAppRole !== "admin") {
       const publicSiteUrl = getPublicSiteUrl();
@@ -2154,6 +2159,7 @@ export default function App() {
     try {
       if (session) {
         await signOut();
+        clearCachedRole();
       }
     } finally {
       setAuthError("");

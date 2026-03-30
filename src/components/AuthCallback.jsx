@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { isRoleAppBuild } from "../lib/appConfig.js";
 import { getMyProfile, getSession } from "../lib/api.js";
+import { persistCachedRole } from "../lib/roleCache.js";
 
 const POST_AUTH_PATH = isRoleAppBuild() ? "/" : "/start";
 
@@ -21,8 +22,9 @@ export default function AuthCallback({ onResolved }) {
           if (session) {
             sawSession = true;
             try {
-              await getMyProfile();
+              const profile = await getMyProfile();
               if (cancelled) return;
+              persistCachedRole(profile);
               window.history.replaceState({}, "", POST_AUTH_PATH);
               onResolved?.();
               return;
