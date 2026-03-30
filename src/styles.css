@@ -1461,6 +1461,7 @@
 
 .cbx-ops-panel {
   overflow: hidden;
+  border-radius: 3rem;
 }
 
 .cbx-ops-hero {
@@ -1514,8 +1515,11 @@
 
 .cbx-ops-summary-value {
   font-family: var(--cbx-font-display);
-  font-size: 1.2rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-style: italic;
   line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .cbx-ops-summary-value--success {
@@ -1823,6 +1827,23 @@
 .rider-job-card-batch,
 .rider-active-run-shell {
   border-left: 4px solid rgba(185, 133, 43, 0.8);
+}
+
+.rider-delivery-card-live {
+  background: var(--cbx-color-primary) !important; /* Moss 900 */
+  color: #eff3f0 !important; /* Sage 100 */
+  border-color: rgba(0, 0, 0, 0.2) !important;
+}
+
+.rider-delivery-card-live .muted,
+.rider-delivery-card-live .eyebrow-label {
+  color: rgba(239, 243, 240, 0.72) !important;
+}
+
+.rider-delivery-card-live .surface-strip {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #fff !important;
 }
 
 .vendor-order-card-issue {

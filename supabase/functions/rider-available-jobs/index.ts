@@ -8,6 +8,21 @@ const BATCH_WINDOW_MS = 10 * 60 * 1000;
 const ACTIVE_BATCH_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
 const BATCH_COMPATIBLE_ACTIVE_STATUSES = new Set(["rider_assigned", "picked_up"]);
 
+const ZONE_DISTANCES: Record<string, number> = {
+  "old_site": 1.2,
+  "new_site": 0.5,
+  "amamoma": 2.1,
+  "ayensu": 2.5,
+  "kwaprow": 1.8,
+  "school_bus_road": 3.0,
+  "abura": 4.5,
+};
+
+function estimateDistance(zone: string | null | undefined) {
+  if (!zone) return 1.5;
+  return ZONE_DISTANCES[zone] || 1.5;
+}
+
 function batchReferenceTime(order: { ready_at?: string | null; placed_at?: string | null }) {
   const raw = order.ready_at ?? order.placed_at;
   if (!raw) return null;
@@ -194,6 +209,8 @@ Deno.serve(async (request) => {
         batch_window_delta_minutes: batchMode === "add_to_run" ? batchWindowDeltaMinutes(order, anchorTime) : null,
         batch_limit: batchLimit,
         batched_with_order_code: batchMode === "add_to_run" ? anchorOrderCode : null,
+        pickup_distance_km: 0.8,
+        distance_km: estimateDistance(order.dropoff_zone),
       }))
       .sort(compareAvailableJobs);
 
