@@ -1,5 +1,5 @@
 {
-  "id": "/",
+  "id": "chopbox-vendor",
   "name": "ChopBox Vendor",
   "short_name": "CB Vendor",
   "description": "Vendor queue, menu, and payout operations.",

@@ -1013,7 +1013,7 @@ export default function App() {
   }
 
   function currentRoleInstallScope(roleOverride = profile?.role) {
-    return roleDashboardPath(roleOverride);
+    return roleOverride || currentAppRole || "web";
   }
 
   function authRedirectRole(roleOverride = null) {
@@ -2007,7 +2007,7 @@ export default function App() {
 
     async function syncPushToken() {
       try {
-        const installScope = roleDashboardPath(profile.role);
+        const installScope = currentRoleInstallScope(profile.role);
         const result = await getCurrentPushToken({ requestPermission: false });
 
         if (!result.token) {
