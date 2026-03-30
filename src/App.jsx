@@ -962,7 +962,8 @@ export default function App() {
     if (!webAppBuild && roleAppBuild) {
       const publicStartUrl = getPublicSiteUrl();
       if (publicStartUrl) {
-        window.location.assign(publicStartUrl.endsWith("/") ? `${publicStartUrl}start` : `${publicStartUrl}/start`);
+        const base = publicStartUrl.endsWith("/") ? `${publicStartUrl}start` : `${publicStartUrl}/start`;
+        window.location.assign(`${base}?role=${encodeURIComponent(currentAppRole)}`);
         return;
       }
       navigateTo("/");
@@ -2118,7 +2119,7 @@ export default function App() {
       setAuthError("");
       setAuthMessage("");
 
-      openStartGateway("student");
+      openStartGateway();
     }
   }
 

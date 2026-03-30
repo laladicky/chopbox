@@ -145,7 +145,7 @@ export function resolveRoleRouteRedirect({
     }
 
     if (profile.role !== appRole) {
-      if (pathname === "/auth/callback") {
+      if (pathname === "/auth/callback" || pathname === "/reset-password") {
         return null;
       }
       // Wrong-role access: redirect to correct role app
@@ -155,7 +155,7 @@ export function resolveRoleRouteRedirect({
     // Authenticated, correct role. Ensure no public/wrong paths.
     // Allowed paths: /, dashboardPath, and special paths
     const allowedDashboardPath = roleDashboardPath(appRole);
-    
+
     // Prevent marketing paths in role app build
     if (["/why-chopbox", "/how-it-works", "/vendors/apply", "/vendors/status", "/start"].includes(pathname)) {
       return "/";
@@ -202,7 +202,7 @@ export function resolveRoleRouteRedirect({
 
   // Authenticated user on Web App goes to their correct role app
   const targetUrl = getRoleAppUrl(profile.role, "/");
-  return targetUrl || roleDashboardPath(profile.role);
+  return targetUrl || null; // Return null instead of roleDashboardPath to prevent legacy shim redirect loops
 }
 
 export function resolvePreferredStartRole({
