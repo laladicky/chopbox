@@ -106,12 +106,14 @@ const EMPTY_VENDOR_MENU_FORM = {
   imageFile: null,
 };
 
-const AuthScreen = lazy(() => import("./components/AuthScreen.jsx"));
+const AuthScreen = lazy(() => import("./components/Auth.jsx"));
 const AuthCallback = lazy(() => import("./components/AuthCallback.jsx"));
 const MicroStoryIntro = lazy(() => import("./components/MicroStoryIntro.jsx"));
 const ResetPasswordPage = lazy(() => import("./components/ResetPasswordPage.jsx"));
 const PublicLandingPage = lazy(() => import("./components/PublicLandingPage.jsx"));
 const PublicVendorApplicationPage = lazy(() => import("./components/PublicVendorApplicationPage.jsx"));
+const PublicProcessPage = lazy(() => import("./components/PublicProcessPage.jsx"));
+const PublicVendorHighlightPage = lazy(() => import("./components/PublicVendorHighlightPage.jsx"));
 const OnboardingScreen = lazy(() => import("./components/OnboardingScreen.jsx"));
 const RoleGatewayScreen = lazy(() => import("./components/RoleGatewayScreen.jsx"));
 const TermsPage = lazy(() => import("./components/TermsPage.jsx"));
@@ -3593,6 +3595,22 @@ export default function App() {
           onSecondaryAction={() => navigateTo("/vendors/apply")}
           onTertiaryAction={() => navigateTo("/rider")}
         />
+      </Suspense>
+    );
+  }
+
+  if (pathname === "/process" && webAppBuild) {
+    return (
+      <Suspense fallback={<FullScreenLoader message="Loading Process..." />}>
+        <PublicProcessPage onBackHome={() => navigateTo("/")} onOpenAuth={() => navigateTo("/start")} />
+      </Suspense>
+    );
+  }
+
+  if (pathname === "/vendors" && webAppBuild) {
+    return (
+      <Suspense fallback={<FullScreenLoader message="Loading Vendors..." />}>
+        <PublicVendorHighlightPage onBackHome={() => navigateTo("/")} onOpenAuth={() => navigateTo("/start")} />
       </Suspense>
     );
   }

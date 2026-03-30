@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Wallet, Utensils, Truck, CheckCircle2, ArrowRight, ShoppingBag, Lock, ShieldCheck } from 'lucide-react';
 
@@ -18,11 +18,34 @@ const StepCard = ({ number, icon: Icon, title, desc }) => (
 const NAV_ITEMS = [
   { label: "Home", path: "/" },
   { label: "Why ChopBox", path: "/why-chopbox" },
-  { label: "Process", path: "/how-it-works" },
-  { label: "Vendors", path: "/vendors/apply" },
+  { label: "Process", path: "/process" },
+  { label: "Vendors", path: "/vendors" },
 ];
 
 const PublicLandingPage = ({ variant = "student", onPrimaryAction, onNavigate }) => {
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+
+  useEffect(() => {
+    const handler = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handlePwaInstallOrEnter = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      setDeferredPrompt(null);
+    } else {
+      if (typeof onPrimaryAction === "function") {
+        onPrimaryAction();
+      }
+    }
+  };
+
   const navigateTo = (path) => {
     if (typeof onNavigate === "function") {
       onNavigate(path);
@@ -58,7 +81,7 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction, onNavigate })
             ))}
           </div>
 
-          <button onClick={onPrimaryAction} className="cbx-btn cbx-btn-primary cbx-btn-sm">
+          <button onClick={handlePwaInstallOrEnter} className="cbx-btn cbx-btn-primary cbx-btn-sm">
             Enter App
           </button>
         </div>
@@ -179,7 +202,7 @@ const PublicLandingPage = ({ variant = "student", onPrimaryAction, onNavigate })
       {/* --- FOOTER --- */}
       <footer className="bg-white py-20 px-6 text-center border-t border-black/5 relative z-10">
         <h2 className="cbx-h2 mb-6 uppercase italic text-chop-dark">Ready to secure your meals?</h2>
-        <button onClick={onPrimaryAction} className="cbx-btn cbx-btn-primary cbx-btn-lg">
+        <button onClick={handlePwaInstallOrEnter} className="cbx-btn cbx-btn-primary cbx-btn-lg">
           Start Eating Better
         </button>
         <p className="cbx-small mt-12 font-black uppercase tracking-[0.5em] text-gray-300">ChopBox © 2026 • Cape Coast</p>
