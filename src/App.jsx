@@ -1,6 +1,10 @@
 import WhyChopBox from './components/WhyChopBox';
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import { Lock, ShieldCheck, Clock, Heart, ArrowRight, Zap, Target, Landmark, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import {
+  Lock, ShieldCheck, Clock, Heart, ArrowRight, Zap, Target, Landmark, ShieldAlert, CheckCircle2,
+  RefreshCw, WalletMinimal, Bell, ChevronDown, LogOut, MailCheck,
+  Settings, LifeBuoy, ReceiptText, GraduationCap, Store, Bike, Shield,
+} from 'lucide-react';
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
 import ProfileAvatar from "./components/ProfileAvatar.jsx";
@@ -127,7 +131,7 @@ const StudentDashboard = lazy(() => import("./components/StudentDashboard.jsx"))
 const VendorDashboard = lazy(() => import("./components/VendorDashboard.jsx"));
 const RiderDashboard = lazy(() => import("./components/RiderDashboard.jsx"));
 const AdminDashboard = lazy(() => import("./components/AdminDashboard.jsx"));
-const RoleMismatchScreen = lazy(() => import("./components/RoleMismatchScreen.jsx"));
+// RoleMismatchScreen removed as cross-domain redirects handle this upfront
 
 function readMicroStoryIntroSeen() {
   try {
@@ -590,6 +594,35 @@ function verificationRestrictionMessage(role) {
 }
 
 function FullScreenLoader({ message }) {
+  if (isRoleAppBuild() && currentAppRole) {
+    const RoleIcon = roleIcon(currentAppRole);
+    return (
+      <main className={`app-shell role-${currentAppRole} page-dashboard`}>
+        <header className="app-header">
+          <div className="brand-lockup">
+            <div className="brand-copy">
+              <span className="brand-name-text">ChopBox</span>
+              <div className="brand-role-row">
+                <span className="brand-role-icon" aria-hidden="true">
+                  <RoleIcon size={16} strokeWidth={2} />
+                </span>
+                <h1>{roleTitle(currentAppRole)}</h1>
+              </div>
+            </div>
+          </div>
+          <div className="header-actions">
+            <button type="button" className="secondary icon-button" disabled>
+              <RefreshCw size={18} strokeWidth={1.9} />
+            </button>
+          </div>
+        </header>
+        <div className="shell-content">
+          <ShellContentLoader message={message} />
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="auth-shell">
       <p>{message}</p>
@@ -3273,12 +3306,12 @@ export default function App() {
   }
 
   if (loadingApp && !session) {
-    return <main className="auth-shell"><p>Loading...</p></main>;
+    return <FullScreenLoader message="Loading..." />;
   }
 
   if (pathname === "/terms") {
     if (session && (loadingApp || !profile)) {
-      return <main className="auth-shell"><p>Loading terms...</p></main>;
+      return <FullScreenLoader message="Loading terms..." />;
     }
 
     return (
@@ -3298,83 +3331,187 @@ export default function App() {
   }
 
   if (routeRedirect && pathname !== routeRedirect) {
-    return <main className="auth-shell"><p>Redirecting...</p></main>;
+    return <FullScreenLoader message="Redirecting..." />;
   }
 
   const PUBLIC_ROUTES = ["/", "/why-chopbox", "/how-it-works", "/vendors/apply", "/vendors/status"];
-  if (webAppBuild && PUBLIC_ROUTES.includes(pathname)) {
-    return (
-      <Suspense fallback={<FullScreenLoader message="Loading..." />}>
-        <PublicShell isAuthenticated={Boolean(session)} pathname={pathname} onNavigate={navigateTo}>
-          {pathname === "/" && (
-            <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
-              <PublicLandingPage
-                variant="home"
-                isAuthenticated={Boolean(session)}
-                onPrimaryAction={() => navigateTo("/start")}
-                onNavigate={navigateTo}
-                onSecondaryAction={() => navigateTo("/vendors/apply")}
-                onTertiaryAction={() => navigateTo("/rider")}
-              />
-            </Suspense>
-          )}
 
-          {pathname === "/why-chopbox" && (
-            <Suspense fallback={<FullScreenLoader message="Loading Why ChopBox." />}>
-              <WhyChopBox onNavigate={navigateTo} />
-            </Suspense>
-          )}
-
-          {pathname === "/how-it-works" && (
-            <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
-              <PublicProcessPage onBackHome={() => navigateTo("/")} onOpenAuth={() => navigateTo("/start")} />
-            </Suspense>
-          )}
-
-          {pathname === "/vendors/apply" && (
-            <Suspense fallback={<FullScreenLoader message="Loading vendor application..." />}>
-              <PublicVendorApplicationPage
-                mode="apply"
-                onBackHome={() => navigateTo("/")}
-                onOpenStatus={() => navigateTo("/vendors/status")}
-                onOpenApplicationForm={() => navigateTo("/vendors/apply")}
-                onOpenVendorAuth={() => openStartGateway("vendor")}
-                isAuthenticated={Boolean(session)}
-                onNavigate={navigateTo}
-              />
-            </Suspense>
-          )}
-
-          {pathname === "/vendors/status" && (
-            <Suspense fallback={<FullScreenLoader message="Loading application status..." />}>
-              <PublicVendorApplicationPage
-                mode="status"
-                onBackHome={() => navigateTo("/")}
-                onOpenStatus={() => navigateTo("/vendors/status")}
-                onOpenApplicationForm={() => navigateTo("/vendors/apply")}
-                onOpenVendorAuth={() => openStartGateway("vendor")}
-                isAuthenticated={Boolean(session)}
-              />
-            </Suspense>
-          )}
-        </PublicShell>
-      </Suspense>
-    );
-  }
-
-  if (!session) {
-    if (roleAppBuild) {
-      return <main className="auth-shell"><p>Redirecting to sign-in...</p></main>;
-    }
-
-    if (webAppBuild && pathname === "/start" && !storyIntroSeen) {
+  // 1. Web App Build Rendering
+  if (webAppBuild) {
+    if (PUBLIC_ROUTES.includes(pathname)) {
       return (
-        <Suspense fallback={<FullScreenLoader message="Loading intro..." />}>
-          <MicroStoryIntro onDone={completeStoryIntro} />
+        <Suspense fallback={<FullScreenLoader message="Loading..." />}>
+          <PublicShell isAuthenticated={Boolean(session)} pathname={pathname} onNavigate={navigateTo}>
+            {pathname === "/" && (
+              <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
+                <PublicLandingPage
+                  variant="home"
+                  isAuthenticated={Boolean(session)}
+                  onPrimaryAction={() => navigateTo("/start")}
+                  onNavigate={navigateTo}
+                  onSecondaryAction={() => navigateTo("/vendors/apply")}
+                  onTertiaryAction={() => navigateTo("/rider")}
+                />
+              </Suspense>
+            )}
+
+            {pathname === "/why-chopbox" && (
+              <Suspense fallback={<FullScreenLoader message="Loading Why ChopBox." />}>
+                <WhyChopBox onNavigate={navigateTo} />
+              </Suspense>
+            )}
+
+            {pathname === "/how-it-works" && (
+              <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
+                <PublicProcessPage onBackHome={() => navigateTo("/")} onOpenAuth={() => navigateTo("/start")} />
+              </Suspense>
+            )}
+
+            {pathname === "/vendors/apply" && (
+              <Suspense fallback={<FullScreenLoader message="Loading vendor application..." />}>
+                <PublicVendorApplicationPage
+                  mode="apply"
+                  onBackHome={() => navigateTo("/")}
+                  onOpenStatus={() => navigateTo("/vendors/status")}
+                  onOpenApplicationForm={() => navigateTo("/vendors/apply")}
+                  onOpenVendorAuth={() => openStartGateway("vendor")}
+                  isAuthenticated={Boolean(session)}
+                  onNavigate={navigateTo}
+                />
+              </Suspense>
+            )}
+
+            {pathname === "/vendors/status" && (
+              <Suspense fallback={<FullScreenLoader message="Loading application status..." />}>
+                <PublicVendorApplicationPage
+                  mode="status"
+                  onBackHome={() => navigateTo("/")}
+                  onOpenStatus={() => navigateTo("/vendors/status")}
+                  onOpenApplicationForm={() => navigateTo("/vendors/apply")}
+                  onOpenVendorAuth={() => openStartGateway("vendor")}
+                  isAuthenticated={Boolean(session)}
+                />
+              </Suspense>
+            )}
+          </PublicShell>
         </Suspense>
       );
     }
 
+    if (!session) {
+      if (pathname === "/start" && !storyIntroSeen) {
+        return (
+          <Suspense fallback={<FullScreenLoader message="Loading intro..." />}>
+            <MicroStoryIntro onDone={completeStoryIntro} />
+          </Suspense>
+        );
+      }
+
+      return (
+        <Suspense fallback={<FullScreenLoader message="Loading sign-in..." />}>
+          <AuthScreen
+            onSignIn={handleSignIn}
+            onSignUp={handleSignUp}
+            onRequestPasswordReset={handleRequestPasswordReset}
+            onResendVerification={handleResendVerification}
+            onOpenTerms={() => navigateTo("/terms")}
+            pending={authPending}
+            verificationPending={verificationPending}
+            error={authError}
+            message={authMessage}
+            verificationEmail={pendingVerificationEmail}
+            preferredRole={pathname === "/start"
+              ? gatewayRole
+              : resolvePreferredStartRole({
+                pathname,
+                preferredRole: null,
+                isStandalone: standaloneDisplayMode,
+              })}
+            lockedRole={null}
+            showRoleGateway={pathname === "/start"}
+            allowSignup={true}
+            authContextLabel="Choose your account to continue"
+          />
+        </Suspense>
+      );
+    }
+
+    if (loadingApp || !profile) {
+      return <main className="auth-shell"><p>Loading your ChopBox account...</p></main>;
+    }
+
+    if (pathname === "/start") {
+      if (
+        startGatewayTask === "onboarding" &&
+        (gatewayState.kind === "onboarding_incomplete" || gatewayState.kind === "needs_action")
+      ) {
+        return (
+          <Suspense fallback={<FullScreenLoader message="Loading onboarding..." />}>
+            <OnboardingScreen
+              profile={profile}
+              pending={onboardingPending}
+              error={authError}
+              onComplete={handleCompleteOnboarding}
+              mode={gatewayState.kind === "needs_action" ? "needs_action" : "resume"}
+              reviewNote={gatewayState.reviewNote}
+              onBack={() => setStartGatewayTask(null)}
+            />
+          </Suspense>
+        );
+      }
+
+      if (gatewayState.kind !== "onboarding_incomplete" && !hasAcceptedCurrentTerms(profile)) {
+        return (
+          <Suspense fallback={<FullScreenLoader message="Loading terms..." />}>
+            <TermsAcceptanceGate
+              checked={termsAcceptedChecked}
+              pending={actionPending}
+              onCheckedChange={setTermsAcceptedChecked}
+              onAccept={handleAcceptTerms}
+              onOpenTerms={() => navigateTo("/terms")}
+            />
+          </Suspense>
+        );
+      }
+
+      return (
+        <Suspense fallback={<FullScreenLoader message="Loading start..." />}>
+          <RoleGatewayScreen
+            gatewayState={gatewayState}
+            profileName={profileDisplayName(profile)}
+            onOpenDashboard={() => {
+              if (!openRoleApp(gatewayState.role, "/")) navigateTo(gatewayState.dashboardPath);
+            }}
+            onResumeOnboarding={() => {
+              if (!openRoleApp(gatewayState.role, "/")) setStartGatewayTask("onboarding");
+            }}
+            onOpenSettings={() => {
+              if (!openRoleApp(gatewayState.role, "/settings")) navigateTo("/settings");
+            }}
+            onOpenSupport={() => {
+              if (!openRoleApp(gatewayState.role, "/support")) navigateTo("/support");
+            }}
+            onSignOut={handleSignOut}
+          />
+        </Suspense>
+      );
+    }
+
+    return (
+      <main className="auth-shell">
+        <section className="auth-card">
+          <h1>Direct access restricted</h1>
+          <p className="muted">Your dashboard must be accessed through your app subdomain.</p>
+          <button type="button" onClick={() => navigateTo("/start")}>
+            Go to Start
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  // 2. Role App Build Rendering
+  if (!session) {
     return (
       <Suspense fallback={<FullScreenLoader message="Loading sign-in..." />}>
         <AuthScreen
@@ -3388,110 +3525,46 @@ export default function App() {
           error={authError}
           message={authMessage}
           verificationEmail={pendingVerificationEmail}
-          preferredRole={roleAppBuild
-            ? currentAppRole
-            : pathname === "/start"
-              ? gatewayRole
-              : resolvePreferredStartRole({
-                pathname,
-                preferredRole: null,
-                isStandalone: standaloneDisplayMode,
-              })}
-          lockedRole={roleAppBuild ? currentAppRole : null}
-          showRoleGateway={webAppBuild && pathname === "/start"}
+          preferredRole={currentAppRole}
+          lockedRole={currentAppRole}
+          showRoleGateway={false}
           allowSignup={currentAppRole !== "admin"}
-          authContextLabel={roleAppBuild
-            ? `For ${getAppRoleLabel(currentAppRole).toLowerCase()} accounts`
-            : "Choose your account to continue"}
+          authContextLabel={`For ${getAppRoleLabel(currentAppRole).toLowerCase()} accounts`}
         />
       </Suspense>
     );
   }
 
   if (loadingApp || !profile) {
-    return <main className="auth-shell"><p>Loading your ChopBox dashboard...</p></main>;
-  }
-
-  if (roleMismatch) {
+    const RoleIcon = roleIcon(currentAppRole);
     return (
-      <Suspense fallback={<FullScreenLoader message="Checking account role..." />}>
-        <RoleMismatchScreen
-          expectedRoleLabel={getAppRoleLabel(profile.role)}
-          expectedRoleUrl={expectedRoleUrl}
-          onSignOut={handleSignOut}
-        />
-      </Suspense>
+      <main className={`app-shell role-${currentAppRole} page-dashboard`}>
+        <header className="app-header">
+          <div className="brand-lockup">
+            <div className="brand-copy">
+              <span className="brand-name-text">ChopBox</span>
+              <div className="brand-role-row">
+                <span className="brand-role-icon" aria-hidden="true">
+                  <RoleIcon size={16} strokeWidth={2} />
+                </span>
+                <h1>{roleTitle(currentAppRole)}</h1>
+              </div>
+            </div>
+          </div>
+          <div className="header-actions">
+            <button type="button" className="secondary icon-button" disabled>
+              <RefreshCw size={18} strokeWidth={1.9} />
+            </button>
+          </div>
+        </header>
+        <div className="shell-content">
+          <ShellContentLoader message="Loading your workspace..." />
+        </div>
+      </main>
     );
   }
 
-  if (
-    webAppBuild
-    && pathname === "/start"
-    && startGatewayTask === "onboarding"
-    && (gatewayState.kind === "onboarding_incomplete" || gatewayState.kind === "needs_action")
-  ) {
-    return (
-      <Suspense fallback={<FullScreenLoader message="Loading onboarding..." />}>
-        <OnboardingScreen
-          profile={profile}
-          pending={onboardingPending}
-          error={authError}
-          onComplete={handleCompleteOnboarding}
-          mode={gatewayState.kind === "needs_action" ? "needs_action" : "resume"}
-          reviewNote={gatewayState.reviewNote}
-          onBack={() => setStartGatewayTask(null)}
-        />
-      </Suspense>
-    );
-  }
-
-  if (gatewayState.kind !== "onboarding_incomplete" && !hasAcceptedCurrentTerms(profile)) {
-    return (
-      <Suspense fallback={<FullScreenLoader message="Loading terms..." />}>
-        <TermsAcceptanceGate
-          checked={termsAcceptedChecked}
-          pending={actionPending}
-          onCheckedChange={setTermsAcceptedChecked}
-          onAccept={handleAcceptTerms}
-          onOpenTerms={() => navigateTo("/terms")}
-        />
-      </Suspense>
-    );
-  }
-
-  if (pathname === "/start" && webAppBuild) {
-    return (
-      <Suspense fallback={<FullScreenLoader message="Loading start..." />}>
-        <RoleGatewayScreen
-          gatewayState={gatewayState}
-          profileName={profileDisplayName(profile)}
-          onOpenDashboard={() => {
-            if (!openRoleApp(gatewayState.role, "/")) {
-              navigateTo(gatewayState.dashboardPath);
-            }
-          }}
-          onResumeOnboarding={() => {
-            if (!openRoleApp(gatewayState.role, "/")) {
-              setStartGatewayTask("onboarding");
-            }
-          }}
-          onOpenSettings={() => {
-            if (!openRoleApp(gatewayState.role, "/settings")) {
-              navigateTo("/settings");
-            }
-          }}
-          onOpenSupport={() => {
-            if (!openRoleApp(gatewayState.role, "/support")) {
-              navigateTo("/support");
-            }
-          }}
-          onSignOut={handleSignOut}
-        />
-      </Suspense>
-    );
-  }
-
-  if (gatewayState.kind === "onboarding_incomplete" && roleAppBuild) {
+  if (gatewayState.kind === "onboarding_incomplete") {
     return (
       <Suspense fallback={<FullScreenLoader message="Loading onboarding..." />}>
         <OnboardingScreen
@@ -3505,20 +3578,17 @@ export default function App() {
     );
   }
 
-
-
-  if (profile.role !== "admin" && pathname === "/admin") {
+  if (!hasAcceptedCurrentTerms(profile)) {
     return (
-      <main className="auth-shell">
-        <section className="auth-card">
-          <p className="eyebrow">Admin</p>
-          <h1>Admin access only</h1>
-          <p className="muted">This route is reserved for ChopBox admin accounts.</p>
-          <button type="button" onClick={() => navigateTo(roleDashboardPath(profile?.role))}>
-            Back to app
-          </button>
-        </section>
-      </main>
+      <Suspense fallback={<FullScreenLoader message="Loading terms..." />}>
+        <TermsAcceptanceGate
+          checked={termsAcceptedChecked}
+          pending={actionPending}
+          onCheckedChange={setTermsAcceptedChecked}
+          onAccept={handleAcceptTerms}
+          onOpenTerms={() => navigateTo("/terms")}
+        />
+      </Suspense>
     );
   }
 
