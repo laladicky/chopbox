@@ -285,33 +285,92 @@ export default function PublicVendorApplicationPage({
           </div>
         </header>
 
-        <section className="cbx-vendor-hero">
-          <div className="cbx-vendor-hero__copy">
-            <span className="cbx-vendor-kicker">Public vendor flow</span>
-            <h1>{headerTitle}</h1>
-            <p>{headerBody}</p>
-            <div className="cbx-vendor-hero__chips">
-              <span>Campus-first review</span>
-              <span>Clear lifecycle states</span>
-              <span>Approval carries into vendor access</span>
-            </div>
-          </div>
+        {mode === "apply" ? (
+          <div className="mb-20">
+            <section className="relative overflow-hidden rounded-[4rem] bg-[#1A2E22] px-8 py-24 text-white shadow-2xl lg:px-16 mb-8">
+              <div className="absolute inset-0 opacity-[0.05]" style={{ backgroundImage: "radial-gradient(white 2px, transparent 2px)", backgroundSize: "32px 32px" }} />
+              <div className="absolute -top-32 -right-32 h-[500px] w-[500px] rounded-full bg-[#3A4D39]/40 blur-[120px]" />
+              
+              <div className="relative z-10 max-w-4xl">
+                <div className="mb-6 inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/5 px-4 py-2 backdrop-blur-md">
+                  <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#A4C3A3]">
+                    Vendor Network Expansion
+                  </span>
+                </div>
+                
+                <h1 className="mb-8 font-display text-5xl font-black uppercase italic leading-[0.9] tracking-tighter md:text-7xl">
+                  End the <span className="text-[#10B981]">Ghost Order</span> Era. <br/> Get Paid Before You Cook.
+                </h1>
+                
+                <p className="mb-10 max-w-2xl text-lg font-medium leading-relaxed text-white/70">
+                  Phone calls are unpredictable. "Pay on delivery" is a liability. ChopBox routes 100% pre-funded Meal Credit (MC) orders directly to your kitchen.
+                </p>
+                
+                <button 
+                  onClick={() => document.getElementById("vendor-form-anchor")?.scrollIntoView({ behavior: "smooth" })}
+                  className="rounded-full bg-[#3A4D39] px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition-colors hover:bg-white hover:text-[#1A2E22]"
+                >
+                  Start Application
+                </button>
+              </div>
+            </section>
 
-          <aside className="cbx-vendor-hero__panel">
-            <div className="cbx-vendor-hero__panel-head">
-              <ShieldCheck size={18} strokeWidth={2} />
-              <div>
-                <strong>What we review</strong>
-                <p>Operational fit for a prepaid campus food system.</p>
+            <section className="grid gap-6 md:grid-cols-3 mb-8">
+              <div className="p-10 rounded-[3rem] bg-[#F6F8F6] border border-black/5 hover:border-[#3A4D39] transition-colors">
+                <Store size={32} className="text-[#3A4D39] mb-6" />
+                <h3 className="font-display text-2xl font-black italic uppercase tracking-tighter mb-4 text-[#1A2E22]">Why join if students can call me?</h3>
+                <p className="text-gray-500 font-medium text-sm leading-relaxed">
+                  When a student calls, your operation assumes all the financial risk. When an order arrives via ChopBox, the funds are already locked in Escrow. Zero risk.
+                </p>
+              </div>
+              <div className="p-10 rounded-[3rem] bg-[#F6F8F6] border border-black/5 hover:border-[#3A4D39] transition-colors">
+                <CheckCircle2 size={32} className="text-[#3A4D39] mb-6" />
+                <h3 className="font-display text-2xl font-black italic uppercase tracking-tighter mb-4 text-[#1A2E22]">Smarter Batching</h3>
+                <p className="text-gray-500 font-medium text-sm leading-relaxed">
+                  Stop pausing the kitchen for one delivery. ChopBox groups demand by hall (e.g. 15 plates to Casely Hayford), allowing you to prep and fulfill efficiently.
+                </p>
+              </div>
+              <div className="p-10 rounded-[3rem] bg-[#F6F8F6] border border-black/5 hover:border-[#3A4D39] transition-colors">
+                <ShieldCheck size={32} className="text-[#3A4D39] mb-6" />
+                <h3 className="font-display text-2xl font-black italic uppercase tracking-tighter mb-4 text-[#1A2E22]">Structured Handoff</h3>
+                <p className="text-gray-500 font-medium text-sm leading-relaxed">
+                  No more fighting over which rider took which pack. Assigned riders collect batched orders cleanly, and the network tracks the exact destination.
+                </p>
+              </div>
+            </section>
+            
+            <div id="vendor-form-anchor" className="h-10" />
+          </div>
+        ) : (
+          <section className="cbx-vendor-hero">
+            <div className="cbx-vendor-hero__copy">
+              <span className="cbx-vendor-kicker">Public vendor flow</span>
+              <h1>Check your vendor application status</h1>
+              <p>Use your application code and email address to see where your onboarding review stands.</p>
+              <div className="cbx-vendor-hero__chips">
+                <span>Campus-first review</span>
+                <span>Clear lifecycle states</span>
+                <span>Approval carries into vendor access</span>
               </div>
             </div>
-            <div className="cbx-vendor-hero__panel-list">
-              <p>Reliable contact details and business identity</p>
-              <p>Campus coverage and operating area clarity</p>
-              <p>Food category fit and concise kitchen description</p>
-            </div>
-          </aside>
-        </section>
+
+            <aside className="cbx-vendor-hero__panel">
+              <div className="cbx-vendor-hero__panel-head">
+                <ShieldCheck size={18} strokeWidth={2} />
+                <div>
+                  <strong>What we review</strong>
+                  <p>Operational fit for a prepaid campus food system.</p>
+                </div>
+              </div>
+              <div className="cbx-vendor-hero__panel-list">
+                <p>Reliable contact details and business identity</p>
+                <p>Campus coverage and operating area clarity</p>
+                <p>Food category fit and concise kitchen description</p>
+              </div>
+            </aside>
+          </section>
+        )}
 
         <section className="cbx-vendor-layout">
           <article className="cbx-vendor-surface cbx-vendor-surface--main">
