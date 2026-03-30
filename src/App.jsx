@@ -3354,7 +3354,12 @@ export default function App() {
                 <PublicLandingPage
                   variant="home"
                   isAuthenticated={Boolean(session)}
-                  onPrimaryAction={() => navigateTo("/start")}
+                  onPrimaryAction={() => {
+                    if (session && profile?.role && openRoleApp(profile.role, "/")) {
+                      return; // Signed-in with known role: go directly to role app
+                    }
+                    navigateTo("/start");
+                  }}
                   onNavigate={navigateTo}
                   onSecondaryAction={() => navigateTo("/vendors/apply")}
                   onTertiaryAction={() => navigateTo("/rider")}
@@ -3441,6 +3446,32 @@ export default function App() {
           />
         </Suspense>
       );
+    }
+
+    // Early handoff for signed-in users on /start:
+    // If profile is still loading, show a transfer-specific branded loader
+    // instead of the full "Loading your ChopBox account" holding page,
+    // and if profile is loaded, let the routeRedirect effect fire.
+    if (pathname === "/start" && session) {
+      if (loadingApp || !profile) {
+        return <FullScreenLoader message="Connecting to your dashboard..." />;
+      }
+
+      // If the user has an active role and a role-app URL is available,
+      // they're about to be redirected. Show the handoff loader and let
+      // the routeRedirect effect (window.location.assign) fire.
+      const targetRoleUrl = getRoleAppUrl(profile.role, "/");
+      if (
+        targetRoleUrl &&
+        profile.onboarding_completed_at &&
+        hasAcceptedCurrentTerms(profile) &&
+        gatewayState.kind !== "onboarding_incomplete" &&
+        gatewayState.kind !== "needs_action"
+      ) {
+        return <FullScreenLoader message="Opening your dashboard..." />;
+      }
+
+      // Fall through to full gateway rendering (onboarding, terms, etc.)
     }
 
     if (loadingApp || !profile) {
