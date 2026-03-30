@@ -110,6 +110,7 @@ const AuthScreen = lazy(() => import("./components/Auth.jsx"));
 const AuthCallback = lazy(() => import("./components/AuthCallback.jsx"));
 const MicroStoryIntro = lazy(() => import("./components/MicroStoryIntro.jsx"));
 const ResetPasswordPage = lazy(() => import("./components/ResetPasswordPage.jsx"));
+const PublicShell = lazy(() => import("./components/PublicShell.jsx"));
 const PublicLandingPage = lazy(() => import("./components/PublicLandingPage.jsx"));
 const PublicVendorApplicationPage = lazy(() => import("./components/PublicVendorApplicationPage.jsx"));
 const PublicProcessPage = lazy(() => import("./components/PublicProcessPage.jsx"));
@@ -3294,67 +3295,63 @@ export default function App() {
 
   const PUBLIC_ROUTES = ["/", "/why-chopbox", "/how-it-works", "/vendors/apply", "/vendors/status"];
   if (webAppBuild && PUBLIC_ROUTES.includes(pathname)) {
-    if (pathname === "/") {
-      return (
-        <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
-          <PublicLandingPage
-            variant="home"
-            isAuthenticated={Boolean(session)}
-            onPrimaryAction={() => navigateTo("/start")}
-            onNavigate={navigateTo}
-            onSecondaryAction={() => navigateTo("/vendors/apply")}
-            onTertiaryAction={() => navigateTo("/rider")}
-          />
-        </Suspense>
-      );
-    }
+    return (
+      <Suspense fallback={<FullScreenLoader message="Loading..." />}>
+        <PublicShell isAuthenticated={Boolean(session)} pathname={pathname} onNavigate={navigateTo}>
+          {pathname === "/" && (
+            <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
+              <PublicLandingPage
+                variant="home"
+                isAuthenticated={Boolean(session)}
+                onPrimaryAction={() => navigateTo("/start")}
+                onNavigate={navigateTo}
+                onSecondaryAction={() => navigateTo("/vendors/apply")}
+                onTertiaryAction={() => navigateTo("/rider")}
+              />
+            </Suspense>
+          )}
 
-    if (pathname === "/why-chopbox") {
-      return (
-        <Suspense fallback={<FullScreenLoader message="Loading Why ChopBox." />}>
-          <WhyChopBox onNavigate={navigateTo} />
-        </Suspense>
-      );
-    }
+          {pathname === "/why-chopbox" && (
+            <Suspense fallback={<FullScreenLoader message="Loading Why ChopBox." />}>
+              <WhyChopBox onNavigate={navigateTo} />
+            </Suspense>
+          )}
 
-    if (pathname === "/how-it-works") {
-      return (
-        <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
-          <PublicProcessPage onBackHome={() => navigateTo("/")} onOpenAuth={() => navigateTo("/start")} />
-        </Suspense>
-      );
-    }
+          {pathname === "/how-it-works" && (
+            <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
+              <PublicProcessPage onBackHome={() => navigateTo("/")} onOpenAuth={() => navigateTo("/start")} />
+            </Suspense>
+          )}
 
-    if (pathname === "/vendors/apply") {
-      return (
-        <Suspense fallback={<FullScreenLoader message="Loading vendor application..." />}>
-          <PublicVendorApplicationPage
-            mode="apply"
-            onBackHome={() => navigateTo("/")}
-            onOpenStatus={() => navigateTo("/vendors/status")}
-            onOpenApplicationForm={() => navigateTo("/vendors/apply")}
-            onOpenVendorAuth={() => openStartGateway("vendor")}
-            isAuthenticated={Boolean(session)}
-            onNavigate={navigateTo}
-          />
-        </Suspense>
-      );
-    }
+          {pathname === "/vendors/apply" && (
+            <Suspense fallback={<FullScreenLoader message="Loading vendor application..." />}>
+              <PublicVendorApplicationPage
+                mode="apply"
+                onBackHome={() => navigateTo("/")}
+                onOpenStatus={() => navigateTo("/vendors/status")}
+                onOpenApplicationForm={() => navigateTo("/vendors/apply")}
+                onOpenVendorAuth={() => openStartGateway("vendor")}
+                isAuthenticated={Boolean(session)}
+                onNavigate={navigateTo}
+              />
+            </Suspense>
+          )}
 
-    if (pathname === "/vendors/status") {
-      return (
-        <Suspense fallback={<FullScreenLoader message="Loading application status..." />}>
-          <PublicVendorApplicationPage
-            mode="status"
-            onBackHome={() => navigateTo("/")}
-            onOpenStatus={() => navigateTo("/vendors/status")}
-            onOpenApplicationForm={() => navigateTo("/vendors/apply")}
-            onOpenVendorAuth={() => openStartGateway("vendor")}
-            isAuthenticated={Boolean(session)}
-          />
-        </Suspense>
-      );
-    }
+          {pathname === "/vendors/status" && (
+            <Suspense fallback={<FullScreenLoader message="Loading application status..." />}>
+              <PublicVendorApplicationPage
+                mode="status"
+                onBackHome={() => navigateTo("/")}
+                onOpenStatus={() => navigateTo("/vendors/status")}
+                onOpenApplicationForm={() => navigateTo("/vendors/apply")}
+                onOpenVendorAuth={() => openStartGateway("vendor")}
+                isAuthenticated={Boolean(session)}
+              />
+            </Suspense>
+          )}
+        </PublicShell>
+      </Suspense>
+    );
   }
 
   if (!session) {
@@ -3366,22 +3363,24 @@ export default function App() {
     ) {
       return (
         <Suspense fallback={<FullScreenLoader message={`Loading ${getAppRoleLabel(currentAppRole).toLowerCase()} info...`} />}>
-          <PublicLandingPage
-            variant={currentAppRole}
-            isAuthenticated={false}
-            onPrimaryAction={() => openStartGateway(currentAppRole)}
-            onNavigate={navigateTo}
-            onSecondaryAction={() => {
-              const publicSiteUrl = getRoleAppUrl("web", "/");
+          <PublicShell isAuthenticated={false} pathname={pathname} onNavigate={navigateTo}>
+            <PublicLandingPage
+              variant={currentAppRole}
+              isAuthenticated={false}
+              onPrimaryAction={() => openStartGateway(currentAppRole)}
+              onNavigate={navigateTo}
+              onSecondaryAction={() => {
+                const publicSiteUrl = getRoleAppUrl("web", "/");
 
-              if (publicSiteUrl) {
-                window.location.assign(publicSiteUrl);
-                return;
-              }
+                if (publicSiteUrl) {
+                  window.location.assign(publicSiteUrl);
+                  return;
+                }
 
-              setRoleLandingVisible(false);
-            }}
-          />
+                setRoleLandingVisible(false);
+              }}
+            />
+          </PublicShell>
         </Suspense>
       );
     }

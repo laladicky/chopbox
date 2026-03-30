@@ -21,9 +21,17 @@ const ManifestoBlock = ({ icon: Icon, highlight, title, desc }) => (
 
 const WhyChopBox = ({ onNavigate }) => {
   return (
-    <div className="min-h-screen bg-white pb-24 font-sans text-[#1A2E22] selection:bg-[#3A4D39] selection:text-white">
+    <div className="w-full relative bg-white pb-24 font-sans text-[#1A2E22] selection:bg-[#3A4D39] selection:text-white overflow-hidden">
+      {/* Subtle Ambient Motifs */}
+      <div className="absolute top-20 right-0 text-[#3A4D39] opacity-[0.02] -rotate-12 pointer-events-none">
+        <Landmark size={500} strokeWidth={1} />
+      </div>
+      <div className="absolute top-[800px] -left-32 text-[#3A4D39] opacity-[0.02] rotate-[24deg] pointer-events-none">
+        <ShieldAlert size={400} strokeWidth={1} />
+      </div>
+      
       {/* 1. MANIFESTO HEADER */}
-      <header className="mx-auto max-w-4xl px-6 pt-32 pb-20 text-center">
+      <header className="mx-auto max-w-4xl px-6 pt-32 pb-20 text-center relative z-10">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1 }}>
           <div className="mb-8 inline-flex items-center gap-3 rounded-full border border-black/5 bg-[#F6F8F6] px-4 py-2 shadow-sm">
             <Landmark size={14} className="text-[#3A4D39]" />

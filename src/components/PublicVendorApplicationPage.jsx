@@ -263,27 +263,22 @@ export default function PublicVendorApplicationPage({
   return (
     <main className={`cbx-vendor-public cbx-vendor-public--${mode}`}>
       <div className="cbx-vendor-public__frame">
-        <header className="cbx-vendor-public__nav">
-          <button type="button" className="cbx-vendor-brand" onClick={onBackHome}>
-            <span className="cbx-vendor-brand__mark">CB</span>
-            <span>
-              <strong>ChopBox</strong>
-              <small>Vendor onboarding</small>
-            </span>
-          </button>
-
-          <div className="cbx-vendor-public__nav-actions">
-            {mode === "apply" ? (
-              <button type="button" className="cbx-vendor-nav-link" onClick={onOpenStatus}>Check status</button>
-            ) : (
-              <button type="button" className="cbx-vendor-nav-link" onClick={onOpenApplicationForm}>New application</button>
-            )}
-            <button type="button" className="cbx-vendor-button cbx-vendor-button--secondary" onClick={onBackHome}>
-              <ArrowLeft size={16} strokeWidth={2} />
-              Back home
+        <div className="flex justify-end mb-8 mt-4 pt-4 relative z-20">
+          <div className="inline-flex bg-white rounded-full p-1 border border-black/5 shadow-sm">
+            <button 
+              className={`px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-colors ${mode === "apply" ? "bg-[#1A2E22] text-white" : "text-gray-500 hover:text-[#1A2E22]"}`}
+              onClick={onOpenApplicationForm}
+            >
+              New Application
+            </button>
+            <button 
+              className={`px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-colors ${mode === "status" ? "bg-[#1A2E22] text-white" : "text-gray-500 hover:text-[#1A2E22]"}`}
+              onClick={onOpenStatus}
+            >
+              Check Status
             </button>
           </div>
-        </header>
+        </div>
 
         {mode === "apply" ? (
           <div className="mb-20">

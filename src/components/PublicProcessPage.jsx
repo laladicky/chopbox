@@ -42,7 +42,14 @@ const RoleBenefit = ({ title, activeLabel, desc }) => (
 
 export default function PublicProcessPage({ onBackHome, onOpenAuth }) {
   return (
-    <div className="min-h-screen bg-[#F6F8F6] font-sans pb-24 selection:bg-[#3A4D39] selection:text-white">
+    <div className="w-full relative font-sans pb-24 selection:bg-[#3A4D39] selection:text-white overflow-hidden">
+      {/* Ambient Motifs */}
+      <div className="absolute top-60 -left-10 text-[#3A4D39] opacity-[0.03] rotate-12 pointer-events-none">
+        <Banknote size={400} strokeWidth={1} />
+      </div>
+      <div className="absolute top-[1200px] -right-20 text-[#3A4D39] opacity-[0.03] -rotate-12 pointer-events-none">
+        <MapPin size={400} strokeWidth={1} />
+      </div>
       {/* 1. HEADER */}
       <header className="mx-auto max-w-4xl px-6 pt-32 pb-20 text-center">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}>

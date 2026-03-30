@@ -6,7 +6,7 @@ export default function Auth(props) {
   return (
     <div className="flex min-h-screen bg-[#F6F8F6] selection:bg-[#3A4D39] selection:text-white">
       {/* Left panel: Auth Form centered */}
-      <div className="flex-1 flex flex-col justify-center items-center p-6 md:p-12 overflow-y-auto w-full lg:max-w-2xl relative z-10">
+      <div className="flex-1 flex flex-col justify-center items-center p-6 md:p-12 overflow-y-auto w-full lg:max-w-[500px] relative z-10 mx-auto">
          <AuthScreen {...props} />
       </div>
       

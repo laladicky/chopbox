@@ -153,14 +153,12 @@ export default function AuthScreen({
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <div className="auth-brand auth-logo-block">
-          <div className="auth-brand-mark">
-            <span className="auth-brand-name">ChopBox</span>
-          </div>
-          <div className="auth-brand-copy">
-            <h1>{authHeading(mode)}</h1>
-            {authContextLabel ? <p className="muted auth-context-note">{authContextLabel}</p> : null}
-          </div>
+        <div className="flex flex-col items-center mb-10 text-center selection:bg-[#3A4D39] selection:text-white">
+          <div className="w-12 h-12 bg-[#3A4D39] rounded-xl flex items-center justify-center text-white font-black text-sm shadow-md mb-6 cursor-pointer" onClick={() => window.location.assign("/")}>CB</div>
+          <h1 className="font-display text-[2rem] font-black uppercase italic tracking-tighter text-[#1A2E22] leading-none mb-3">
+            {authHeading(mode)}
+          </h1>
+          {authContextLabel ? <p className="text-sm font-medium text-gray-500 max-w-xs">{authContextLabel}</p> : null}
         </div>
 
         {mode !== "forgot" && allowSignup ? (

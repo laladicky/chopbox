@@ -1,13 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Lock, ShieldCheck, CheckCircle2, ArrowRight, Store, Bike, GraduationCap } from 'lucide-react';
-
-const NAV_ITEMS = [
-  { label: "Home", path: "/" },
-  { label: "Why We Exist", path: "/why-chopbox" },
-  { label: "Process", path: "/how-it-works" },
-  { label: "Vendors", path: "/vendors/apply" },
-];
+import { Lock, ShieldCheck, CheckCircle2, ArrowRight, Store, Bike, GraduationCap, Wallet } from 'lucide-react';
 
 const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigate }) => {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
@@ -42,38 +35,13 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F8F6] text-[#1A2E22] font-sans selection:bg-[#3E5C47] selection:text-white">
-      {/* --- PREMIUUM NAVBAR --- */}
-      <nav className="fixed top-0 w-full z-50 bg-[#F6F8F6]/90 backdrop-blur-xl border-b border-black/5">
-        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigateTo('/')}>
-            <div className="w-8 h-8 bg-[#3A4D39] rounded-lg flex items-center justify-center text-white font-black text-xs shadow-md">CB</div>
-            <span className="font-display font-bold text-xl tracking-tighter uppercase">ChopBox</span>
-          </div>
+    <div className="w-full relative">
+      {/* Subtle Ambient Motifs */}
+      <div className="absolute top-40 -left-20 text-[#3A4D39] opacity-[0.03] rotate-12 pointer-events-none">
+        <GraduationCap size={400} />
+      </div>
 
-          <div className="hidden md:flex items-center gap-10 text-[11px] font-black uppercase tracking-[0.15em] text-gray-400 font-display">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.path}
-                type="button"
-                onClick={() => navigateTo(item.path)}
-                className="hover:text-[#3A4D39] transition-colors"
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          <button
-            onClick={handlePrimaryClick}
-            className="rounded-full bg-[#3A4D39] text-white px-6 py-2.5 text-xs font-black uppercase tracking-widest shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
-          >
-            {isAuthenticated ? "Enter App" : "Get Started"}
-          </button>
-        </div>
-      </nav>
-
-      <main className="relative z-10">
+      <main className="relative z-10 -mt-20">
         {/* --- HERO SECTION --- */}
         <header className="pt-32 pb-20 px-6 max-w-7xl mx-auto flex items-center min-h-[85vh]">
           <div className="grid lg:grid-cols-2 gap-16 items-center text-left w-full">
