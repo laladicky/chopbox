@@ -3448,27 +3448,27 @@ export default function App() {
       );
     }
 
-    // Early handoff for signed-in users on /start:
-    // If profile is still loading, show a transfer-specific branded loader
-    // instead of the full "Loading your ChopBox account" holding page,
-    // and if profile is loaded, let the routeRedirect effect fire.
+    // Hard redirect gate for signed-in users on /start.
+    // If the user is fully active, redirect immediately without rendering.
+    // Uses window.location.replace so /start never enters browser history.
     if (pathname === "/start" && session) {
-      if (loadingApp || !profile) {
-        return <FullScreenLoader message="Connecting to your dashboard..." />;
+      if (profile?.role) {
+        const targetRoleUrl = getRoleAppUrl(profile.role, "/");
+        if (
+          targetRoleUrl &&
+          profile.onboarding_completed_at &&
+          hasAcceptedCurrentTerms(profile) &&
+          gatewayState.kind !== "onboarding_incomplete" &&
+          gatewayState.kind !== "needs_action"
+        ) {
+          window.location.replace(targetRoleUrl);
+          return null;
+        }
       }
 
-      // If the user has an active role and a role-app URL is available,
-      // they're about to be redirected. Show the handoff loader and let
-      // the routeRedirect effect (window.location.assign) fire.
-      const targetRoleUrl = getRoleAppUrl(profile.role, "/");
-      if (
-        targetRoleUrl &&
-        profile.onboarding_completed_at &&
-        hasAcceptedCurrentTerms(profile) &&
-        gatewayState.kind !== "onboarding_incomplete" &&
-        gatewayState.kind !== "needs_action"
-      ) {
-        return <FullScreenLoader message="Opening your dashboard..." />;
+      // Profile still loading — show minimal branded loader
+      if (loadingApp || !profile) {
+        return <FullScreenLoader message="Connecting to your dashboard..." />;
       }
 
       // Fall through to full gateway rendering (onboarding, terms, etc.)
