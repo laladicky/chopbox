@@ -123,6 +123,7 @@ const PublicProcessPage = lazy(() => import("./components/PublicProcessPage.jsx"
 const PublicVendorHighlightPage = lazy(() => import("./components/PublicVendorHighlightPage.jsx"));
 const OnboardingScreen = lazy(() => import("./components/OnboardingScreen.jsx"));
 const RoleGatewayScreen = lazy(() => import("./components/RoleGatewayScreen.jsx"));
+const StartLauncherScreen = lazy(() => import("./components/StartLauncherScreen.jsx"));
 const TermsPage = lazy(() => import("./components/TermsPage.jsx"));
 const TermsAcceptanceGate = lazy(() => import("./components/TermsAcceptanceGate.jsx"));
 const ProfilePage = lazy(() => import("./components/ProfilePage.jsx"));
@@ -1011,6 +1012,9 @@ export default function App() {
       return;
     }
 
+    setAuthError("");
+    setAuthMessage("");
+    setPendingVerificationEmail("");
     setGatewayRole(resolvePreferredStartRole({
       pathname: "/start",
       preferredRole,
@@ -1878,46 +1882,7 @@ export default function App() {
       setAuthError("");
       setAuthMessage("");
       setPendingVerificationEmail("");
-      const result = await signInWithPassword(email, password);
-
-      if (webAppBuild) {
-        const profileRetryAttempts = 6;
-        const profileRetryDelayMs = 200;
-
-        for (let attempt = 0; attempt < profileRetryAttempts; attempt += 1) {
-          try {
-            const nextProfile = await getMyProfile();
-            persistCachedRole(nextProfile);
-
-            const nextGatewayState = resolveGatewayRoleState({
-              session: result?.session,
-              profile: nextProfile,
-            });
-
-            if (
-              nextProfile?.role
-              && nextProfile.onboarding_completed_at
-              && hasAcceptedCurrentTerms(nextProfile)
-              && nextGatewayState.kind !== "needs_action"
-            ) {
-              const targetUrl = getRoleAppUrl(nextProfile.role, "/");
-
-              if (targetUrl) {
-                window.location.replace(targetUrl);
-                return;
-              }
-            }
-
-            break;
-          } catch {
-            if (attempt >= profileRetryAttempts - 1) {
-              break;
-            }
-
-            await new Promise((resolve) => window.setTimeout(resolve, profileRetryDelayMs));
-          }
-        }
-      }
+      await signInWithPassword(email, password);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Sign-in failed";
 
@@ -2171,13 +2136,9 @@ export default function App() {
     await signOut();
     clearCachedRole();
 
-    if (roleAppBuild && currentAppRole !== "admin") {
-      const publicSiteUrl = getPublicSiteUrl();
-      if (publicSiteUrl) {
-        window.location.assign(publicSiteUrl);
-        return;
-      }
+    if (roleAppBuild) {
       navigateTo("/");
+      return;
     }
   }
 
@@ -2203,6 +2164,11 @@ export default function App() {
     } finally {
       setAuthError("");
       setAuthMessage("");
+
+      if (roleAppBuild) {
+        navigateTo("/");
+        return;
+      }
 
       openStartGateway();
     }
@@ -3403,7 +3369,7 @@ export default function App() {
                     if (session && profile?.role && openRoleApp(profile.role, "/")) {
                       return; // Signed-in with known role: go directly to role app
                     }
-                    navigateTo("/start");
+                    openStartGateway("student");
                   }}
                   onNavigate={navigateTo}
                   onSecondaryAction={() => navigateTo("/vendors/apply")}
@@ -3420,7 +3386,7 @@ export default function App() {
 
             {pathname === "/how-it-works" && (
               <Suspense fallback={<FullScreenLoader message="Loading ChopBox..." />}>
-                <PublicProcessPage onBackHome={() => navigateTo("/")} onOpenAuth={() => navigateTo("/start")} />
+                <PublicProcessPage onBackHome={() => navigateTo("/")} onOpenAuth={() => openStartGateway("student")} />
               </Suspense>
             )}
 
@@ -3460,6 +3426,36 @@ export default function App() {
         return (
           <Suspense fallback={<FullScreenLoader message="Loading intro..." />}>
             <MicroStoryIntro onDone={completeStoryIntro} />
+          </Suspense>
+        );
+      }
+
+      if (pathname === "/start") {
+        return (
+          <Suspense fallback={<FullScreenLoader message="Loading start..." />}>
+            <StartLauncherScreen
+              selectedRole={gatewayRole}
+              onSelectRole={(role) => {
+                setAuthError("");
+                setGatewayRole(resolvePreferredStartRole({
+                  pathname: "/start",
+                  preferredRole: role,
+                  isStandalone: standaloneDisplayMode,
+                }));
+              }}
+              onContinue={() => {
+                setAuthError("");
+                setAuthMessage("");
+                setPendingVerificationEmail("");
+
+                if (!openRoleApp(gatewayRole, "/")) {
+                  setAuthError(`The ${getAppRoleLabel(gatewayRole).toLowerCase()} portal is not available right now.`);
+                }
+              }}
+              onBackHome={() => navigateTo("/")}
+              onOpenTerms={() => navigateTo("/terms")}
+              error={authError}
+            />
           </Suspense>
         );
       }

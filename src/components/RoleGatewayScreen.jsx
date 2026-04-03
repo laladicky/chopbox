@@ -74,7 +74,7 @@ function gatewayCopy(gatewayState, roleLabel) {
     tone: "success",
     badge: "Ready",
     title: `${roleLabel} role is ready`,
-    description: "Use `/start` as the safe entry point, then continue into the correct role surface with your current backend-backed state already resolved.",
+    description: "Your role is ready. Continue in the correct role portal with your current backend-backed state already resolved.",
     guidance: `Open the ${roleLabel.toLowerCase()} dashboard when you are ready to continue.`,
     primaryLabel: `Open ${roleLabel.toLowerCase()} dashboard`,
     secondaryLabel: "Settings",

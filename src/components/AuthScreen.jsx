@@ -236,7 +236,7 @@ export default function AuthScreen({
         <form onSubmit={handleSubmit}>
           {mode === "signup" && allowSignup ? (
             <>
-              {!showRoleGateway ? (
+              {!showRoleGateway && !lockedRole ? (
                 <div className="auth-role-picker">
                   {SIGNUP_ROLE_OPTIONS.map((option) => {
                     const Icon = option.icon;

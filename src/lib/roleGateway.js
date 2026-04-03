@@ -1,4 +1,4 @@
-import { currentAppRole, isRoleAppBuild, roleDashboardPath, roleFromDashboardPath, getRoleAppUrl, getPublicSiteUrl } from "./appConfig.js";
+import { currentAppRole, isRoleAppBuild, roleDashboardPath, roleFromDashboardPath, getRoleAppUrl } from "./appConfig.js";
 
 const SPECIAL_PATHS = new Set([
   "/",
@@ -15,7 +15,8 @@ const SPECIAL_PATHS = new Set([
   "/vendors/status",
 ]);
 
-const ENTRY_ROLES = new Set(["student", "vendor", "rider"]);
+const ENTRY_ROLES = new Set(["student", "vendor", "rider", "admin"]);
+const ROLE_AUTH_ENTRY_PATHS = new Set(["/", "/auth/callback", "/reset-password", "/terms"]);
 
 function vendorGatewayState(profile, dashboardPath) {
   if (profile?.vendor_status === "rejected" || profile?.vendor_rejected_at) {
@@ -128,16 +129,10 @@ export function resolveRoleRouteRedirect({
 
   if (isRoleBuild) {
     if (!session?.user) {
-      if (pathname === "/auth/callback" || pathname === "/reset-password") {
+      if (ROLE_AUTH_ENTRY_PATHS.has(pathname)) {
         return null;
       }
-      // Unauthenticated access goes to main auth with role context.
-      const publicStartUrl = getPublicSiteUrl();
-      if (publicStartUrl) {
-        const base = publicStartUrl.endsWith("/") ? `${publicStartUrl}start` : `${publicStartUrl}/start`;
-        return `${base}?role=${encodeURIComponent(appRole)}`;
-      }
-      return `/start?role=${encodeURIComponent(appRole)}`; // Fallback to path if strictly no domain configured
+      return "/";
     }
 
     if (!profile?.role) {
@@ -185,7 +180,7 @@ export function resolveRoleRouteRedirect({
     // Explicitly handle legacy redirect shims to preserve context
     if (["/student", "/vendor", "/rider", "/admin"].includes(pathname)) {
       const role = pathname.replace("/", "");
-      return `/start?role=${role}`;
+      return getRoleAppUrl(role, "/") || "/start";
     }
 
     // Redirect any other path to start gateway
@@ -208,7 +203,6 @@ export function resolveRoleRouteRedirect({
 export function resolvePreferredStartRole({
   pathname,
   preferredRole,
-  isStandalone,
 }) {
   if (isRoleAppBuild()) {
     return currentAppRole;
@@ -220,11 +214,7 @@ export function resolvePreferredStartRole({
 
   const pathRole = roleFromDashboardPath(pathname);
 
-  if (pathRole === "student") {
-    return "student";
-  }
-
-  if ((pathRole === "vendor" || pathRole === "rider") && isStandalone) {
+  if (ENTRY_ROLES.has(pathRole)) {
     return pathRole;
   }
 
