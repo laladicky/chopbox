@@ -31,6 +31,14 @@ function selectedRoleDetails(selectedRole) {
   return ROLE_OPTIONS.find((option) => option.id === selectedRole) ?? ROLE_OPTIONS[0];
 }
 
+function readRoleIntentFromQuery() {
+  if (typeof window === "undefined") {
+    return "";
+  }
+
+  return new URLSearchParams(window.location.search).get("role") ?? "";
+}
+
 export default function StartLauncherScreen({
   selectedRole,
   onSelectRole,
@@ -39,7 +47,8 @@ export default function StartLauncherScreen({
   onOpenTerms,
   error = "",
 }) {
-  const activeRole = selectedRoleDetails(selectedRole);
+  const resolvedSelectedRole = selectedRoleDetails(selectedRole || readRoleIntentFromQuery()).id;
+  const activeRole = selectedRoleDetails(resolvedSelectedRole);
 
   return (
     <main className="auth-shell">
@@ -69,7 +78,7 @@ export default function StartLauncherScreen({
               <button
                 key={option.id}
                 type="button"
-                className={selectedRole === option.id ? "role-choice active" : "role-choice"}
+                className={resolvedSelectedRole === option.id ? "role-choice active" : "role-choice"}
                 onClick={() => onSelectRole(option.id)}
               >
                 <Icon size={20} strokeWidth={2} />

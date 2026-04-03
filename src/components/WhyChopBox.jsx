@@ -153,9 +153,9 @@ const WhyChopBox = ({ onNavigate }) => {
         <button
           onClick={() => {
             if (typeof onNavigate === 'function') {
-              onNavigate("/start");
+              onNavigate("/start?role=student");
             } else {
-              window.location.assign("/start");
+              window.location.assign("/start?role=student");
             }
           }}
           className="mx-auto flex items-center gap-4 rounded-full bg-[#3A4D39] px-10 py-5 text-xs font-black uppercase tracking-[0.15em] text-white shadow-xl hover:bg-[#1A2E22] transition-colors"

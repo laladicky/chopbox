@@ -115,7 +115,7 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
               Standard wallets allow you to misuse your food budget.
             </h2>
             <p className="text-lg text-gray-500 font-medium">
-              We see am before. E do we before. <br /> Dbee for Week 1, Aunty ba by Week 3. <br /> <br /> Lock your food money den forget the 001 formations, you noe be Guardiola. <br /> ChopBox dey for you...
+              We see am before. E do we before. <br /> Dbee for Week 1, Aunty ba by Week 3.<br /> Lock your food money den forget the 001 formations, you noe be Guardiola. <br /> ChopBox dey for you...
             </p>
           </div>
         </section>
@@ -137,7 +137,7 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
                 <p className="text-gray-500 font-medium mb-8 text-sm leading-relaxed">
                   Turn your allowance into Meal Credits. Order hot food directly to Casely Hayford, Valco, or your hall without the physical queue tax.
                 </p>
-                <button onClick={() => navigateTo('/start')} className="text-[10px] font-black uppercase tracking-[0.2em] text-[#3A4D39] flex items-center gap-2">
+                <button onClick={() => navigateTo('/start?role=student')} className="text-[10px] font-black uppercase tracking-[0.2em] text-[#3A4D39] flex items-center gap-2">
                   Create Account <ArrowRight size={14} />
                 </button>
               </div>
@@ -161,7 +161,7 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
                 <p className="text-gray-500 font-medium mb-8 text-sm leading-relaxed">
                   Structured pickup zones, optimized hall drop-offs, earn tips, and verifiable earnings. <br /> No more chaotic delivery hunting.
                 </p>
-                <button onClick={() => navigateTo('/start')} className="text-[10px] font-black uppercase tracking-[0.2em] text-black flex items-center gap-2">
+                <button onClick={() => navigateTo('/start?role=rider')} className="text-[10px] font-black uppercase tracking-[0.2em] text-black flex items-center gap-2">
                   Join Fleet <ArrowRight size={14} />
                 </button>
               </div>

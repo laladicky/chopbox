@@ -27,9 +27,9 @@ export default function PublicShell({ children, isAuthenticated = false, onNavig
       setDeferredPrompt(null);
     } else {
       if (typeof onNavigate === "function") {
-        onNavigate(isAuthenticated ? "/" : "/start");
+        onNavigate(isAuthenticated ? "/start" : "/start?role=student");
       } else {
-        window.location.assign(isAuthenticated ? "/" : "/start");
+        window.location.assign(isAuthenticated ? "/start" : "/start?role=student");
       }
     }
   };

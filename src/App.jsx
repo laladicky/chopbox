@@ -888,6 +888,7 @@ function syncPageMetadata(pathname, profileRole) {
 
 export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
+  const [locationSearch, setLocationSearch] = useState(() => window.location.search);
   const [storyIntroSeen, setStoryIntroSeen] = useState(() => readMicroStoryIntroSeen());
   const [gatewayRole, setGatewayRole] = useState(() => {
     let urlRole = null;
@@ -981,10 +982,61 @@ export default function App() {
     ? (getRoleAppUrl(profile?.role, "/") || getRoleAppUrl(profile?.role, roleDashboardPath(profile?.role)))
     : "";
 
+  function resolveGatewayRoleForPath(nextPathname, nextSearch = "") {
+    const preferredRole = new URLSearchParams(nextSearch).get("role");
+    return resolvePreferredStartRole({
+      pathname: nextPathname,
+      preferredRole,
+      isStandalone: standaloneDisplayMode,
+    });
+  }
+
+  function syncLocationState(nextUrl = window.location.href) {
+    const parsedUrl = nextUrl instanceof URL
+      ? nextUrl
+      : new URL(nextUrl, window.location.origin);
+
+    setPathname(parsedUrl.pathname);
+    setLocationSearch(parsedUrl.search);
+
+    const nextPreferredRole = parsedUrl.searchParams.get("role");
+    if (nextPreferredRole || parsedUrl.pathname === "/start") {
+      setGatewayRole(resolveGatewayRoleForPath(parsedUrl.pathname, parsedUrl.search));
+    }
+  }
+
+  function buildStartPath(preferredRole = gatewayRole) {
+    const resolvedRole = resolvePreferredStartRole({
+      pathname: "/start",
+      preferredRole,
+      isStandalone: standaloneDisplayMode,
+    });
+
+    return `/start?role=${encodeURIComponent(resolvedRole)}`;
+  }
+
+  function buildTermsPath(preferredRole = gatewayRole) {
+    const resolvedRole = resolvePreferredStartRole({
+      pathname: "/terms",
+      preferredRole,
+      isStandalone: standaloneDisplayMode,
+    });
+
+    return `/terms?role=${encodeURIComponent(resolvedRole)}`;
+  }
+
   function navigateTo(nextPath) {
-    if (window.location.pathname === nextPath) return;
-    window.history.pushState({}, "", nextPath);
-    setPathname(nextPath);
+    const nextUrl = new URL(nextPath, window.location.origin);
+
+    if (
+      window.location.pathname === nextUrl.pathname
+      && window.location.search === nextUrl.search
+    ) {
+      return;
+    }
+
+    window.history.pushState({}, "", nextUrl.toString());
+    syncLocationState(nextUrl);
   }
 
   function openRoleApp(role, fallbackPath = "/") {
@@ -1001,11 +1053,17 @@ export default function App() {
   }
 
   function openStartGateway(preferredRole = gatewayRole) {
+    const nextRole = resolvePreferredStartRole({
+      pathname: "/start",
+      preferredRole,
+      isStandalone: standaloneDisplayMode,
+    });
+
     if (!webAppBuild && roleAppBuild) {
       const publicStartUrl = getPublicSiteUrl();
       if (publicStartUrl) {
         const base = publicStartUrl.endsWith("/") ? `${publicStartUrl}start` : `${publicStartUrl}/start`;
-        window.location.assign(`${base}?role=${encodeURIComponent(currentAppRole)}`);
+        window.location.assign(`${base}?role=${encodeURIComponent(nextRole)}`);
         return;
       }
       navigateTo("/");
@@ -1015,13 +1073,9 @@ export default function App() {
     setAuthError("");
     setAuthMessage("");
     setPendingVerificationEmail("");
-    setGatewayRole(resolvePreferredStartRole({
-      pathname: "/start",
-      preferredRole,
-      isStandalone: standaloneDisplayMode,
-    }));
+    setGatewayRole(nextRole);
     setStartGatewayTask(null);
-    navigateTo("/start");
+    navigateTo(buildStartPath(nextRole));
   }
 
   function currentRoleInstallScope(roleOverride = profile?.role) {
@@ -1091,7 +1145,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    const handlePopState = () => setPathname(window.location.pathname);
+    const handlePopState = () => syncLocationState();
     window.addEventListener("popstate", handlePopState);
 
     return () => {
@@ -1118,11 +1172,15 @@ export default function App() {
     }
 
     if (routeRedirect.startsWith("http")) {
-      window.location.assign(routeRedirect);
+      if (session && pathname === "/start") {
+        window.location.replace(routeRedirect);
+      } else {
+        window.location.assign(routeRedirect);
+      }
     } else {
       navigateTo(routeRedirect);
     }
-  }, [pathname, routeRedirect]);
+  }, [pathname, routeRedirect, session]);
 
   useEffect(() => {
     if (pathname !== "/start" && startGatewayTask) {
@@ -3306,7 +3364,7 @@ export default function App() {
   if (pathname === "/auth/callback") {
     return (
       <Suspense fallback={<FullScreenLoader message="Loading sign-in..." />}>
-        <AuthCallback onResolved={() => setPathname(window.location.pathname)} />
+        <AuthCallback onResolved={() => syncLocationState()} />
       </Suspense>
     );
   }
@@ -3342,14 +3400,27 @@ export default function App() {
           acceptanceChecked={termsAcceptedChecked}
           onAcceptanceCheckedChange={setTermsAcceptedChecked}
           onAccept={handleAcceptTerms}
-          onBack={() => navigateTo(session ? (webAppBuild ? "/start" : roleDashboardPath(profile?.role)) : "/")}
+          onBack={() => {
+            if (session) {
+              navigateTo(webAppBuild ? buildStartPath(profile?.role ?? gatewayRole) : roleDashboardPath(profile?.role));
+              return;
+            }
+
+            const termsRole = new URLSearchParams(locationSearch).get("role");
+            if (webAppBuild && termsRole) {
+              navigateTo(buildStartPath(termsRole));
+              return;
+            }
+
+            navigateTo("/");
+          }}
         />
       </Suspense>
     );
   }
 
   if (routeRedirect && pathname !== routeRedirect) {
-    return <FullScreenLoader message="Redirecting..." />;
+    return <FullScreenLoader message={session && pathname === "/start" ? "Opening your portal..." : "Redirecting..."} />;
   }
 
   const PUBLIC_ROUTES = ["/", "/why-chopbox", "/how-it-works", "/vendors/apply", "/vendors/status"];
@@ -3437,11 +3508,7 @@ export default function App() {
               selectedRole={gatewayRole}
               onSelectRole={(role) => {
                 setAuthError("");
-                setGatewayRole(resolvePreferredStartRole({
-                  pathname: "/start",
-                  preferredRole: role,
-                  isStandalone: standaloneDisplayMode,
-                }));
+                navigateTo(buildStartPath(role));
               }}
               onContinue={() => {
                 setAuthError("");
@@ -3453,7 +3520,7 @@ export default function App() {
                 }
               }}
               onBackHome={() => navigateTo("/")}
-              onOpenTerms={() => navigateTo("/terms")}
+              onOpenTerms={() => navigateTo(buildTermsPath(gatewayRole))}
               error={authError}
             />
           </Suspense>
@@ -3509,7 +3576,7 @@ export default function App() {
 
       // Profile still loading — show minimal branded loader
       if (loadingApp || !profile) {
-        return <FullScreenLoader message="Connecting to your dashboard..." />;
+        return <FullScreenLoader message="Opening your portal..." />;
       }
 
       // Fall through to full gateway rendering (onboarding, terms, etc.)
