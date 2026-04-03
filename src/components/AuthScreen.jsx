@@ -153,48 +153,65 @@ export default function AuthScreen({
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <div className="flex flex-col items-center mb-10 text-center selection:bg-[#3A4D39] selection:text-white">
-          <div className="w-12 h-12 bg-[#3A4D39] rounded-xl flex items-center justify-center text-white font-black text-sm shadow-md mb-6 cursor-pointer" onClick={() => window.location.assign("/")}>CB</div>
-          <h1 className="font-display text-[2rem] font-black uppercase italic tracking-tighter text-[#1A2E22] leading-none mb-3">
+        {/* 1. Brand/Logo */}
+        <div className="auth-header">
+          <div 
+            className="auth-brand-badge" 
+            onClick={() => window.location.assign("/")}
+            title="Return to home"
+          >
+            CB
+          </div>
+          
+          {/* 2. Heading & Subheading */}
+          <h1 className="selection:bg-[#3A4D39] selection:text-white">
             {authHeading(mode)}
           </h1>
-          {authContextLabel ? <p className="text-sm font-medium text-gray-500 max-w-xs">{authContextLabel}</p> : null}
+          <p className="auth-subheading">
+            {authContextLabel || (mode === "signin" ? "Enter your details to access your ChopBox account." : "Join the campus meal revolution.")}
+          </p>
         </div>
 
+        {/* 3. Auth Mode Switch (Segmented Control) */}
         {mode !== "forgot" && allowSignup ? (
-          <div className="auth-switch">
+          <div className="auth-mode-switch">
             <button
               type="button"
-              className={mode === "signin" ? "filter-chip active" : "filter-chip"}
+              className={mode === "signin" ? "active" : ""}
               onClick={() => switchMode("signin")}
             >
               Sign in
             </button>
             <button
               type="button"
-              className={mode === "signup" ? "filter-chip active" : "filter-chip"}
+              className={mode === "signup" ? "active" : ""}
               onClick={() => switchMode("signup")}
             >
               Create account
             </button>
           </div>
         ) : mode !== "forgot" ? (
-          <p className="muted auth-mode-note">
-            {lockedRole
-              ? "Use your email and password below."
-              : "Sign in to continue."}
-          </p>
+          <div className="mb-6 text-center">
+            <p className="muted">
+              {lockedRole
+                ? "Use your email and password below."
+                : "Sign in to continue."}
+            </p>
+          </div>
         ) : (
-          <p className="muted auth-mode-note">Enter your email and we will send you a secure password reset link.</p>
+          <div className="mb-6 text-center">
+            <p className="muted">Enter your email and we will send you a secure password reset link.</p>
+          </div>
         )}
 
+        {/* 4. Role Selector */}
         {showRoleGateway ? (
-          <div className="auth-role-gateway">
-            <div className="gateway-inline-heading">
-              <p className="eyebrow">Choose your account</p>
-              <p className="muted">{roleGatewaySummary(role)}</p>
+          <div className="mb-8">
+            <div className="flex flex-col items-center text-center mb-4">
+              <p className="eyebrow uppercase tracking-widest text-[0.65rem] font-bold text-chop-moss mb-1">Account Type</p>
+              <p className="text-xs text-chop-muted">{roleGatewaySummary(role)}</p>
             </div>
-            <div className="role-picker">
+            <div className="auth-role-picker">
               {SIGNUP_ROLE_OPTIONS.map((option) => {
                 const Icon = option.icon;
                 return (
@@ -204,25 +221,23 @@ export default function AuthScreen({
                     className={role === option.id ? "role-choice active" : "role-choice"}
                     onClick={() => setRole(option.id)}
                   >
-                    <Icon size={18} strokeWidth={1.9} />
-                    {option.label}
+                    <Icon size={20} strokeWidth={2} />
+                    <span className="text-[0.7rem] uppercase tracking-wider">{option.label}</span>
                   </button>
                 );
               })}
             </div>
-            <p className="message info">
-              You're setting up a {selectedRole.label.toLowerCase()} account. Existing users can sign in as usual.
-            </p>
           </div>
         ) : lockedRole ? (
-          <p className="message info">{lockedRoleMessage(mode, selectedRole.label)}</p>
+          <p className="message info text-center mb-6">{lockedRoleMessage(mode, selectedRole.label)}</p>
         ) : null}
 
-        <form className="stack" onSubmit={handleSubmit}>
+        {/* 5. Form Fields */}
+        <form onSubmit={handleSubmit}>
           {mode === "signup" && allowSignup ? (
             <>
               {!showRoleGateway ? (
-                <div className="role-picker">
+                <div className="auth-role-picker">
                   {SIGNUP_ROLE_OPTIONS.map((option) => {
                     const Icon = option.icon;
                     return (
@@ -232,8 +247,8 @@ export default function AuthScreen({
                         className={role === option.id ? "role-choice active" : "role-choice"}
                         onClick={() => setRole(option.id)}
                       >
-                        <Icon size={18} strokeWidth={1.9} />
-                        {option.label}
+                        <Icon size={20} strokeWidth={2} />
+                        <span className="text-[0.7rem] uppercase tracking-wider">{option.label}</span>
                       </button>
                     );
                   })}
@@ -277,21 +292,22 @@ export default function AuthScreen({
                 />
                 <button
                   type="button"
-                  className="secondary field-action"
+                  className="field-action"
                   onClick={() => setShowPassword((current) => !current)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? <EyeOff size={16} strokeWidth={1.9} /> : <Eye size={16} strokeWidth={1.9} />}
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </label>
           ) : null}
 
-          {mode === "signup" ? <p className="muted">Use 8+ characters, one number, and one symbol.</p> : null}
-          {mode === "forgot" ? <p className="muted">Use the same email address linked to your ChopBox account.</p> : null}
+          {mode === "signup" && (
+            <p className="muted text-[0.7rem] px-1">Use 8+ characters, one number, and one symbol.</p>
+          )}
 
-          {mode === "signup" ? (
-            <label className="terms-checkbox auth-terms-note">
+          {mode === "signup" && (
+            <label className="terms-checkbox">
               <input
                 type="checkbox"
                 checked={acceptedTerms}
@@ -300,14 +316,18 @@ export default function AuthScreen({
               <span>
                 I agree to the ChopBox Terms & Conditions.
                 {" "}
-                <button type="button" className="link-button" onClick={onOpenTerms}>
+                <button type="button" className="text-chop-moss font-bold hover:underline" onClick={onOpenTerms}>
                   Read terms
                 </button>
               </span>
             </label>
-          ) : null}
+          )}
 
-          <button type="submit" disabled={pending}>
+          <button 
+            type="submit" 
+            className="cbx-btn cbx-btn-primary w-full mt-4" 
+            disabled={pending}
+          >
             {pending
               ? mode === "signin"
                 ? "Signing in..."
@@ -322,38 +342,40 @@ export default function AuthScreen({
           </button>
         </form>
 
-        {mode === "signin" ? (
+        {/* 6. Support Text/Actions */}
+        {mode === "signin" && (
           <div className="auth-helper-row">
             <button type="button" className="link-button" onClick={() => switchMode("forgot")}>
               Forgot password?
             </button>
           </div>
-        ) : null}
+        )}
 
-        {mode === "forgot" ? (
+        {mode === "forgot" && (
           <div className="auth-helper-row">
             <button type="button" className="link-button" onClick={() => switchMode("signin")}>
               Back to sign in
             </button>
           </div>
-        ) : null}
+        )}
 
         {formError ? <p className="message error">{formError}</p> : null}
         {message ? <p className="message info">{message}</p> : null}
         {error ? <p className="message error">{error}</p> : null}
-        {verificationEmail ? (
-          <div className="auth-verification-actions">
-            <p className="muted">Verification email: {verificationEmail}</p>
+        
+        {verificationEmail && (
+          <div className="mt-8 pt-6 border-t border-gray-100 flex flex-col items-center gap-3">
+            <p className="muted text-center">Verification email: {verificationEmail}</p>
             <button
               type="button"
-              className="secondary"
+              className="cbx-btn cbx-btn-secondary cbx-btn-sm"
               onClick={() => onResendVerification?.(verificationEmail, role)}
               disabled={pending || verificationPending}
             >
               {verificationPending ? "Sending..." : "Resend verification email"}
             </button>
           </div>
-        ) : null}
+        )}
       </section>
     </main>
   );
