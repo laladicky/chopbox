@@ -115,7 +115,7 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
               Standard wallets allow you to misuse your food budget.
             </h2>
             <p className="text-lg text-gray-500 font-medium">
-              We see am before. E do we before. <br /> Dbee levels for Week 1, Aunty ba by Week 3. <br /> <br /> Lock your food money den forget the 001 formations, you noe be Guardiola 😂 <br /> ChopBox dey for you
+              We see am before. E do we before. <br /> Dbee for Week 1, Aunty ba by Week 3. <br /> <br /> Lock your food money den forget the 001 formations, you noe be Guardiola. <br /> ChopBox dey for you...
             </p>
           </div>
         </section>
@@ -186,7 +186,7 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
             {isAuthenticated ? "Enter Dashboard" : "Get Started Now"}
           </button>
           <p className="text-[10px] font-black uppercase tracking-[0.6em] text-white/30 mt-16 pt-16 border-t border-white/10">
-            ChopBox Infrastructure © 2026 <br />• University of Cape Coast
+            ChopBox © 2026 <br />• University of Cape Coast
           </p>
         </div>
       </footer>
