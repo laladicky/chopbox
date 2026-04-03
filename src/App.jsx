@@ -1878,7 +1878,35 @@ export default function App() {
       setAuthError("");
       setAuthMessage("");
       setPendingVerificationEmail("");
-      await signInWithPassword(email, password);
+      const result = await signInWithPassword(email, password);
+
+      if (webAppBuild) {
+        try {
+          const nextProfile = await getMyProfile();
+          persistCachedRole(nextProfile);
+
+          const nextGatewayState = resolveGatewayRoleState({
+            session: result?.session,
+            profile: nextProfile,
+          });
+
+          if (
+            nextProfile?.role
+            && nextProfile.onboarding_completed_at
+            && hasAcceptedCurrentTerms(nextProfile)
+            && nextGatewayState.kind !== "needs_action"
+          ) {
+            const targetUrl = getRoleAppUrl(nextProfile.role, "/");
+
+            if (targetUrl) {
+              window.location.replace(targetUrl);
+              return;
+            }
+          }
+        } catch {
+          // Fall back to the existing auth/session redirect flow.
+        }
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Sign-in failed";
 
