@@ -1881,30 +1881,41 @@ export default function App() {
       const result = await signInWithPassword(email, password);
 
       if (webAppBuild) {
-        try {
-          const nextProfile = await getMyProfile();
-          persistCachedRole(nextProfile);
+        const profileRetryAttempts = 6;
+        const profileRetryDelayMs = 200;
 
-          const nextGatewayState = resolveGatewayRoleState({
-            session: result?.session,
-            profile: nextProfile,
-          });
+        for (let attempt = 0; attempt < profileRetryAttempts; attempt += 1) {
+          try {
+            const nextProfile = await getMyProfile();
+            persistCachedRole(nextProfile);
 
-          if (
-            nextProfile?.role
-            && nextProfile.onboarding_completed_at
-            && hasAcceptedCurrentTerms(nextProfile)
-            && nextGatewayState.kind !== "needs_action"
-          ) {
-            const targetUrl = getRoleAppUrl(nextProfile.role, "/");
+            const nextGatewayState = resolveGatewayRoleState({
+              session: result?.session,
+              profile: nextProfile,
+            });
 
-            if (targetUrl) {
-              window.location.replace(targetUrl);
-              return;
+            if (
+              nextProfile?.role
+              && nextProfile.onboarding_completed_at
+              && hasAcceptedCurrentTerms(nextProfile)
+              && nextGatewayState.kind !== "needs_action"
+            ) {
+              const targetUrl = getRoleAppUrl(nextProfile.role, "/");
+
+              if (targetUrl) {
+                window.location.replace(targetUrl);
+                return;
+              }
             }
+
+            break;
+          } catch {
+            if (attempt >= profileRetryAttempts - 1) {
+              break;
+            }
+
+            await new Promise((resolve) => window.setTimeout(resolve, profileRetryDelayMs));
           }
-        } catch {
-          // Fall back to the existing auth/session redirect flow.
         }
       }
     } catch (error) {
