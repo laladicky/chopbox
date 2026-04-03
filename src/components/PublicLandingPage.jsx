@@ -58,7 +58,7 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
                 <span className="text-[#3A4D39]">Not here.</span>
               </h1>
               <p className="max-w-md text-xl md:text-2xl font-medium leading-relaxed text-gray-500 mb-10 border-l-4 border-[#3A4D39] pl-6">
-                ChopBox protects your food budget by converting cash into <strong className="text-[#1A2E22]">Locked Meal Credits</strong>. We guarantee that money meant for food is spent exclusively on food.
+                ChopBox protects your food budget by converting cash into locked <strong className="text-[#1A2E22]">Meal Credits</strong>. We ensure that money meant for food is spent exclusively on food.
               </p>
               <div className="flex flex-wrap items-center gap-4">
                 <button
@@ -102,7 +102,7 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
         <div className="border-y border-black/5 bg-white py-8 px-6">
           <div className="max-w-7xl mx-auto flex flex-wrap justify-between gap-8 md:gap-4 font-display font-black text-[11px] uppercase tracking-[0.2em] text-[#3A4D39]">
             <div className="flex items-center gap-3"><CheckCircle2 size={18} /> 100% Locked Ecosystem</div>
-            <div className="flex items-center gap-3"><CheckCircle2 size={18} /> Science Market Vendors</div>
+            <div className="flex items-center gap-3"><CheckCircle2 size={18} /> Familiar Campus Vendors</div>
             <div className="flex items-center gap-3"><CheckCircle2 size={18} /> Zero Ghost Orders</div>
             <div className="flex items-center gap-3"><CheckCircle2 size={18} /> Structured Delivery Hand-offs</div>
           </div>
@@ -115,7 +115,7 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
               Standard wallets allow you to misuse your food budget.
             </h2>
             <p className="text-lg text-gray-500 font-medium">
-              We watched students burn through their semester allowance on non-essentials in week 3. When sustenance is a variable, academic focus pays the price.
+              We see am before. E do we before. <br /> Dbee levels for Week 1, Aunty ba by Week 3. <br /> <br /> Lock your food money den forget the 001 formations, you noe be Guardiola 😂 <br /> ChopBox dey for you
             </p>
           </div>
         </section>
@@ -125,10 +125,10 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
           <div className="max-w-7xl mx-auto">
             <div className="mb-16">
               <h2 className="font-display text-4xl font-black uppercase italic tracking-tighter text-[#1A2E22]">
-                Campus Infrastructure. <br/> <span className="text-gray-400">Not just delivery.</span>
+                Campus Infrastructure. <br /> <span className="text-gray-400">Not just delivery.</span>
               </h2>
             </div>
-            
+
             <div className="grid md:grid-cols-3 gap-8">
               {/* Student Role */}
               <div className="bg-[#F6F8F6] rounded-[3rem] p-10 border border-black/5 group hover:border-[#3A4D39] transition-colors relative overflow-hidden">
@@ -147,7 +147,7 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
                 <Store size={32} className="text-[#A4C3A3] mb-8 transition-transform group-hover:scale-110" />
                 <h3 className="font-display text-2xl font-black uppercase italic tracking-tighter mb-4">For Vendors</h3>
                 <p className="text-white/70 font-medium mb-8 text-sm leading-relaxed">
-                  Zero unpaid phone orders. Every order through ChopBox is pre-funded with locked Meal Credits, meaning guaranteed payout and batch routing.
+                  Zero unpaid phone orders. <br />Every order through ChopBox is pre-funded with locked Meal Credits, meaning guaranteed payout and batch routing.
                 </p>
                 <button onClick={() => navigateTo('/vendors/apply')} className="text-[10px] font-black uppercase tracking-[0.2em] text-[#A4C3A3] flex items-center gap-2">
                   Vendor Portal <ArrowRight size={14} />
@@ -159,7 +159,7 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
                 <Bike size={32} className="text-black mb-8 transition-transform group-hover:scale-110" />
                 <h3 className="font-display text-2xl font-black uppercase italic tracking-tighter mb-4 text-[#1A2E22]">For Riders</h3>
                 <p className="text-gray-500 font-medium mb-8 text-sm leading-relaxed">
-                  Structured pickup zones at Science Market, optimized hall drop-offs, and verifiable earnings. No more chaotic delivery hunting.
+                  Structured pickup zones, optimized hall drop-offs, earn tips, and verifiable earnings. <br /> No more chaotic delivery hunting.
                 </p>
                 <button onClick={() => navigateTo('/start')} className="text-[10px] font-black uppercase tracking-[0.2em] text-black flex items-center gap-2">
                   Join Fleet <ArrowRight size={14} />
@@ -177,7 +177,7 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
         <div className="relative z-10 max-w-3xl mx-auto">
           <ShieldCheck size={48} className="text-[#A4C3A3] mx-auto mb-8" />
           <h2 className="font-display text-5xl md:text-6xl font-black uppercase italic tracking-tighter mb-10">
-            Ready to secure <br/> your meals?
+            Ready to secure <br /> your meals?
           </h2>
           <button
             onClick={handlePrimaryClick}
@@ -186,7 +186,7 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
             {isAuthenticated ? "Enter Dashboard" : "Get Started Now"}
           </button>
           <p className="text-[10px] font-black uppercase tracking-[0.6em] text-white/30 mt-16 pt-16 border-t border-white/10">
-            ChopBox Infrastructure © 2026 • University of Cape Coast
+            ChopBox Infrastructure © 2026 <br />• University of Cape Coast
           </p>
         </div>
       </footer>
