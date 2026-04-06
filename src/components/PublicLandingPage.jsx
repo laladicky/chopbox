@@ -15,6 +15,10 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import heroImg from "../assets/images/cbx-hero.png";
+import walletImg from "../assets/images/cbx-wallet.png";
+import deliveryImg from "../assets/images/cbx-delivery.png";
+
 const ROLE_CARDS = [
   {
     id: "student",
@@ -173,21 +177,21 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.6, delay: 0.08 }}
             >
-              <div className="cbx-landing-phone">
-                <div className="cbx-landing-phone__top">
-                  <span>Locked Meal Credit</span>
-                  <strong>GHS 126.00</strong>
-                </div>
-                <div className="cbx-landing-phone__flow">
-                  <div className="step complete">Top up wallet</div>
-                  <div className="step complete">Select kitchen</div>
-                  <div className="step current">Place food order</div>
-                  <div className="step">Track delivery</div>
-                </div>
-                <div className="cbx-landing-phone__chip">
-                  <Lock size={15} strokeWidth={2} />
-                  Spend restricted to approved food transactions.
-                </div>
+              <div className="cbx-landing-image-wrapper" style={{ position: 'relative', width: '100%', maxWidth: '420px', margin: '0 auto' }}>
+                <img 
+                  src={heroImg} 
+                  alt="Students eating on campus" 
+                  style={{
+                    width: '100%',
+                    borderRadius: '2.5rem',
+                    boxShadow: '0 24px 60px rgba(255, 118, 0, 0.15)',
+                    border: '8px solid white',
+                    transform: 'rotate(-2deg)',
+                    transition: 'transform 0.4s ease'
+                  }}
+                  onMouseOver={(e) => e.currentTarget.style.transform = 'rotate(0deg) scale(1.02)'}
+                  onMouseOut={(e) => e.currentTarget.style.transform = 'rotate(-2deg) scale(1)'}
+                />
               </div>
             </motion.div>
           </div>
@@ -220,6 +224,12 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
                 viewport={{ once: true, amount: 0.25 }}
                 transition={{ duration: 0.5, delay: index * 0.08 }}
               >
+                {index === 0 && (
+                  <img src={walletImg} alt="" style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '1.25rem', marginBottom: '1.5rem', border: '2px solid rgba(255,123,0,0.1)' }} />
+                )}
+                {index === 1 && (
+                  <img src={deliveryImg} alt="" style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '1.25rem', marginBottom: '1.5rem', border: '2px solid rgba(255,123,0,0.1)' }} />
+                )}
                 <div className="cbx-landing-feature-card__meta">
                   <div className="icon-wrap" aria-hidden="true">
                     <Icon size={18} strokeWidth={2} />
