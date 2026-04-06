@@ -21,79 +21,81 @@
     --color-cbx-success: #20c997;
 }
 
-:root {
-    /* Semantic system tokens */
-    --cbx-color-bg: var(--color-cbx-bg);
-    --cbx-color-surface: var(--color-cbx-surface);
-    --cbx-color-surface-2: var(--color-cbx-surface-2);
-    --cbx-color-surface-soft: var(--color-cbx-surface-soft);
-    --cbx-color-text: var(--color-cbx-text);
-    --cbx-color-text-soft: var(--color-cbx-text-soft);
-    --cbx-color-border: var(--color-cbx-border);
+@layer base {
+    :root {
+        /* Semantic system tokens */
+        --cbx-color-bg: var(--color-cbx-bg);
+        --cbx-color-surface: var(--color-cbx-surface);
+        --cbx-color-surface-2: var(--color-cbx-surface-2);
+        --cbx-color-surface-soft: var(--color-cbx-surface-soft);
+        --cbx-color-text: var(--color-cbx-text);
+        --cbx-color-text-soft: var(--color-cbx-text-soft);
+        --cbx-color-border: var(--color-cbx-border);
 
-    --cbx-color-primary: var(--color-cbx-primary);
-    --cbx-color-primary-strong: var(--color-cbx-primary-strong);
-    --cbx-color-secondary: var(--color-cbx-secondary);
-    --cbx-color-secondary-strong: var(--color-cbx-secondary-strong);
-    --cbx-color-accent: var(--color-cbx-accent);
-    --cbx-color-warning: var(--color-cbx-warning);
-    --cbx-color-danger: var(--color-cbx-danger);
-    --cbx-color-success: var(--color-cbx-success);
+        --cbx-color-primary: var(--color-cbx-primary);
+        --cbx-color-primary-strong: var(--color-cbx-primary-strong);
+        --cbx-color-secondary: var(--color-cbx-secondary);
+        --cbx-color-secondary-strong: var(--color-cbx-secondary-strong);
+        --cbx-color-accent: var(--color-cbx-accent);
+        --cbx-color-warning: var(--color-cbx-warning);
+        --cbx-color-danger: var(--color-cbx-danger);
+        --cbx-color-success: var(--color-cbx-success);
 
-    /* Typography scale */
-    --cbx-text-display-1: clamp(2.8rem, 6vw, 4.8rem);
-    --cbx-text-display-2: clamp(2.1rem, 4vw, 3.4rem);
-    --cbx-text-h1: clamp(1.75rem, 3vw, 2.4rem);
-    --cbx-text-h2: clamp(1.375rem, 2.4vw, 1.8rem);
-    --cbx-text-h3: clamp(1.1rem, 2vw, 1.35rem);
-    --cbx-text-body-lg: 1.0625rem;
-    --cbx-text-body: 1rem;
-    --cbx-text-sm: 0.875rem;
-    --cbx-text-xs: 0.75rem;
+        /* Typography scale */
+        --cbx-text-display-1: clamp(2.8rem, 6vw, 4.8rem);
+        --cbx-text-display-2: clamp(2.1rem, 4vw, 3.4rem);
+        --cbx-text-h1: clamp(1.75rem, 3vw, 2.4rem);
+        --cbx-text-h2: clamp(1.375rem, 2.4vw, 1.8rem);
+        --cbx-text-h3: clamp(1.1rem, 2vw, 1.35rem);
+        --cbx-text-body-lg: 1.0625rem;
+        --cbx-text-body: 1rem;
+        --cbx-text-sm: 0.875rem;
+        --cbx-text-xs: 0.75rem;
 
-    /* Spacing scale */
-    --cbx-space-1: 0.25rem;
-    --cbx-space-2: 0.5rem;
-    --cbx-space-3: 0.75rem;
-    --cbx-space-4: 1rem;
-    --cbx-space-5: 1.25rem;
-    --cbx-space-6: 1.5rem;
-    --cbx-space-8: 2rem;
-    --cbx-space-10: 2.5rem;
-    --cbx-space-12: 3rem;
-    --cbx-space-16: 4rem;
+        /* Spacing scale */
+        --cbx-space-1: 0.25rem;
+        --cbx-space-2: 0.5rem;
+        --cbx-space-3: 0.75rem;
+        --cbx-space-4: 1rem;
+        --cbx-space-5: 1.25rem;
+        --cbx-space-6: 1.5rem;
+        --cbx-space-8: 2rem;
+        --cbx-space-10: 2.5rem;
+        --cbx-space-12: 3rem;
+        --cbx-space-16: 4rem;
 
-    /* Radius system */
-    --cbx-radius-sm: 0.75rem;
-    --cbx-radius-md: 1rem;
-    --cbx-radius-lg: 1.25rem;
-    --cbx-radius-xl: 1.75rem;
-    --cbx-radius-2xl: 2.25rem;
-    --cbx-radius-pill: 999px;
+        /* Radius system */
+        --cbx-radius-sm: 0.75rem;
+        --cbx-radius-md: 1rem;
+        --cbx-radius-lg: 1.25rem;
+        --cbx-radius-xl: 1.75rem;
+        --cbx-radius-2xl: 2.25rem;
+        --cbx-radius-pill: 999px;
 
-    /* Shadows */
-    --cbx-shadow-sm: 0 6px 20px rgba(8, 12, 28, 0.28);
-    --cbx-shadow-md: 0 12px 32px rgba(8, 12, 28, 0.34);
-    --cbx-shadow-lg: 0 24px 60px rgba(8, 12, 28, 0.42);
-    --cbx-shadow-glow: 0 0 0 1px rgba(110, 123, 255, 0.25), 0 20px 50px rgba(110, 123, 255, 0.28);
+        /* Shadows */
+        --cbx-shadow-sm: 0 6px 20px rgba(8, 12, 28, 0.28);
+        --cbx-shadow-md: 0 12px 32px rgba(8, 12, 28, 0.34);
+        --cbx-shadow-lg: 0 24px 60px rgba(8, 12, 28, 0.42);
+        --cbx-shadow-glow: 0 0 0 1px rgba(110, 123, 255, 0.25), 0 20px 50px rgba(110, 123, 255, 0.28);
 
-    /* Controls */
-    --cbx-btn-h-sm: 2.5rem;
-    --cbx-btn-h-md: 3rem;
-    --cbx-btn-h-lg: 3.5rem;
-    --cbx-input-h: 3rem;
+        /* Controls */
+        --cbx-btn-h-sm: 2.5rem;
+        --cbx-btn-h-md: 3rem;
+        --cbx-btn-h-lg: 3.5rem;
+        --cbx-input-h: 3rem;
 
-    /* Containers */
-    --cbx-container-sm: 48rem;
-    --cbx-container-md: 64rem;
-    --cbx-container-lg: 80rem;
-    --cbx-container-xl: 92rem;
-    --cbx-gutter: clamp(1rem, 2.2vw, 2rem);
+        /* Containers */
+        --cbx-container-sm: 48rem;
+        --cbx-container-md: 64rem;
+        --cbx-container-lg: 80rem;
+        --cbx-container-xl: 92rem;
+        --cbx-gutter: clamp(1rem, 2.2vw, 2rem);
 
-    /* Motion tokens */
-    --cbx-ease-standard: cubic-bezier(0.2, 0.65, 0.2, 1);
-    --cbx-ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1);
-    --cbx-duration-fast: 140ms;
-    --cbx-duration-base: 220ms;
-    --cbx-duration-slow: 360ms;
+        /* Motion tokens */
+        --cbx-ease-standard: cubic-bezier(0.2, 0.65, 0.2, 1);
+        --cbx-ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1);
+        --cbx-duration-fast: 140ms;
+        --cbx-duration-base: 220ms;
+        --cbx-duration-slow: 360ms;
+    }
 }
