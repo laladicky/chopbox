@@ -10,6 +10,9 @@ import {
   ShieldCheck,
   Store,
   Wallet,
+  Flame,
+  UtensilsCrossed,
+  Sparkles,
 } from "lucide-react";
 
 const ROLE_CARDS = [
@@ -208,14 +211,31 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
           </div>
 
           <div className="cbx-landing-feature-grid">
-            {FEATURE_CARDS.map(({ title, body, icon: Icon }) => (
-              <article className="cbx-landing-feature-card" key={title}>
-                <div className="icon-wrap" aria-hidden="true">
-                  <Icon size={18} strokeWidth={2} />
+            {FEATURE_CARDS.map(({ title, body, icon: Icon }, index) => (
+              <motion.article
+                className="cbx-landing-feature-card"
+                key={title}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.5, delay: index * 0.08 }}
+              >
+                <div className="cbx-landing-feature-card__meta">
+                  <div className="icon-wrap" aria-hidden="true">
+                    <Icon size={18} strokeWidth={2} />
+                  </div>
+                  <span className="cbx-landing-feature-chip">
+                    {index === 0 && <UtensilsCrossed size={14} strokeWidth={2} />}
+                    {index === 1 && <Flame size={14} strokeWidth={2} />}
+                    {index === 2 && <Sparkles size={14} strokeWidth={2} />}
+                    {index === 0 && "Food wallet"}
+                    {index === 1 && "Kitchen flow"}
+                    {index === 2 && "Trust layer"}
+                  </span>
                 </div>
                 <h3>{title}</h3>
                 <p>{body}</p>
-              </article>
+              </motion.article>
             ))}
           </div>
         </section>
