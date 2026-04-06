@@ -1,4 +1,4 @@
-import { ArrowRight, Bike, GraduationCap, Shield, Store } from "lucide-react";
+import { ArrowRight, Bike, GraduationCap, Store } from "lucide-react";
 
 const ROLE_OPTIONS = [
   {
@@ -18,12 +18,6 @@ const ROLE_OPTIONS = [
     label: "Rider",
     icon: Bike,
     summary: "Claim jobs, handle deliveries, and monitor your earnings.",
-  },
-  {
-    id: "admin",
-    label: "Admin",
-    icon: Shield,
-    summary: "Review approvals, payouts, and operational incidents.",
   },
 ];
 
@@ -88,12 +82,12 @@ export default function StartLauncherScreen({
           })}
         </div>
 
-        <div className="mb-6 rounded-[2rem] border border-[#3A4D39]/12 bg-[#F6F8F6] px-5 py-4 text-left">
-          <p className="eyebrow mb-2 text-[0.65rem] font-bold uppercase tracking-widest text-chop-moss">
+        <div className="start-launcher-selected-portal mb-6 rounded-[2rem] border border-[#3A4D39]/12 bg-[#F6F8F6] px-5 py-4">
+          <p className="start-launcher-selected-label eyebrow mb-2 text-[0.65rem] font-bold uppercase tracking-widest text-chop-moss">
             Selected portal
           </p>
-          <strong className="block text-base text-chop-dark">{activeRole.label}</strong>
-          <p className="mt-1 text-sm text-chop-muted">{activeRole.summary}</p>
+          <strong className="start-launcher-selected-title block text-base text-chop-dark">{activeRole.label}</strong>
+          <p className="start-launcher-selected-summary mt-1 text-sm text-chop-muted">{activeRole.summary}</p>
         </div>
 
         <button

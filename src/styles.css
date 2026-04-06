@@ -334,23 +334,23 @@
     font-size: 0.76rem;
   }
 
-  .cbx-stack-xs > * + * {
+  .cbx-stack-xs>*+* {
     margin-top: var(--cbx-space-xs);
   }
 
-  .cbx-stack-sm > * + * {
+  .cbx-stack-sm>*+* {
     margin-top: var(--cbx-space-sm);
   }
 
-  .cbx-stack-md > * + * {
+  .cbx-stack-md>*+* {
     margin-top: var(--cbx-space-md);
   }
 
-  .cbx-stack-lg > * + * {
+  .cbx-stack-lg>*+* {
     margin-top: var(--cbx-space-lg);
   }
 
-  .cbx-stack-xl > * + * {
+  .cbx-stack-xl>*+* {
     margin-top: var(--cbx-space-xl);
   }
 
@@ -1455,7 +1455,7 @@
   gap: var(--cbx-space-lg);
 }
 
-.cbx-ops-shell > .full-width {
+.cbx-ops-shell>.full-width {
   grid-column: 1 / -1;
 }
 
@@ -1830,8 +1830,10 @@
 }
 
 .rider-delivery-card-live {
-  background: var(--cbx-color-primary) !important; /* Moss 900 */
-  color: #eff3f0 !important; /* Sage 100 */
+  background: var(--cbx-color-primary) !important;
+  /* Moss 900 */
+  color: #eff3f0 !important;
+  /* Sage 100 */
   border-color: rgba(0, 0, 0, 0.2) !important;
 }
 
@@ -2090,6 +2092,7 @@
 }
 
 @media (min-width: 768px) {
+
   .vendor-shell .operational-summary-grid,
   .rider-shell .operational-summary-grid,
   .vendor-shell .split-grid,
@@ -2120,6 +2123,7 @@
 }
 
 @media (max-width: 767px) {
+
   .vendor-shell .section-heading,
   .vendor-shell .section-title-row,
   .rider-shell .section-heading,
@@ -2260,8 +2264,10 @@
   cursor: pointer;
   transition: color 0.2s ease;
   z-index: 1;
-  min-height: auto; /* Reset global button min-height */
-  text-transform: none; /* Reset global button uppercase */
+  min-height: auto;
+  /* Reset global button min-height */
+  text-transform: none;
+  /* Reset global button uppercase */
   letter-spacing: normal;
 }
 
@@ -2291,8 +2297,10 @@
   border-radius: 1.25rem;
   cursor: pointer;
   transition: all 0.2s ease;
-  min-height: auto; /* Reset global button min-height */
-  background-color: #ffffff !important; /* Force override */
+  min-height: auto;
+  /* Reset global button min-height */
+  background-color: #ffffff !important;
+  /* Force override */
   color: var(--cbx-color-text-soft, #5e6a62) !important;
   text-transform: none !important;
   font-weight: 600 !important;
@@ -2319,6 +2327,24 @@
 
 .role-choice.active svg {
   opacity: 1;
+}
+
+.start-launcher-selected-portal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.start-launcher-selected-label,
+.start-launcher-selected-title,
+.start-launcher-selected-summary {
+  text-align: center;
+}
+
+.start-launcher-selected-summary {
+  max-width: 28ch;
+  margin-inline: auto;
 }
 
 /* — Inputs & Form — */
@@ -2518,7 +2544,7 @@
   color: var(--cbx-color-text, #1a1a1a);
 }
 
-.app-shell > p {
+.app-shell>p {
   padding: 1.5rem;
   font-size: 0.88rem;
   color: var(--cbx-color-text-soft, #5e6a62);
@@ -2865,7 +2891,7 @@ button.secondary {
   width: 100%;
 }
 
-.card > p {
+.card>p {
   font-size: 0.88rem;
   color: var(--cbx-color-text-soft, #5e6a62);
 }
@@ -2898,6 +2924,7 @@ button.secondary {
 
 /* — Reduced motion: disable loader spinners — */
 @media (prefers-reduced-motion: reduce) {
+
   .cbx-branded-loader__spinner,
   .cbx-shell-loader__spinner,
   .cbx-btn__spinner {
