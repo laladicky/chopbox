@@ -18,7 +18,7 @@
 - [x] Refactor `src/styles.css` to import and use token/primitive layers
 - [x] Add reusable UI primitive components in `src/components/ui/`
 - [x] Ensure premium icon-pack usage (lucide-react), no emoji-based UI primitives
-- [ ] Run build check to confirm compatibility
+- [x] Run build check to confirm compatibility
 
 # Shared Shell Foundation TODO
 
@@ -31,4 +31,14 @@
 - [x] Create overlay primitives (`Modal`, `Drawer`, `Toast`)
 - [x] Create UI export barrel `src/components/ui/index.js`
 - [x] Extend `src/styles/primitives.css` with shell/responsive/overlay patterns
-- [ ] Run build check for shell foundation
+- [x] Run build check for shell foundation
+
+# High-Impact Screen Rebuild TODO
+
+- [ ] Rebuild landing page presentation (`PublicLandingPage.jsx` + styles)
+- [ ] Rebuild auth/entry presentation (`AuthScreen.jsx`, `StartLauncherScreen.jsx`, `RoleGatewayScreen.jsx`)
+- [ ] Rebuild student dashboard/home presentation (`StudentDashboard.jsx`)
+- [ ] Rebuild vendor discovery/listing presentation (`StudentDashboard.jsx`, `OrderFoodThumb.jsx` as needed)
+- [ ] Rebuild wallet screen presentation (in student surface where currently implemented)
+- [ ] Rebuild order tracking flow presentation (student order-status UI blocks)
+- [ ] Build + smoke test impacted routes

@@ -1,17 +1,83 @@
-import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Lock, ShieldCheck, CheckCircle2, ArrowRight, Store, Bike, GraduationCap, Wallet } from 'lucide-react';
+import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import {
+  ArrowRight,
+  Bike,
+  CheckCircle2,
+  Compass,
+  GraduationCap,
+  Lock,
+  ShieldCheck,
+  Store,
+  Wallet,
+} from "lucide-react";
+
+const ROLE_CARDS = [
+  {
+    id: "student",
+    title: "Students",
+    summary: "Convert allowance to protected Meal Credits and order from trusted campus kitchens.",
+    cta: "Open student portal",
+    path: "/start?role=student",
+    icon: GraduationCap,
+    tone: "is-student",
+  },
+  {
+    id: "vendor",
+    title: "Vendors",
+    summary: "Receive pre-funded meal orders, manage prep flow, and settle with confidence.",
+    cta: "Apply as vendor",
+    path: "/vendors/apply",
+    icon: Store,
+    tone: "is-vendor",
+  },
+  {
+    id: "rider",
+    title: "Riders",
+    summary: "Claim structured delivery jobs, complete handoffs, and track verified earnings.",
+    cta: "Join rider fleet",
+    path: "/start?role=rider",
+    icon: Bike,
+    tone: "is-rider",
+  },
+];
+
+const PROOF_STRIP = [
+  "Food-only protected credits",
+  "Trusted campus kitchens",
+  "Structured delivery handoffs",
+  "No ghost orders",
+];
+
+const FEATURE_CARDS = [
+  {
+    title: "Locked Meal Wallet",
+    body: "Meal Credits can only be spent on approved food orders inside ChopBox.",
+    icon: Lock,
+  },
+  {
+    title: "Smart Campus Routing",
+    body: "Orders move through kitchen and rider workflows with clear status transitions.",
+    icon: Compass,
+  },
+  {
+    title: "Safety + Trust Layer",
+    body: "Every flow is designed with auditable actions and transparent support checkpoints.",
+    icon: ShieldCheck,
+  },
+];
 
 const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigate }) => {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
 
   useEffect(() => {
-    const handler = (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
+    const handler = (event) => {
+      event.preventDefault();
+      setDeferredPrompt(event);
     };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
   const handlePrimaryClick = async () => {
@@ -19,10 +85,11 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
       deferredPrompt.prompt();
       await deferredPrompt.userChoice;
       setDeferredPrompt(null);
-    } else {
-      if (typeof onPrimaryAction === "function") {
-        onPrimaryAction();
-      }
+      return;
+    }
+
+    if (typeof onPrimaryAction === "function") {
+      onPrimaryAction();
     }
   };
 
@@ -31,163 +98,160 @@ const PublicLandingPage = ({ isAuthenticated = false, onPrimaryAction, onNavigat
       onNavigate(path);
       return;
     }
+
     window.location.assign(path);
   };
 
   return (
-    <div className="w-full relative">
-      {/* Subtle Ambient Motifs */}
-      <div className="absolute top-40 -left-20 text-[#3A4D39] opacity-[0.03] rotate-12 pointer-events-none">
-        <GraduationCap size={400} />
-      </div>
+    <div className="cbx-landing">
+      <div className="cbx-landing__ambient cbx-landing__ambient--left" aria-hidden="true" />
+      <div className="cbx-landing__ambient cbx-landing__ambient--right" aria-hidden="true" />
 
-      <main className="relative z-10 -mt-20">
-        {/* --- HERO SECTION --- */}
-        <header className="pt-32 pb-20 px-6 max-w-7xl mx-auto flex items-center min-h-[85vh]">
-          <div className="grid lg:grid-cols-2 gap-16 items-center text-left w-full">
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
-              <div className="inline-flex items-center gap-2 mb-8 bg-white border border-black/5 rounded-full px-4 py-2 shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#3A4D39]">
-                  Live at UCC Campus
-                </span>
-              </div>
-              <h1 className="font-display text-5xl md:text-7xl lg:text-[5.5rem] font-black uppercase italic leading-[0.85] tracking-tighter text-[#1A2E22] mb-8">
-                Sika no <br />
-                ashi? <br />
-                <span className="text-[#3A4D39]">Not here.</span>
+      <main className="cbx-landing__main">
+        <section className="cbx-landing-hero cbx-container cbx-container-xl">
+          <div className="cbx-landing-hero__grid">
+            <motion.div
+              className="cbx-landing-hero__copy"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55 }}
+            >
+              <span className="cbx-landing-pill">
+                <span className="dot" />
+                Live across UCC food corridors
+              </span>
+
+              <h1>
+                Campus meals,
+                <br />
+                <span>budget protected.</span>
               </h1>
-              <p className="max-w-md text-xl md:text-2xl font-medium leading-relaxed text-gray-500 mb-10 border-l-4 border-[#3A4D39] pl-6">
-                ChopBox protects your food budget by converting cash into locked <strong className="text-[#1A2E22]">Meal Credits</strong>. We ensure that money meant for food is spent exclusively on food.
+
+              <p>
+                ChopBox turns your meal budget into locked credits for food only.
+                Less leakage, cleaner ordering, better daily meal control.
               </p>
-              <div className="flex flex-wrap items-center gap-4">
-                <button
-                  onClick={handlePrimaryClick}
-                  className="rounded-full bg-[#1A2E22] text-white px-8 py-4 text-sm font-black uppercase tracking-widest flex items-center gap-3 shadow-2xl hover:bg-black transition-colors"
-                >
-                  {isAuthenticated ? "Open Dashboard" : "Protect Your Semester"}
-                  <ArrowRight size={18} />
+
+              <div className="cbx-landing-hero__actions">
+                <button type="button" className="cbx-btn cbx-btn-primary cbx-btn-lg" onClick={handlePrimaryClick}>
+                  {isAuthenticated ? "Open dashboard" : "Start with ChopBox"}
+                  <ArrowRight size={16} strokeWidth={2} />
                 </button>
                 <button
-                  onClick={() => navigateTo('/how-it-works')}
-                  className="rounded-full bg-white text-[#1A2E22] border border-black/5 px-8 py-4 text-sm font-black uppercase tracking-widest hover:bg-gray-50 transition-colors"
+                  type="button"
+                  className="cbx-btn cbx-btn-secondary cbx-btn-lg"
+                  onClick={() => navigateTo("/how-it-works")}
                 >
-                  How it Works
+                  See how it works
                 </button>
               </div>
-            </motion.div>
 
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.2 }} className="relative hidden lg:block">
-              {/* Premium Visual Frame */}
-              <div className="relative w-full aspect-[4/5] bg-[#1A2E22] rounded-[3rem] shadow-3xl shadow-[#1A2E22]/20 border-[8px] border-white overflow-hidden flex flex-col justify-center items-center text-center p-12">
-                <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(white 2px, transparent 2px)', backgroundSize: '24px 24px' }} />
-                <Lock size={64} className="text-[#A4C3A3] mb-8" />
-                <h3 className="text-white font-display text-4xl font-black uppercase italic tracking-tighter leading-none mb-4">
-                  The Iron Gate
-                </h3>
-                <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/10 text-left w-full z-10">
-                  <p className="text-[#A4C3A3] text-xs font-black uppercase tracking-widest mb-2 border-b border-white/10 pb-2">Institutional Conversion</p>
-                  <div className="flex justify-between items-center text-white font-display text-2xl font-bold uppercase tracking-tight">
-                    <span>1.00 GHS</span>
-                    <ArrowRight size={20} className="text-white/40" />
-                    <span className="text-[#A4C3A3]">1.00 MC</span>
+              <div className="cbx-landing-metrics">
+                <div className="cbx-landing-metric">
+                  <Wallet size={16} strokeWidth={1.9} />
+                  <div>
+                    <strong>1 MC = 1 GHS</strong>
+                    <span>Stable, transparent conversion</span>
+                  </div>
+                </div>
+                <div className="cbx-landing-metric">
+                  <ShieldCheck size={16} strokeWidth={1.9} />
+                  <div>
+                    <strong>Backend-verified flow</strong>
+                    <span>Order and settlement integrity preserved</span>
                   </div>
                 </div>
               </div>
             </motion.div>
-          </div>
-        </header>
 
-        {/* --- VALUE / PROOF STRIP --- */}
-        <div className="border-y border-black/5 bg-white py-8 px-6">
-          <div className="max-w-7xl mx-auto flex flex-wrap justify-between gap-8 md:gap-4 font-display font-black text-[11px] uppercase tracking-[0.2em] text-[#3A4D39]">
-            <div className="flex items-center gap-3"><CheckCircle2 size={18} /> 100% Locked Ecosystem</div>
-            <div className="flex items-center gap-3"><CheckCircle2 size={18} /> Familiar Campus Vendors</div>
-            <div className="flex items-center gap-3"><CheckCircle2 size={18} /> Zero Ghost Orders</div>
-            <div className="flex items-center gap-3"><CheckCircle2 size={18} /> Structured Delivery Hand-offs</div>
-          </div>
-        </div>
-
-        {/* --- PROBLEM: ORDINARY SPENDING --- */}
-        <section className="py-24 px-6 max-w-7xl mx-auto">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="font-display text-4xl md:text-5xl font-black uppercase italic tracking-tighter text-[#1A2E22] mb-6">
-              Standard wallets allow you to misuse your food budget.
-            </h2>
-            <p className="text-lg text-gray-500 font-medium">
-              We see am before. E do we before. <br /> Dbee for Week 1, Aunty ba by Week 3.<br /> Lock your food money den forget the 001 formations, you noe be Guardiola. <br /> ChopBox dey for you...
-            </p>
+            <motion.div
+              className="cbx-landing-hero__visual"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, delay: 0.08 }}
+            >
+              <div className="cbx-landing-phone">
+                <div className="cbx-landing-phone__top">
+                  <span>Locked Meal Credit</span>
+                  <strong>GHS 126.00</strong>
+                </div>
+                <div className="cbx-landing-phone__flow">
+                  <div className="step complete">Top up wallet</div>
+                  <div className="step complete">Select kitchen</div>
+                  <div className="step current">Place food order</div>
+                  <div className="step">Track delivery</div>
+                </div>
+                <div className="cbx-landing-phone__chip">
+                  <Lock size={15} strokeWidth={2} />
+                  Spend restricted to approved food transactions.
+                </div>
+              </div>
+            </motion.div>
           </div>
         </section>
 
-        {/* --- ROLE BASED ENTRY POINTS --- */}
-        <section className="bg-white py-24 px-6 border-y border-black/5 rounded-[4rem] mx-4 sm:mx-8 mb-24">
-          <div className="max-w-7xl mx-auto">
-            <div className="mb-16">
-              <h2 className="font-display text-4xl font-black uppercase italic tracking-tighter text-[#1A2E22]">
-                Campus Infrastructure. <br /> <span className="text-gray-400">Not just delivery.</span>
-              </h2>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-8">
-              {/* Student Role */}
-              <div className="bg-[#F6F8F6] rounded-[3rem] p-10 border border-black/5 group hover:border-[#3A4D39] transition-colors relative overflow-hidden">
-                <GraduationCap size={32} className="text-[#3A4D39] mb-8 transition-transform group-hover:scale-110" />
-                <h3 className="font-display text-2xl font-black uppercase italic tracking-tighter mb-4 text-[#1A2E22]">For Students</h3>
-                <p className="text-gray-500 font-medium mb-8 text-sm leading-relaxed">
-                  Turn your allowance into Meal Credits. Order hot food directly to Casely Hayford, Valco, or your hall without the physical queue tax.
-                </p>
-                <button onClick={() => navigateTo('/start?role=student')} className="text-[10px] font-black uppercase tracking-[0.2em] text-[#3A4D39] flex items-center gap-2">
-                  Create Account <ArrowRight size={14} />
-                </button>
-              </div>
-
-              {/* Vendor Role */}
-              <div className="bg-[#1A2E22] text-white rounded-[3rem] p-10 shadow-2xl relative overflow-hidden group">
-                <Store size={32} className="text-[#A4C3A3] mb-8 transition-transform group-hover:scale-110" />
-                <h3 className="font-display text-2xl font-black uppercase italic tracking-tighter mb-4">For Vendors</h3>
-                <p className="text-white/70 font-medium mb-8 text-sm leading-relaxed">
-                  Zero unpaid phone orders. <br />Every order through ChopBox is pre-funded with locked Meal Credits, meaning guaranteed payout and batch routing.
-                </p>
-                <button onClick={() => navigateTo('/vendors/apply')} className="text-[10px] font-black uppercase tracking-[0.2em] text-[#A4C3A3] flex items-center gap-2">
-                  Vendor Portal <ArrowRight size={14} />
-                </button>
-              </div>
-
-              {/* Rider Role */}
-              <div className="bg-white rounded-[3rem] p-10 border border-black/5 group hover:border-black transition-colors relative overflow-hidden">
-                <Bike size={32} className="text-black mb-8 transition-transform group-hover:scale-110" />
-                <h3 className="font-display text-2xl font-black uppercase italic tracking-tighter mb-4 text-[#1A2E22]">For Riders</h3>
-                <p className="text-gray-500 font-medium mb-8 text-sm leading-relaxed">
-                  Structured pickup zones, optimized hall drop-offs, earn tips, and verifiable earnings. <br /> No more chaotic delivery hunting.
-                </p>
-                <button onClick={() => navigateTo('/start?role=rider')} className="text-[10px] font-black uppercase tracking-[0.2em] text-black flex items-center gap-2">
-                  Join Fleet <ArrowRight size={14} />
-                </button>
-              </div>
-            </div>
+        <section className="cbx-landing-proof">
+          <div className="cbx-container cbx-container-xl cbx-landing-proof__row">
+            {PROOF_STRIP.map((item) => (
+              <span key={item}>
+                <CheckCircle2 size={16} strokeWidth={1.9} />
+                {item}
+              </span>
+            ))}
           </div>
         </section>
 
+        <section className="cbx-landing-features cbx-container cbx-container-xl">
+          <div className="cbx-landing-heading">
+            <h2>Built as campus food infrastructure</h2>
+            <p>Not another generic wallet app. ChopBox is tuned for student food reality and campus operations.</p>
+          </div>
+
+          <div className="cbx-landing-feature-grid">
+            {FEATURE_CARDS.map(({ title, body, icon: Icon }) => (
+              <article className="cbx-landing-feature-card" key={title}>
+                <div className="icon-wrap" aria-hidden="true">
+                  <Icon size={18} strokeWidth={2} />
+                </div>
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="cbx-landing-roles cbx-container cbx-container-xl">
+          <div className="cbx-landing-heading">
+            <h2>Choose your portal</h2>
+            <p>Each role gets a focused workspace with shared design language and clear action rhythm.</p>
+          </div>
+
+          <div className="cbx-landing-role-grid">
+            {ROLE_CARDS.map(({ id, title, summary, cta, path, icon: Icon, tone }) => (
+              <article className={`cbx-landing-role-card ${tone}`} key={id}>
+                <div className="cbx-landing-role-card__icon">
+                  <Icon size={20} strokeWidth={2} />
+                </div>
+                <h3>{title}</h3>
+                <p>{summary}</p>
+                <button type="button" onClick={() => navigateTo(path)}>
+                  {cta}
+                  <ArrowRight size={14} strokeWidth={2} />
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
       </main>
 
-      {/* --- FOOTER CTA --- */}
-      <footer className="bg-[#1A2E22] py-24 px-6 text-center text-white relative z-10 overflow-hidden">
-        <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(white 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
-        <div className="relative z-10 max-w-3xl mx-auto">
-          <ShieldCheck size={48} className="text-[#A4C3A3] mx-auto mb-8" />
-          <h2 className="font-display text-5xl md:text-6xl font-black uppercase italic tracking-tighter mb-10">
-            Ready to secure <br /> your meals?
-          </h2>
-          <button
-            onClick={handlePrimaryClick}
-            className="rounded-full bg-white text-[#1A2E22] px-10 py-5 text-sm font-black uppercase tracking-widest shadow-2xl hover:bg-[#F6F8F6] transition-colors"
-          >
-            {isAuthenticated ? "Enter Dashboard" : "Get Started Now"}
+      <footer className="cbx-landing-footer">
+        <div className="cbx-container cbx-container-md">
+          <ShieldCheck size={34} strokeWidth={1.8} />
+          <h2>Secure your food budget for the semester</h2>
+          <p>Open your ChopBox portal and keep every cedi aligned with actual meals.</p>
+          <button type="button" className="cbx-btn cbx-btn-secondary cbx-btn-lg" onClick={handlePrimaryClick}>
+            {isAuthenticated ? "Enter dashboard" : "Get started"}
           </button>
-          <p className="text-[10px] font-black uppercase tracking-[0.6em] text-white/30 mt-16 pt-16 border-t border-white/10">
-            ChopBox © 2026 <br />• University of Cape Coast
-          </p>
         </div>
       </footer>
     </div>
