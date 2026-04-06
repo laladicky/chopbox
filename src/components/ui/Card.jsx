@@ -1,50 +1,30 @@
-import React, { forwardRef } from "react";
-import { cx } from "./cx.js";
+import React from "react";
 
-const CARD_VARIANTS = {
-  default: "cbx-card-default",
-  elevated: "cbx-card-elevated",
+function cx(...classes) {
+  return classes.filter(Boolean).join(" ");
+}
+
+const TONE_CLASS = {
+  base: "",
   soft: "cbx-card-soft",
+  elevated: "cbx-card-elevated",
 };
 
-const CARD_PADDINGS = {
-  none: "cbx-card-padding-none",
-  sm: "cbx-card-padding-sm",
-  md: "cbx-card-padding-md",
-  lg: "cbx-card-padding-lg",
-  default: "",
-};
-
-const Card = forwardRef(function Card({
-  as: Component = "div",
-  children,
-  variant = "default",
-  state = "default",
-  padding = "default",
+export default function Card({
+  as: Component = "section",
+  tone = "base",
+  interactive = false,
   className = "",
+  children,
   ...props
-}, ref) {
-  const resolvedVariant = CARD_VARIANTS[variant] ?? CARD_VARIANTS.default;
-  const resolvedPadding = CARD_PADDINGS[padding] ?? CARD_PADDINGS.default;
-
+}) {
   return (
     <Component
-      ref={ref}
-      className={cx(
-        "cbx-card relative",
-        state === "interactive" && "cursor-pointer",
-        resolvedVariant,
-        resolvedPadding,
-        className,
-      )}
-      data-state={state}
+      className={cx("cbx-card", TONE_CLASS[tone], className)}
+      data-state={interactive ? "interactive" : undefined}
       {...props}
     >
       {children}
     </Component>
   );
-});
-
-Card.displayName = "Card";
-
-export default Card;
+}

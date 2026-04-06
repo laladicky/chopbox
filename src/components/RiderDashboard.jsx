@@ -9,6 +9,7 @@ import {
   formatIssueType,
   latestOrderIssueForOrder,
 } from "../lib/issues.js";
+import Navbar from "./Navbar.jsx";
 import OrderFoodThumb from "./OrderFoodThumb.jsx";
 import { AppShell, Badge, Button, Card } from "./ui/index.js";
 import { cx } from "./ui/cx.js";
@@ -222,8 +223,8 @@ function batchRunSize(order, orders) {
   if (!order.rider_profile_id) return 1;
   return (orders ?? []).filter((candidate) => (
     candidate.rider_profile_id === order.rider_profile_id
-      && candidate.vendor_profile_id === order.vendor_profile_id
-      && ACTIVE_DELIVERY_STATUSES.has(candidate.status)
+    && candidate.vendor_profile_id === order.vendor_profile_id
+    && ACTIVE_DELIVERY_STATUSES.has(candidate.status)
   )).length;
 }
 
@@ -510,6 +511,18 @@ export default function RiderDashboard({
   onTransition,
   onConfirmDelivery,
   actionPending,
+  profileName = "Rider",
+  profileUsername = "",
+  profileAvatarUrl = "",
+  unreadNotificationCount = 0,
+  notificationsOpen = false,
+  refreshPending = false,
+  onToggleNotifications = () => { },
+  onRefresh = () => { },
+  onOpenProfile = () => { },
+  onOpenSupport = () => { },
+  onOpenTerms = () => { },
+  onSignOut = () => { },
 }) {
   const [pickupCodes, setPickupCodes] = useState({});
   const [arrivedOrders, setArrivedOrders] = useState({});
@@ -541,270 +554,118 @@ export default function RiderDashboard({
 
   return (
     <AppShell variant="surface" contentWidth="wide" className="cbx-ops-app">
+      <Navbar
+        roleLabel="Rider Dashboard"
+        profileName={profileName}
+        profileUsername={profileUsername}
+        profileAvatarUrl={profileAvatarUrl}
+        unreadNotificationCount={unreadNotificationCount}
+        notificationsOpen={notificationsOpen}
+        refreshPending={refreshPending}
+        onToggleNotifications={onToggleNotifications}
+        onRefresh={onRefresh}
+        onOpenProfile={onOpenProfile}
+        onOpenSupport={onOpenSupport}
+        onOpenTerms={onOpenTerms}
+        onSignOut={onSignOut}
+      />
       <section className="grid-role rider-shell cbx-ops-shell cbx-ops-shell--rider">
 
-      {/* ─── RIDER HUB HERO ─── */}
-      <OpsPanel className={cx("hero-card full-width rider-hero-card cbx-ops-hero cbx-ops-hero--rider", isOnline ? "rider-hero-card--online" : "rider-hero-card--offline")} variant="elevated" as="article">
-        <p className={cx("eyebrow rider-hero-eyebrow", !isOnline && "rider-hero-eyebrow--offline")}>Rider Hub</p>
-        <div className="section-heading rider-hero-layout">
-          <div className="rider-hero-copy">
-            <div className="rider-hero-title-row">
-              <div className={cx("rider-hero-dot", isOnline ? "rider-hero-dot--online" : "rider-hero-dot--offline")} />
-              <h1 className={cx("rider-hero-title", !isOnline && "rider-hero-title--offline")}>{isOnline ? "Ready to move" : "Go online to receive jobs"}</h1>
+        {/* ─── RIDER HUB HERO ─── */}
+        <OpsPanel className={cx("hero-card full-width rider-hero-card cbx-ops-hero cbx-ops-hero--rider", isOnline ? "rider-hero-card--online" : "rider-hero-card--offline")} variant="elevated" as="article">
+          <p className={cx("eyebrow rider-hero-eyebrow", !isOnline && "rider-hero-eyebrow--offline")}>Rider Hub</p>
+          <div className="section-heading rider-hero-layout">
+            <div className="rider-hero-copy">
+              <div className="rider-hero-title-row">
+                <div className={cx("rider-hero-dot", isOnline ? "rider-hero-dot--online" : "rider-hero-dot--offline")} />
+                <h1 className={cx("rider-hero-title", !isOnline && "rider-hero-title--offline")}>{isOnline ? "Ready to move" : "Go online to receive jobs"}</h1>
+              </div>
+              <p className="rider-hero-note">
+                {isOnline
+                  ? activeDeliveries.length > 0
+                    ? `${activeDeliveries.length} active · ${sortedIncomingOrders.length} incoming job${sortedIncomingOrders.length === 1 ? "" : "s"}`
+                    : sortedIncomingOrders.length > 0
+                      ? `${sortedIncomingOrders.length} job${sortedIncomingOrders.length === 1 ? "" : "s"} available to claim`
+                      : "Ready — no jobs yet"
+                  : "You are not visible to the dispatch system"}
+              </p>
             </div>
-            <p className="rider-hero-note">
-              {isOnline
-                ? activeDeliveries.length > 0
-                  ? `${activeDeliveries.length} active · ${sortedIncomingOrders.length} incoming job${sortedIncomingOrders.length === 1 ? "" : "s"}`
-                  : sortedIncomingOrders.length > 0
-                    ? `${sortedIncomingOrders.length} job${sortedIncomingOrders.length === 1 ? "" : "s"} available to claim`
-                    : "Ready — no jobs yet"
-                : "You are not visible to the dispatch system"}
-            </p>
+            <div className="rider-hero-side">
+              <Button
+                type="button"
+                variant={isOnline ? "secondary" : "primary"}
+                size="lg"
+                className={cx("rider-online-toggle", isOnline && "rider-online-toggle--online")}
+                onClick={onToggleOnline}
+                state={actionPending ? "loading" : "default"}
+                disabled={actionPending || !isVerified}
+              >
+                <Bike size={15} strokeWidth={1.9} />
+                {actionPending ? "Updating..." : isOnline ? "Go offline" : "Go online"}
+              </Button>
+              <div className="pill-row rider-hero-badges">
+                <RiderStatusBadge variant="trust" tone={isVerified ? "success" : "danger"}>{statusLabel}</RiderStatusBadge>
+                <RiderStatusBadge>{activeDeliveries.length}/{riderCapacityLimit} active</RiderStatusBadge>
+              </div>
+            </div>
           </div>
-          <div className="rider-hero-side">
-            <Button
-              type="button"
-              variant={isOnline ? "secondary" : "primary"}
-              size="lg"
-              className={cx("rider-online-toggle", isOnline && "rider-online-toggle--online")}
-              onClick={onToggleOnline}
-              state={actionPending ? "loading" : "default"}
-              disabled={actionPending || !isVerified}
+          <div className="order-flow rider-hero-flow">
+            <span className="rider-hero-flow-step rider-hero-flow-step--accent"><Bike size={14} strokeWidth={1.9} />Claim</span>
+            <span><Truck size={14} strokeWidth={1.9} />Deliver</span>
+            <span className="rider-hero-flow-step rider-hero-flow-step--success"><HandCoins size={14} strokeWidth={1.9} />Earn</span>
+          </div>
+        </OpsPanel>
+
+        {/* ─── VERIFICATION BANNER ─── */}
+        {!isVerified ? (
+          <OpsPanel className="full-width" as="article">
+            <p className={verificationStatus === "rejected" ? "message error" : "message info"}>{verificationMessage}</p>
+          </OpsPanel>
+        ) : null}
+
+        {/* ─── EARNINGS STRIP ─── */}
+        <OpsPanel className="full-width operational-strip cbx-ops-summary-strip" as="article">
+          {cards.map(({ id, label, value, hint, icon: Icon }) => (
+            <div
+              className={cx(
+                "nested summary-tile cbx-ops-summary-tile",
+                id === "available" && "cbx-ops-summary-tile--success",
+                id === "today" && todayEarnings > 0 && "cbx-ops-summary-tile--warning",
+              )}
+              key={id}
             >
-              <Bike size={15} strokeWidth={1.9} />
-              {actionPending ? "Updating..." : isOnline ? "Go offline" : "Go online"}
-            </Button>
-            <div className="pill-row rider-hero-badges">
-              <RiderStatusBadge variant="trust" tone={isVerified ? "success" : "danger"}>{statusLabel}</RiderStatusBadge>
-              <RiderStatusBadge>{activeDeliveries.length}/{riderCapacityLimit} active</RiderStatusBadge>
+              <div className="row-inline">
+                <span className="eyebrow-label">{label}</span>
+                <Icon size={16} strokeWidth={1.9} className="section-icon" />
+              </div>
+              <strong className={cx(
+                "cbx-ops-summary-value",
+                id === "available" && "cbx-ops-summary-value--success",
+                id === "today" && todayEarnings > 0 && "cbx-ops-summary-value--warning",
+              )}>
+                {value}
+              </strong>
+              <span className="muted">{hint}</span>
             </div>
-          </div>
-        </div>
-        <div className="order-flow rider-hero-flow">
-          <span className="rider-hero-flow-step rider-hero-flow-step--accent"><Bike size={14} strokeWidth={1.9} />Claim</span>
-          <span><Truck size={14} strokeWidth={1.9} />Deliver</span>
-          <span className="rider-hero-flow-step rider-hero-flow-step--success"><HandCoins size={14} strokeWidth={1.9} />Earn</span>
-        </div>
-      </OpsPanel>
-
-      {/* ─── VERIFICATION BANNER ─── */}
-      {!isVerified ? (
-        <OpsPanel className="full-width" as="article">
-          <p className={verificationStatus === "rejected" ? "message error" : "message info"}>{verificationMessage}</p>
+          ))}
         </OpsPanel>
-      ) : null}
 
-      {/* ─── EARNINGS STRIP ─── */}
-      <OpsPanel className="full-width operational-strip cbx-ops-summary-strip" as="article">
-        {cards.map(({ id, label, value, hint, icon: Icon }) => (
-          <div
-            className={cx(
-              "nested summary-tile cbx-ops-summary-tile",
-              id === "available" && "cbx-ops-summary-tile--success",
-              id === "today" && todayEarnings > 0 && "cbx-ops-summary-tile--warning",
-            )}
-            key={id}
-          >
-            <div className="row-inline">
-              <span className="eyebrow-label">{label}</span>
-              <Icon size={16} strokeWidth={1.9} className="section-icon" />
+        {/* ─── ACTIVE RUN (if any active deliveries) ─── */}
+        {activeDeliveries.length > 0 ? (
+          <OpsPanel className="full-width rider-active-run-shell" variant="soft" as="article">
+            <div className="section-title-row">
+              <div>
+                <p className="eyebrow-label rider-run-eyebrow">On the run</p>
+                <h2 className="heading-with-icon">
+                  <Truck size={17} strokeWidth={1.9} />
+                  Active deliveries
+                </h2>
+              </div>
+              <RiderStatusBadge tone="accent">{activeDeliveries.length} active</RiderStatusBadge>
             </div>
-            <strong className={cx(
-              "cbx-ops-summary-value",
-              id === "available" && "cbx-ops-summary-value--success",
-              id === "today" && todayEarnings > 0 && "cbx-ops-summary-value--warning",
-            )}>
-              {value}
-            </strong>
-            <span className="muted">{hint}</span>
-          </div>
-        ))}
-      </OpsPanel>
-
-      {/* ─── ACTIVE RUN (if any active deliveries) ─── */}
-      {activeDeliveries.length > 0 ? (
-        <OpsPanel className="full-width rider-active-run-shell" variant="soft" as="article">
-          <div className="section-title-row">
-            <div>
-              <p className="eyebrow-label rider-run-eyebrow">On the run</p>
-              <h2 className="heading-with-icon">
-                <Truck size={17} strokeWidth={1.9} />
-                Active deliveries
-              </h2>
-            </div>
-            <RiderStatusBadge tone="accent">{activeDeliveries.length} active</RiderStatusBadge>
-          </div>
-          {activeDeliveries.length > 0 ? (
-            <CurrentRunCard orders={activeDeliveries} activeTab={activeTab} canAddToRun={canAddToRun} />
-          ) : null}
-          <div className="list cards rider-grid">
-            {activeDeliveries.map((order) => {
-              const earning = findOrderEarning(earnings, order.id);
-              const pickupCode = pickupCodes[order.id] ?? "";
-              const pinValue = (pins.entered[order.id] ?? pins.generated[order.id] ?? "").trim();
-              return (
-                <DeliveryCard
-                  key={order.id}
-                  order={order}
-                  issue={issueByOrderId.get(order.id)}
-                  earning={earning}
-                  batchSize={batchRunSize(order, orders)}
-                  hasArrived={Boolean(arrivedOrders[order.id])}
-                  pickupCode={pickupCode}
-                  pinValue={pinValue}
-                  onMarkArrived={(orderId) => { setArrivedOrders((current) => ({ ...current, [orderId]: true })); }}
-                  onPickupCodeChange={(value) => {
-                    const nextValue = value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
-                    setPickupCodes((current) => ({ ...current, [order.id]: nextValue }));
-                  }}
-                  onPinChange={onPinChange}
-                  onConfirmPickup={onConfirmPickup}
-                  onTransition={onTransition}
-                  onConfirmDelivery={onConfirmDelivery}
-                  actionPending={actionPending}
-                />
-              );
-            })}
-          </div>
-        </OpsPanel>
-      ) : null}
-
-      {/* ─── JOBS + COMPLETED TABS ─── */}
-      <OpsPanel className="full-width" as="article">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow-label">Job queue</p>
-            <h2 className="heading-with-icon">
-              <Bike size={17} strokeWidth={1.9} />
-              {activeTabTitle}
-            </h2>
-          </div>
-          <RiderStatusBadge>
-            {activeTab === "incoming" ? sortedIncomingOrders.length : activeTab === "active" ? activeDeliveries.length : completedDeliveries.length}
-          </RiderStatusBadge>
-        </div>
-
-        <div className="sub-tabs">
-          <button type="button" className={`tab-chip ${activeTab === "incoming" ? "active" : ""}`} onClick={() => setActiveTab("incoming")}>
-            <Bike size={14} strokeWidth={1.9} />
-            Available {sortedIncomingOrders.length > 0 ? `(${sortedIncomingOrders.length})` : ""}
-          </button>
-          <button type="button" className={`tab-chip ${activeTab === "active" ? "active" : ""}`} onClick={() => setActiveTab("active")}>
-            <Truck size={14} strokeWidth={1.9} />
-            Active {activeDeliveries.length > 0 ? `(${activeDeliveries.length})` : ""}
-          </button>
-          <button type="button" className={`tab-chip ${activeTab === "completed" ? "active" : ""}`} onClick={() => setActiveTab("completed")}>
-            <CheckCircle2 size={14} strokeWidth={1.9} />
-            Completed {completedDeliveries.length > 0 ? `(${completedDeliveries.length})` : ""}
-          </button>
-        </div>
-
-        {/* ── Incoming jobs ── */}
-        <div className="view-pane" hidden={activeTab !== "incoming"} aria-hidden={activeTab !== "incoming"}>
-          {!isOnline ? (
-            <div className="empty-state compact">
-              <strong>You're offline</strong>
-              <p>Go online to see and claim available delivery jobs.</p>
-            </div>
-          ) : sortedIncomingOrders.length === 0 ? (
-            <div className="empty-state compact">
-              <strong>No jobs right now</strong>
-              <p>Pickup-ready orders from nearby vendors will appear here when available.</p>
-            </div>
-          ) : (
-            <div className="list cards rider-grid">
-              {sortedIncomingOrders.map((job) => {
-                const isAddToRun = job.batch_mode === "add_to_run";
-                const jobBatchSize = projectedBatchSize(job, activeBatchOrder, orders);
-                const distance = job.distance_km ?? job.pickup_distance_km ?? job.vendor_distance_km;
-
-                return (
-                  <OpsPanel
-                    className={cx("nested operational-card rider-job-card", isAddToRun && "rider-job-card-batch")}
-                    key={job.id}
-                    variant={isAddToRun ? "elevated" : "default"}
-                  >
-                    <div className="card-topline order-card-topline">
-                      <div className="order-card-heading">
-                        <OrderFoodThumb order={job} compact />
-                        <div className="order-card-heading-copy">
-                          <div className="row-inline">
-                            {isAddToRun ? (
-                              <RiderStatusBadge tone="accent">Add to run</RiderStatusBadge>
-                            ) : (
-                              <RiderStatusBadge>New job</RiderStatusBadge>
-                            )}
-                            <strong>{displayOrderCode(job)}</strong>
-                          </div>
-                          <strong className="operational-primary-label">
-                            {job.vendor_profile?.business_name || job.vendor_profile?.full_name || "Vendor"}
-                          </strong>
-                        </div>
-                      </div>
-                      <strong className="order-card-value cbx-ops-summary-value cbx-ops-summary-value--success">{formatGhs(job.delivery_fee_mc ?? 0)}</strong>
-                    </div>
-
-                    <div className="operational-summary-grid">
-                      <div className="surface-strip operational-summary-cell">
-                        <span className="eyebrow-label">Pickup</span>
-                        <strong>{job.vendor_profile?.campus || "Pickup point"}</strong>
-                      </div>
-                      {formatDropoffTitle(job) ? (
-                        <div className="surface-strip operational-summary-cell">
-                          <span className="eyebrow-label">Dropoff</span>
-                          <strong>{formatDropoffTitle(job)}</strong>
-                        </div>
-                      ) : null}
-                      <div className="surface-strip operational-summary-cell">
-                        <span className="eyebrow-label">Earnings</span>
-                        <strong className="cbx-ops-summary-value cbx-ops-summary-value--success">{formatGhs(job.delivery_fee_mc ?? 0)}</strong>
-                      </div>
-                      {distance != null ? (
-                        <div className="surface-strip operational-summary-cell">
-                          <span className="eyebrow-label">Distance</span>
-                          <strong>{Number(distance).toFixed(1)} km</strong>
-                        </div>
-                      ) : null}
-                    </div>
-
-                    {isAddToRun ? (
-                      <p className="muted">
-                        Batch run — adds to your current {activeBatchOrder ? runVendorLabel([activeBatchOrder]) : "run"} ({jobBatchSize} orders total).
-                      </p>
-                    ) : null}
-
-                    {job.needs_admin_attention ? (
-                      <p className="message info">{job.admin_attention_note || "This job has been flagged for admin attention."}</p>
-                    ) : null}
-
-                    <div className="actions">
-                      <Button
-                        type="button"
-                        onClick={() => onClaimJob(job.id)}
-                        size="lg"
-                        state={actionPending ? "loading" : "default"}
-                        disabled={actionPending || activeDeliveries.length >= riderCapacityLimit}
-                      >
-                        <Bike size={15} strokeWidth={1.9} />
-                        {actionPending ? "Claiming..." : isAddToRun ? "Add to run" : "Claim job"}
-                      </Button>
-                    </div>
-                  </OpsPanel>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* ── Active deliveries tab ── */}
-        <div className="view-pane" hidden={activeTab !== "active"} aria-hidden={activeTab !== "active"}>
-          {activeDeliveries.length === 0 ? (
-            <div className="empty-state compact">
-              <strong>No active deliveries right now</strong>
-              <p>Claimed deliveries stay here until the handoff is complete.</p>
-            </div>
-          ) : (
+            {activeDeliveries.length > 0 ? (
+              <CurrentRunCard orders={activeDeliveries} activeTab={activeTab} canAddToRun={canAddToRun} />
+            ) : null}
             <div className="list cards rider-grid">
               {activeDeliveries.map((order) => {
                 const earning = findOrderEarning(earnings, order.id);
@@ -834,158 +695,325 @@ export default function RiderDashboard({
                 );
               })}
             </div>
-          )}
-        </div>
-
-        {/* ── Completed deliveries tab ── */}
-        <div className="view-pane" hidden={activeTab !== "completed"} aria-hidden={activeTab !== "completed"}>
-          {completedDeliveries.length === 0 ? (
-            <div className="empty-state compact">
-              <strong>No completed deliveries yet</strong>
-              <p>Your completed, cancelled, and failed deliveries will appear here.</p>
-            </div>
-          ) : (
-            <div className="list cards rider-grid">
-              {completedDeliveries.map((order) => {
-                const earning = findOrderEarning(earnings, order.id);
-                const dropoffTitle = formatDropoffTitle(order);
-                const dropoffMeta = formatDropoffMeta(order, { includeCode: false });
-                return (
-                  <OpsPanel className="nested operational-card rider-history-card" key={order.id}>
-                    <div className="card-topline order-card-topline">
-                      <div className="order-card-heading">
-                        <OrderFoodThumb order={order} compact />
-                        <div className="order-card-heading-copy">
-                          <div className="row-inline">
-                            <RiderStatusBadge tone={statusTone(order.status)}>{orderStatusLabel(order.status)}</RiderStatusBadge>
-                            <strong>{displayOrderCode(order)}</strong>
-                          </div>
-                          <p className="muted">
-                            {order.delivered_at
-                              ? `Completed ${formatDateTime(order.delivered_at)}`
-                              : `Updated ${formatDateTime(order.cancelled_at || order.rejected_at || order.placed_at)}`}
-                          </p>
-                        </div>
-                      </div>
-                      <strong className="order-card-value">{formatGhs(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}</strong>
-                    </div>
-                    <div className="detail-list compact">
-                      <div className="detail-row">
-                        <span>Customer</span>
-                        <strong>{customerLabel(order)}</strong>
-                      </div>
-                      <div className="detail-row">
-                        <span>Vendor</span>
-                        <strong>{vendorName(order)}</strong>
-                      </div>
-                      {dropoffTitle ? (
-                        <div className="detail-row">
-                          <span>Dropoff</span>
-                          <strong>{dropoffTitle}</strong>
-                        </div>
-                      ) : null}
-                    </div>
-                    {dropoffMeta ? <p className="muted">{dropoffMeta}</p> : null}
-                    {issueByOrderId.get(order.id) ? (
-                      <p className="message info">
-                        Student reported {formatIssueType(issueByOrderId.get(order.id).issue_type).toLowerCase()}. Status: {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
-                      </p>
-                    ) : null}
-                  </OpsPanel>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </OpsPanel>
-
-      {/* ─── EARNINGS & PAYOUTS ─── */}
-      <OpsPanel className="full-width" as="article">
-        <div className="section-title-row">
-          <div>
-            <p className="eyebrow-label">Earnings & payouts</p>
-            <h2 className="heading-with-icon">
-              <HandCoins size={17} strokeWidth={1.9} />
-              Withdraw earnings
-            </h2>
-          </div>
-          <Button type="button" size="lg" onClick={() => onRequestPayout(earningsSummary.available)} state={actionPending ? "loading" : "default"} disabled={actionPending || !isPayoutEligible}>
-            <HandCoins size={15} strokeWidth={1.9} />
-            {actionPending ? "Submitting..." : activePayoutRequest ? "Request pending" : "Request payout"}
-          </Button>
-        </div>
-
-        {/* Payout progress bar */}
-        {payoutMinimumMc > 0 ? (
-          <div className="rider-payout-progress">
-            <div className="rider-payout-progress__meta">
-              <span>Payout threshold progress</span>
-              <span>{payoutProgress}%</span>
-            </div>
-            <progress
-              className={cx("rider-payout-progress__track", payoutProgress >= 100 && "rider-payout-progress__track--success")}
-              value={payoutProgress}
-              max="100"
-            />
-          </div>
+          </OpsPanel>
         ) : null}
 
-        <div className="split-grid">
-          <div className="surface-strip cbx-ops-stat-callout cbx-ops-stat-callout--success">
-            <span className="eyebrow-label">Available</span>
-            <strong className="cbx-ops-summary-value cbx-ops-summary-value--success">GHS {formatAmount(earningsSummary.available)}</strong>
-            <span className="muted">Ready for payout</span>
-          </div>
-          <div className="surface-strip">
-            <span className="eyebrow-label">Pending</span>
-            <strong>GHS {formatAmount(earningsSummary.pending)}</strong>
-            <span className="muted">Released after review</span>
-          </div>
-          <div className="surface-strip">
-            <span className="eyebrow-label">Threshold</span>
-            <strong>GHS {formatAmount(payoutMinimumMc)}</strong>
-            <span className="muted">
-              {activePayoutRequest
-                ? `${payoutStatusLabel(activePayoutRequest.status)} request in review`
-                : isPayoutEligible
-                  ? "Eligible now"
-                  : `GHS ${formatAmount(payoutShortfall)} more needed`}
-            </span>
-          </div>
-        </div>
-
-        {activePayoutRequest ? (
-          <p className="message info">A payout request is in review. Submit another once it resolves.</p>
-        ) : null}
-        {!emailVerified ? (
-          <p className="message info">Verify your email to unlock payout requests.</p>
-        ) : null}
-        {earningsSummary.available === 0 && earningsSummary.pending === 0 ? (
-          <div className="empty-state compact">
-            <strong>No earnings yet</strong>
-            <p>Completed deliveries unlock rider earnings here after review.</p>
-          </div>
-        ) : null}
-
-        <div className="compact-list">
-          {payoutRequests.length === 0 ? (
-            <div className="empty-state compact">
-              <strong>No payout history</strong>
-              <p>Submitted payout requests will appear here.</p>
+        {/* ─── JOBS + COMPLETED TABS ─── */}
+        <OpsPanel className="full-width" as="article">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow-label">Job queue</p>
+              <h2 className="heading-with-icon">
+                <Bike size={17} strokeWidth={1.9} />
+                {activeTabTitle}
+              </h2>
             </div>
-          ) : (
-            payoutRequests.slice(0, 6).map((request) => (
-              <div className="compact-row" key={request.id}>
-                <div>
-                  <strong>{payoutStatusLabel(request.status)}</strong>
-                  <p className="muted">{formatDateTime(request.requested_at)}</p>
-                </div>
-                <strong>GHS {formatAmount(request.total_amount_mc)}</strong>
+            <RiderStatusBadge>
+              {activeTab === "incoming" ? sortedIncomingOrders.length : activeTab === "active" ? activeDeliveries.length : completedDeliveries.length}
+            </RiderStatusBadge>
+          </div>
+
+          <div className="sub-tabs">
+            <button type="button" className={`tab-chip ${activeTab === "incoming" ? "active" : ""}`} onClick={() => setActiveTab("incoming")}>
+              <Bike size={14} strokeWidth={1.9} />
+              Available {sortedIncomingOrders.length > 0 ? `(${sortedIncomingOrders.length})` : ""}
+            </button>
+            <button type="button" className={`tab-chip ${activeTab === "active" ? "active" : ""}`} onClick={() => setActiveTab("active")}>
+              <Truck size={14} strokeWidth={1.9} />
+              Active {activeDeliveries.length > 0 ? `(${activeDeliveries.length})` : ""}
+            </button>
+            <button type="button" className={`tab-chip ${activeTab === "completed" ? "active" : ""}`} onClick={() => setActiveTab("completed")}>
+              <CheckCircle2 size={14} strokeWidth={1.9} />
+              Completed {completedDeliveries.length > 0 ? `(${completedDeliveries.length})` : ""}
+            </button>
+          </div>
+
+          {/* ── Incoming jobs ── */}
+          <div className="view-pane" hidden={activeTab !== "incoming"} aria-hidden={activeTab !== "incoming"}>
+            {!isOnline ? (
+              <div className="empty-state compact">
+                <strong>You're offline</strong>
+                <p>Go online to see and claim available delivery jobs.</p>
               </div>
-            ))
-          )}
-        </div>
-      </OpsPanel>
+            ) : sortedIncomingOrders.length === 0 ? (
+              <div className="empty-state compact">
+                <strong>No jobs right now</strong>
+                <p>Pickup-ready orders from nearby vendors will appear here when available.</p>
+              </div>
+            ) : (
+              <div className="list cards rider-grid">
+                {sortedIncomingOrders.map((job) => {
+                  const isAddToRun = job.batch_mode === "add_to_run";
+                  const jobBatchSize = projectedBatchSize(job, activeBatchOrder, orders);
+                  const distance = job.distance_km ?? job.pickup_distance_km ?? job.vendor_distance_km;
+
+                  return (
+                    <OpsPanel
+                      className={cx("nested operational-card rider-job-card", isAddToRun && "rider-job-card-batch")}
+                      key={job.id}
+                      variant={isAddToRun ? "elevated" : "default"}
+                    >
+                      <div className="card-topline order-card-topline">
+                        <div className="order-card-heading">
+                          <OrderFoodThumb order={job} compact />
+                          <div className="order-card-heading-copy">
+                            <div className="row-inline">
+                              {isAddToRun ? (
+                                <RiderStatusBadge tone="accent">Add to run</RiderStatusBadge>
+                              ) : (
+                                <RiderStatusBadge>New job</RiderStatusBadge>
+                              )}
+                              <strong>{displayOrderCode(job)}</strong>
+                            </div>
+                            <strong className="operational-primary-label">
+                              {job.vendor_profile?.business_name || job.vendor_profile?.full_name || "Vendor"}
+                            </strong>
+                          </div>
+                        </div>
+                        <strong className="order-card-value cbx-ops-summary-value cbx-ops-summary-value--success">{formatGhs(job.delivery_fee_mc ?? 0)}</strong>
+                      </div>
+
+                      <div className="operational-summary-grid">
+                        <div className="surface-strip operational-summary-cell">
+                          <span className="eyebrow-label">Pickup</span>
+                          <strong>{job.vendor_profile?.campus || "Pickup point"}</strong>
+                        </div>
+                        {formatDropoffTitle(job) ? (
+                          <div className="surface-strip operational-summary-cell">
+                            <span className="eyebrow-label">Dropoff</span>
+                            <strong>{formatDropoffTitle(job)}</strong>
+                          </div>
+                        ) : null}
+                        <div className="surface-strip operational-summary-cell">
+                          <span className="eyebrow-label">Earnings</span>
+                          <strong className="cbx-ops-summary-value cbx-ops-summary-value--success">{formatGhs(job.delivery_fee_mc ?? 0)}</strong>
+                        </div>
+                        {distance != null ? (
+                          <div className="surface-strip operational-summary-cell">
+                            <span className="eyebrow-label">Distance</span>
+                            <strong>{Number(distance).toFixed(1)} km</strong>
+                          </div>
+                        ) : null}
+                      </div>
+
+                      {isAddToRun ? (
+                        <p className="muted">
+                          Batch run — adds to your current {activeBatchOrder ? runVendorLabel([activeBatchOrder]) : "run"} ({jobBatchSize} orders total).
+                        </p>
+                      ) : null}
+
+                      {job.needs_admin_attention ? (
+                        <p className="message info">{job.admin_attention_note || "This job has been flagged for admin attention."}</p>
+                      ) : null}
+
+                      <div className="actions">
+                        <Button
+                          type="button"
+                          onClick={() => onClaimJob(job.id)}
+                          size="lg"
+                          state={actionPending ? "loading" : "default"}
+                          disabled={actionPending || activeDeliveries.length >= riderCapacityLimit}
+                        >
+                          <Bike size={15} strokeWidth={1.9} />
+                          {actionPending ? "Claiming..." : isAddToRun ? "Add to run" : "Claim job"}
+                        </Button>
+                      </div>
+                    </OpsPanel>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* ── Active deliveries tab ── */}
+          <div className="view-pane" hidden={activeTab !== "active"} aria-hidden={activeTab !== "active"}>
+            {activeDeliveries.length === 0 ? (
+              <div className="empty-state compact">
+                <strong>No active deliveries right now</strong>
+                <p>Claimed deliveries stay here until the handoff is complete.</p>
+              </div>
+            ) : (
+              <div className="list cards rider-grid">
+                {activeDeliveries.map((order) => {
+                  const earning = findOrderEarning(earnings, order.id);
+                  const pickupCode = pickupCodes[order.id] ?? "";
+                  const pinValue = (pins.entered[order.id] ?? pins.generated[order.id] ?? "").trim();
+                  return (
+                    <DeliveryCard
+                      key={order.id}
+                      order={order}
+                      issue={issueByOrderId.get(order.id)}
+                      earning={earning}
+                      batchSize={batchRunSize(order, orders)}
+                      hasArrived={Boolean(arrivedOrders[order.id])}
+                      pickupCode={pickupCode}
+                      pinValue={pinValue}
+                      onMarkArrived={(orderId) => { setArrivedOrders((current) => ({ ...current, [orderId]: true })); }}
+                      onPickupCodeChange={(value) => {
+                        const nextValue = value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+                        setPickupCodes((current) => ({ ...current, [order.id]: nextValue }));
+                      }}
+                      onPinChange={onPinChange}
+                      onConfirmPickup={onConfirmPickup}
+                      onTransition={onTransition}
+                      onConfirmDelivery={onConfirmDelivery}
+                      actionPending={actionPending}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* ── Completed deliveries tab ── */}
+          <div className="view-pane" hidden={activeTab !== "completed"} aria-hidden={activeTab !== "completed"}>
+            {completedDeliveries.length === 0 ? (
+              <div className="empty-state compact">
+                <strong>No completed deliveries yet</strong>
+                <p>Your completed, cancelled, and failed deliveries will appear here.</p>
+              </div>
+            ) : (
+              <div className="list cards rider-grid">
+                {completedDeliveries.map((order) => {
+                  const earning = findOrderEarning(earnings, order.id);
+                  const dropoffTitle = formatDropoffTitle(order);
+                  const dropoffMeta = formatDropoffMeta(order, { includeCode: false });
+                  return (
+                    <OpsPanel className="nested operational-card rider-history-card" key={order.id}>
+                      <div className="card-topline order-card-topline">
+                        <div className="order-card-heading">
+                          <OrderFoodThumb order={order} compact />
+                          <div className="order-card-heading-copy">
+                            <div className="row-inline">
+                              <RiderStatusBadge tone={statusTone(order.status)}>{orderStatusLabel(order.status)}</RiderStatusBadge>
+                              <strong>{displayOrderCode(order)}</strong>
+                            </div>
+                            <p className="muted">
+                              {order.delivered_at
+                                ? `Completed ${formatDateTime(order.delivered_at)}`
+                                : `Updated ${formatDateTime(order.cancelled_at || order.rejected_at || order.placed_at)}`}
+                            </p>
+                          </div>
+                        </div>
+                        <strong className="order-card-value">{formatGhs(earning?.net_amount_mc ?? order.delivery_fee_mc ?? 0)}</strong>
+                      </div>
+                      <div className="detail-list compact">
+                        <div className="detail-row">
+                          <span>Customer</span>
+                          <strong>{customerLabel(order)}</strong>
+                        </div>
+                        <div className="detail-row">
+                          <span>Vendor</span>
+                          <strong>{vendorName(order)}</strong>
+                        </div>
+                        {dropoffTitle ? (
+                          <div className="detail-row">
+                            <span>Dropoff</span>
+                            <strong>{dropoffTitle}</strong>
+                          </div>
+                        ) : null}
+                      </div>
+                      {dropoffMeta ? <p className="muted">{dropoffMeta}</p> : null}
+                      {issueByOrderId.get(order.id) ? (
+                        <p className="message info">
+                          Student reported {formatIssueType(issueByOrderId.get(order.id).issue_type).toLowerCase()}. Status: {formatIssueStatus(issueByOrderId.get(order.id).status).toLowerCase()}.
+                        </p>
+                      ) : null}
+                    </OpsPanel>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </OpsPanel>
+
+        {/* ─── EARNINGS & PAYOUTS ─── */}
+        <OpsPanel className="full-width" as="article">
+          <div className="section-title-row">
+            <div>
+              <p className="eyebrow-label">Earnings & payouts</p>
+              <h2 className="heading-with-icon">
+                <HandCoins size={17} strokeWidth={1.9} />
+                Withdraw earnings
+              </h2>
+            </div>
+            <Button type="button" size="lg" onClick={() => onRequestPayout(earningsSummary.available)} state={actionPending ? "loading" : "default"} disabled={actionPending || !isPayoutEligible}>
+              <HandCoins size={15} strokeWidth={1.9} />
+              {actionPending ? "Submitting..." : activePayoutRequest ? "Request pending" : "Request payout"}
+            </Button>
+          </div>
+
+          {/* Payout progress bar */}
+          {payoutMinimumMc > 0 ? (
+            <div className="rider-payout-progress">
+              <div className="rider-payout-progress__meta">
+                <span>Payout threshold progress</span>
+                <span>{payoutProgress}%</span>
+              </div>
+              <progress
+                className={cx("rider-payout-progress__track", payoutProgress >= 100 && "rider-payout-progress__track--success")}
+                value={payoutProgress}
+                max="100"
+              />
+            </div>
+          ) : null}
+
+          <div className="split-grid">
+            <div className="surface-strip cbx-ops-stat-callout cbx-ops-stat-callout--success">
+              <span className="eyebrow-label">Available</span>
+              <strong className="cbx-ops-summary-value cbx-ops-summary-value--success">GHS {formatAmount(earningsSummary.available)}</strong>
+              <span className="muted">Ready for payout</span>
+            </div>
+            <div className="surface-strip">
+              <span className="eyebrow-label">Pending</span>
+              <strong>GHS {formatAmount(earningsSummary.pending)}</strong>
+              <span className="muted">Released after review</span>
+            </div>
+            <div className="surface-strip">
+              <span className="eyebrow-label">Threshold</span>
+              <strong>GHS {formatAmount(payoutMinimumMc)}</strong>
+              <span className="muted">
+                {activePayoutRequest
+                  ? `${payoutStatusLabel(activePayoutRequest.status)} request in review`
+                  : isPayoutEligible
+                    ? "Eligible now"
+                    : `GHS ${formatAmount(payoutShortfall)} more needed`}
+              </span>
+            </div>
+          </div>
+
+          {activePayoutRequest ? (
+            <p className="message info">A payout request is in review. Submit another once it resolves.</p>
+          ) : null}
+          {!emailVerified ? (
+            <p className="message info">Verify your email to unlock payout requests.</p>
+          ) : null}
+          {earningsSummary.available === 0 && earningsSummary.pending === 0 ? (
+            <div className="empty-state compact">
+              <strong>No earnings yet</strong>
+              <p>Completed deliveries unlock rider earnings here after review.</p>
+            </div>
+          ) : null}
+
+          <div className="compact-list">
+            {payoutRequests.length === 0 ? (
+              <div className="empty-state compact">
+                <strong>No payout history</strong>
+                <p>Submitted payout requests will appear here.</p>
+              </div>
+            ) : (
+              payoutRequests.slice(0, 6).map((request) => (
+                <div className="compact-row" key={request.id}>
+                  <div>
+                    <strong>{payoutStatusLabel(request.status)}</strong>
+                    <p className="muted">{formatDateTime(request.requested_at)}</p>
+                  </div>
+                  <strong>GHS {formatAmount(request.total_amount_mc)}</strong>
+                </div>
+              ))
+            )}
+          </div>
+        </OpsPanel>
       </section>
     </AppShell>
   );

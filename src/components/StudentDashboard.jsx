@@ -1,21 +1,15 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Bell,
-  ChevronDown,
   CreditCard,
-  LifeBuoy,
-  LogOut,
   ReceiptText,
-  RefreshCw,
   Search,
-  Settings,
   ShieldQuestion,
   ShoppingBag,
   Store,
   Truck,
   WalletMinimal,
 } from "lucide-react";
-import ProfileAvatar from "./ProfileAvatar.jsx";
+import Navbar from "./Navbar.jsx";
 import {
   formatDropoffMeta,
   formatDropoffSelectionPreview,
@@ -35,7 +29,7 @@ const TOP_UP_SUGGESTIONS = ["20", "50", "100"];
 const HISTORY_STORAGE_KEY = "chopbox-cleared-history";
 const DELIVERY_CELEBRATION_STORAGE_KEY = "chopbox-seen-delivery-celebrations.v1";
 
-function noop() {}
+function noop() { }
 async function noopAsync() {
   return false;
 }
@@ -174,16 +168,6 @@ function orderStatusTone(status) {
   return "neutral";
 }
 
-function firstName(name) {
-  return String(name ?? "").trim().split(" ")[0] || "there";
-}
-
-function greetingForTime() {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
 
 function visualSeed(value) {
   return String(value ?? "")
@@ -785,11 +769,9 @@ export default function StudentDashboard({
   const [issueType, setIssueType] = useState("missing_item");
   const [issueDescription, setIssueDescription] = useState("");
   const [quantityFeedbackItemId, setQuantityFeedbackItemId] = useState("");
-  const [mobileProfileMenuOpen, setMobileProfileMenuOpen] = useState(false);
   const [deliveryCelebrationOrderId, setDeliveryCelebrationOrderId] = useState("");
   const [reorderPendingOrderId, setReorderPendingOrderId] = useState("");
 
-  const mobileProfileMenuRef = useRef(null);
   const quantityFeedbackTimeoutRef = useRef(null);
   const deferredSearchTerm = useDeferredValue(searchTerm);
 
@@ -964,23 +946,6 @@ export default function StudentDashboard({
     }
   }, [deliveryCelebrationOrderId, deliveredOrders]);
 
-  useEffect(() => {
-    if (!mobileProfileMenuOpen) return undefined;
-
-    function handlePointerDown(event) {
-      if (!mobileProfileMenuRef.current?.contains(event.target)) {
-        setMobileProfileMenuOpen(false);
-      }
-    }
-
-    window.addEventListener("pointerdown", handlePointerDown);
-    return () => window.removeEventListener("pointerdown", handlePointerDown);
-  }, [mobileProfileMenuOpen]);
-
-  useEffect(() => {
-    if (!notificationsOpen) return;
-    setMobileProfileMenuOpen(false);
-  }, [notificationsOpen]);
 
   useEffect(() => () => {
     if (quantityFeedbackTimeoutRef.current) {
@@ -1036,89 +1001,29 @@ export default function StudentDashboard({
   return (
     <AppShell variant="surface" contentWidth="wide" className="cbx-student-page">
       <div className="cbx-student-page__stack">
-        <header className="cbx-student-header">
-          <div className="cbx-student-header__brand">
-            <span className="cbx-eyebrow">ChopBox Student</span>
-            <div className="cbx-stack-xs">
-              <h1 className="cbx-h3">{greetingForTime()}, {firstName(resolvedProfileName)}</h1>
-              <p className="cbx-body">
-                Protected Meal Credits for campus food access, without losing your spending clarity.
-              </p>
-            </div>
-            <div className="cbx-student-header__badges">
-              <Badge variant="mc">MC {formatAmount(normalizedWallet.available_balance_mc)}</Badge>
-              <Badge variant="trust" state={emailVerified ? "neutral" : "warning"}>
-                {emailVerified ? "Campus Ready" : "Verify Email"}
-              </Badge>
-              {refreshPending ? <Badge variant="trust">Syncing</Badge> : null}
-            </div>
-          </div>
+        <Navbar
+          roleLabel="Student Dashboard"
+          profileName={resolvedProfileName}
+          profileUsername={profileUsername}
+          profileAvatarUrl={profileAvatarUrl}
+          unreadNotificationCount={unreadNotificationCount}
+          notificationsOpen={notificationsOpen}
+          refreshPending={refreshPending}
+          onToggleNotifications={onToggleNotifications}
+          onRefresh={onRefresh}
+          onOpenProfile={onOpenProfile}
+          onOpenSupport={onOpenSupport}
+          onOpenTerms={onOpenTerms}
+          onSignOut={onSignOut}
+        />
 
-          <div className="cbx-student-header__actions" aria-label="Student utilities">
-            <button
-              type="button"
-              className={cx("cbx-student-icon-button", notificationsOpen && "is-active")}
-              aria-label="Notifications"
-              onClick={() => {
-                closeProfileMenu();
-                onToggleNotifications();
-              }}
-            >
-              <Bell size={18} strokeWidth={1.9} />
-              {unreadNotificationCount > 0 ? (
-                <span className="cbx-student-icon-button__count">{unreadNotificationCount}</span>
-              ) : null}
-            </button>
-            <button
-              type="button"
-              className="cbx-student-icon-button"
-              aria-label="Refresh data"
-              onClick={() => {
-                closeProfileMenu();
-                onRefresh();
-              }}
-              disabled={refreshPending}
-            >
-              <RefreshCw size={18} strokeWidth={1.9} className={refreshPending ? "cbx-student-spin" : undefined} />
-            </button>
-            <div className="cbx-student-profile" ref={mobileProfileMenuRef}>
-              <button
-                type="button"
-                className={cx("cbx-student-profile__trigger", mobileProfileMenuOpen && "is-open")}
-                onClick={() => setMobileProfileMenuOpen((current) => !current)}
-                aria-label="Account menu"
-              >
-                <ProfileAvatar
-                  src={profileAvatarUrl}
-                  name={profileUsername || resolvedProfileName}
-                  size="sm"
-                />
-                <span className="cbx-student-profile__name">{firstName(profileUsername || resolvedProfileName)}</span>
-                <ChevronDown size={16} strokeWidth={2} />
-              </button>
-              {mobileProfileMenuOpen ? (
-                <Card variant="default" className="cbx-student-profile__menu">
-                  <button type="button" className="cbx-student-profile__item" onClick={() => { closeProfileMenu(); onOpenProfile(); }}>
-                    <Settings size={16} strokeWidth={1.9} />
-                    <span>Settings</span>
-                  </button>
-                  <button type="button" className="cbx-student-profile__item" onClick={() => { closeProfileMenu(); onOpenSupport(); }}>
-                    <LifeBuoy size={16} strokeWidth={1.9} />
-                    <span>Support</span>
-                  </button>
-                  <button type="button" className="cbx-student-profile__item" onClick={() => { closeProfileMenu(); onOpenTerms(); }}>
-                    <ReceiptText size={16} strokeWidth={1.9} />
-                    <span>Terms</span>
-                  </button>
-                  <button type="button" className="cbx-student-profile__item is-danger" onClick={() => { closeProfileMenu(); onSignOut(); }}>
-                    <LogOut size={16} strokeWidth={1.9} />
-                    <span>Sign out</span>
-                  </button>
-                </Card>
-              ) : null}
-            </div>
-          </div>
-        </header>
+        <div className="cbx-student-header__badges">
+          <Badge variant="mc">MC {formatAmount(normalizedWallet.available_balance_mc)}</Badge>
+          <Badge variant="trust" state={emailVerified ? "neutral" : "warning"}>
+            {emailVerified ? "Campus Ready" : "Verify Email"}
+          </Badge>
+          {refreshPending ? <Badge variant="trust">Syncing</Badge> : null}
+        </div>
 
         <nav className="cbx-student-view-tabs" aria-label="Student navigation">
           {[

@@ -1,112 +1,111 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#176b4d" />
-    <style>
-      /* Inline critical paint — prevents white flash before stylesheet loads */
-      body { background: #f2f7f2; color: #1a1a1a; margin: 0; }
-      #root { min-height: 100vh; min-height: 100dvh; }
-    </style>
-    <link rel="preconnect" href="https://student.chopbox.club">
-    <link rel="preconnect" href="https://vendor.chopbox.club">
-    <link rel="preconnect" href="https://rider.chopbox.club">
-    <link rel="preconnect" href="https://admin.chopbox.club">
-    <meta
-      name="description"
-      content="ChopBox helps students order meals conveniently from nearby campus vendors with a focused food-budget experience."
-    />
-    <meta property="og:title" content="ChopBox | Never skip a meal again" />
-    <meta
-      property="og:description"
-      content="ChopBox helps students order meals conveniently from nearby campus vendors with a focused food-budget experience."
-    />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="/icons/chopbox-icon-512.png" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="ChopBox | Never skip a meal again" />
-    <meta
-      name="twitter:description"
-      content="ChopBox helps students order meals conveniently from nearby campus vendors with a focused food-budget experience."
-    />
-    <meta name="twitter:image" content="/icons/chopbox-icon-512.png" />
-    <link rel="icon" type="image/png" href="/icons/chopbox-icon-192.png" />
-    <link rel="apple-touch-icon" href="/icons/chopbox-icon-192.png" />
-    <link rel="manifest" href="/manifest.json" />
-    <title>ChopBox | Never skip a meal again</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script>
-      (() => {
-        const pathname = window.location.pathname;
 
-        if (pathname !== "/start") {
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    /* Inline critical paint — prevents white flash before stylesheet loads */
+    body {
+      background: #f2f7f2;
+      color: #1a1a1a;
+      margin: 0;
+    }
+
+    #root {
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+  </style>
+  <link rel="preconnect" href="https://student.chopbox.club">
+  <link rel="preconnect" href="https://vendor.chopbox.club">
+  <link rel="preconnect" href="https://rider.chopbox.club">
+  <link rel="preconnect" href="https://admin.chopbox.club">
+  <meta name="description"
+    content="ChopBox helps students order meals conveniently from nearby campus vendors with a focused food-budget experience." />
+  <meta property="og:title" content="ChopBox | Never skip a meal again" />
+  <meta property="og:description"
+    content="ChopBox helps students order meals conveniently from nearby campus vendors with a focused food-budget experience." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="ChopBox | Never skip a meal again" />
+  <meta name="twitter:description"
+    content="ChopBox helps students order meals conveniently from nearby campus vendors with a focused food-budget experience." />
+  <title>ChopBox | Never skip a meal again</title>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script>
+    (() => {
+      const pathname = window.location.pathname;
+
+      if (pathname !== "/start") {
+        return;
+      }
+
+      const roleUrls = {
+        student: "https://student.chopbox.club",
+        vendor: "https://vendor.chopbox.club",
+        rider: "https://rider.chopbox.club",
+        admin: "https://admin.chopbox.club",
+      };
+
+      const normalizeUrl = (value) => String(value ?? "").trim().replace(/\/$/, "");
+      const validRoles = new Set(["student", "vendor", "rider", "admin"]);
+
+      const normalizeRole = (value) => {
+        const normalized = String(value ?? "").trim().toLowerCase();
+        return validRoles.has(normalized) ? normalized : "";
+      };
+
+      const projectRefFromUrl = (value) => {
+        try {
+          return new URL(value).hostname.split(".")[0] ?? "";
+        } catch {
+          return "";
+        }
+      };
+
+      const parseStoredSession = (rawValue) => {
+        try {
+          return rawValue ? JSON.parse(rawValue) : null;
+        } catch {
+          return null;
+        }
+      };
+
+      try {
+        const supabaseUrl = "https://mesklmylgefryvjtwnvd.supabase.co";
+        const projectRef = projectRefFromUrl(supabaseUrl);
+        const baseAuthStorageKey = projectRef ? `sb-${projectRef}-auth-token` : "supabase.auth.token";
+        const sessionStorageKeys = [
+          baseAuthStorageKey,
+          `${baseAuthStorageKey}-web`,
+          "supabase.auth.token",
+          "supabase.auth.token-web",
+        ];
+        const storedSession = sessionStorageKeys
+          .map((key) => parseStoredSession(window.localStorage.getItem(key)))
+          .find((value) => value?.user?.id && (value.access_token || value.refresh_token));
+        const storedRole = normalizeRole(window.localStorage.getItem("cbx-role"));
+        const targetOrigin = normalizeUrl(roleUrls[storedRole]);
+
+        if (!storedSession) {
           return;
         }
 
-        const roleUrls = {
-          student: "https://student.chopbox.club",
-          vendor: "https://vendor.chopbox.club",
-          rider: "https://rider.chopbox.club",
-          admin: "https://admin.chopbox.club",
-        };
-
-        const normalizeUrl = (value) => String(value ?? "").trim().replace(/\/$/, "");
-        const validRoles = new Set(["student", "vendor", "rider", "admin"]);
-
-        const normalizeRole = (value) => {
-          const normalized = String(value ?? "").trim().toLowerCase();
-          return validRoles.has(normalized) ? normalized : "";
-        };
-
-        const projectRefFromUrl = (value) => {
-          try {
-            return new URL(value).hostname.split(".")[0] ?? "";
-          } catch {
-            return "";
-          }
-        };
-
-        const parseStoredSession = (rawValue) => {
-          try {
-            return rawValue ? JSON.parse(rawValue) : null;
-          } catch {
-            return null;
-          }
-        };
-
-        try {
-          const supabaseUrl = "https://mesklmylgefryvjtwnvd.supabase.co";
-          const projectRef = projectRefFromUrl(supabaseUrl);
-          const baseAuthStorageKey = projectRef ? `sb-${projectRef}-auth-token` : "supabase.auth.token";
-          const sessionStorageKeys = [
-            baseAuthStorageKey,
-            `${baseAuthStorageKey}-web`,
-            "supabase.auth.token",
-            "supabase.auth.token-web",
-          ];
-          const storedSession = sessionStorageKeys
-            .map((key) => parseStoredSession(window.localStorage.getItem(key)))
-            .find((value) => value?.user?.id && (value.access_token || value.refresh_token));
-          const storedRole = normalizeRole(window.localStorage.getItem("cbx-role"));
-          const targetOrigin = normalizeUrl(roleUrls[storedRole]);
-
-          if (!storedSession) {
-            return;
-          }
-
-          if (!storedRole || !targetOrigin) {
-            return;
-          }
-
-          window.location.replace(`${targetOrigin}/`);
-        } catch {
-          // Ignore bootstrap redirect failures and let the normal app load.
+        if (!storedRole || !targetOrigin) {
+          return;
         }
-      })();
-    </script>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+
+        window.location.replace(`${targetOrigin}/`);
+      } catch {
+        // Ignore bootstrap redirect failures and let the normal app load.
+      }
+    })();
+  </script>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+
 </html>

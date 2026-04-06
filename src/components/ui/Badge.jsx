@@ -1,44 +1,28 @@
-import React, { forwardRef } from "react";
-import { cx } from "./cx.js";
+import React from "react";
+import { Sparkles } from "lucide-react";
 
-const BADGE_VARIANTS = {
-  status: "cbx-badge-status",
-  trust: "cbx-badge-trust",
-  mc: "cbx-badge-mc",
+function cx(...classes) {
+  return classes.filter(Boolean).join(" ");
+}
+
+const TONE_CLASS = {
+  primary: "cbx-badge-primary",
+  success: "cbx-badge-success",
+  warning: "cbx-badge-warning",
+  danger: "cbx-badge-danger",
 };
 
-const BADGE_SIZES = {
-  sm: "cbx-badge-sm",
-  md: "",
-  lg: "cbx-badge-lg",
-};
-
-const Badge = forwardRef(function Badge({
-  as: Component = "span",
-  children,
-  variant = "status",
-  state = "neutral",
-  icon = null,
-  size = "md",
+export default function Badge({
+  tone = "primary",
+  icon: Icon = Sparkles,
   className = "",
+  children,
   ...props
-}, ref) {
-  const resolvedVariant = BADGE_VARIANTS[variant] ?? BADGE_VARIANTS.status;
-  const resolvedSize = BADGE_SIZES[size] ?? BADGE_SIZES.md;
-
+}) {
   return (
-    <Component
-      ref={ref}
-      className={cx("cbx-badge", resolvedVariant, resolvedSize, className)}
-      data-state={state}
-      {...props}
-    >
-      {icon ? <span className="cbx-badge__icon" aria-hidden="true">{icon}</span> : null}
-      {children}
-    </Component>
+    <span className={cx("cbx-badge", TONE_CLASS[tone], className)} {...props}>
+      {Icon ? <Icon size={13} aria-hidden="true" /> : null}
+      <span>{children}</span>
+    </span>
   );
-});
-
-Badge.displayName = "Badge";
-
-export default Badge;
+}

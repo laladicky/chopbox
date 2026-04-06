@@ -1,5 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap");
 @import "tailwindcss";
+@import "./styles/tokens.css";
+@import "./styles/primitives.css";
 
 @theme {
   --color-chop-sage: #f2f7f2;
@@ -188,6 +189,15 @@
 
   .cbx-app-shell__slot--footer {
     padding-bottom: clamp(1rem, 2vw, 1.5rem);
+  }
+
+  .cbx-account-workspace__stack {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .cbx-account-workspace__content {
+    min-width: 0;
   }
 
   .cbx-h1,

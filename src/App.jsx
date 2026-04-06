@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
-import ProfileAvatar from "./components/ProfileAvatar.jsx";
+import AccountWorkspaceShell from "./components/AccountWorkspaceShell.jsx";
 import {
   currentAppIcon512,
   currentAppRole,
@@ -4093,6 +4093,27 @@ export default function App() {
             onCreateMenuItem={handleCreateMenuItem}
             onUpdateMenuItem={handleUpdateMenuItem}
             onToggleMenuItem={handleToggleMenuItem}
+            profileName={profileDisplayName(profile)}
+            profileUsername={profile?.username ?? ""}
+            profileAvatarUrl={profile?.avatar_url ?? ""}
+            unreadNotificationCount={unreadNotificationCount}
+            notificationsOpen={notificationsOpen}
+            refreshPending={loadingApp || actionPending}
+            onToggleNotifications={() => {
+              setNotificationsOpen((current) => !current);
+              setProfileMenuOpen(false);
+            }}
+            onRefresh={() => {
+              setProfileMenuOpen(false);
+              refreshRoleData();
+            }}
+            onOpenProfile={() => navigateTo("/settings")}
+            onOpenSupport={() => navigateTo("/support")}
+            onOpenTerms={() => navigateTo("/terms")}
+            onSignOut={() => {
+              setProfileMenuOpen(false);
+              handleSignOut();
+            }}
           />
         </Suspense>
       ) : null}
@@ -4130,74 +4151,117 @@ export default function App() {
             onTransition={handleTransition}
             onConfirmDelivery={handleConfirmDelivery}
             actionPending={actionPending}
+            profileName={profileDisplayName(profile)}
+            profileUsername={profile?.username ?? ""}
+            profileAvatarUrl={profile?.avatar_url ?? ""}
+            unreadNotificationCount={unreadNotificationCount}
+            notificationsOpen={notificationsOpen}
+            refreshPending={loadingApp || actionPending}
+            onToggleNotifications={() => {
+              setNotificationsOpen((current) => !current);
+              setProfileMenuOpen(false);
+            }}
+            onRefresh={() => {
+              setProfileMenuOpen(false);
+              refreshRoleData();
+            }}
+            onOpenProfile={() => navigateTo("/settings")}
+            onOpenSupport={() => navigateTo("/support")}
+            onOpenTerms={() => navigateTo("/terms")}
+            onSignOut={() => {
+              setProfileMenuOpen(false);
+              handleSignOut();
+            }}
           />
         </Suspense>
       ) : null}
 
       {pathname !== "/profile" && pathname !== "/settings" && pathname !== "/support" && profile?.role === "admin" ? (
         <Suspense fallback={<ShellContentLoader message="Loading admin dashboard..." />}>
-          <AdminDashboard snapshot={adminOps ?? {
-            latestOrders: [],
-            operationalOrders: [],
-            orderEvents: [],
-            walletLedger: [],
-            walletAccounts: [],
-            manualTopupRequests: [],
-            vendorEarnings: [],
-            riderEarnings: [],
-            payoutRequests: [],
-            adminAuditLogs: [],
-            orderIssues: [],
-            metrics: {
-              topStrip: {
-                orders_today: 0,
-                active_orders: 0,
-                completed_today: 0,
-                transaction_value_today: 0,
-                ready_for_pickup: 0,
-                delayed_orders: 0,
-                flagged_orders: 0,
-                active_riders: 0,
-                riders_at_capacity: 0,
-                vendors_at_capacity: 0,
+          <AdminDashboard
+            snapshot={adminOps ?? {
+              latestOrders: [],
+              operationalOrders: [],
+              orderEvents: [],
+              walletLedger: [],
+              walletAccounts: [],
+              manualTopupRequests: [],
+              vendorEarnings: [],
+              riderEarnings: [],
+              payoutRequests: [],
+              adminAuditLogs: [],
+              orderIssues: [],
+              metrics: {
+                topStrip: {
+                  orders_today: 0,
+                  active_orders: 0,
+                  completed_today: 0,
+                  transaction_value_today: 0,
+                  ready_for_pickup: 0,
+                  delayed_orders: 0,
+                  flagged_orders: 0,
+                  active_riders: 0,
+                  riders_at_capacity: 0,
+                  vendors_at_capacity: 0,
+                },
+                zones: [],
+                issues: {
+                  open_count: 0,
+                  by_type: [],
+                  top_vendors: [],
+                  top_riders: [],
+                },
+                performance: {
+                  avg_order_to_pickup_minutes: null,
+                  avg_pickup_to_delivery_minutes: null,
+                },
+                finance: {
+                  total_platform_fees_today: 0,
+                  average_order_value_today: 0,
+                  orders_per_user_today: 0,
+                  rider_cost_today: 0,
+                  cost_per_delivery_today: 0,
+                  net_margin_today: 0,
+                  net_margin_per_order_today: 0,
+                },
+                wallet: {
+                  total_available_balance: 0,
+                  total_reserved_balance: 0,
+                  total_wallet_balance: 0,
+                  inflow_7d: 0,
+                  outflow_7d: 0,
+                  trend_7d: [],
+                },
               },
-              zones: [],
-              issues: {
-                open_count: 0,
-                by_type: [],
-                top_vendors: [],
-                top_riders: [],
+              operationalSettings: {
+                max_orders_per_vendor: 6,
+                max_batch_size: 2,
+                rider_job_limit: 2,
               },
-              performance: {
-                avg_order_to_pickup_minutes: null,
-                avg_pickup_to_delivery_minutes: null,
-              },
-              finance: {
-                total_platform_fees_today: 0,
-                average_order_value_today: 0,
-                orders_per_user_today: 0,
-                rider_cost_today: 0,
-                cost_per_delivery_today: 0,
-                net_margin_today: 0,
-                net_margin_per_order_today: 0,
-              },
-              wallet: {
-                total_available_balance: 0,
-                total_reserved_balance: 0,
-                total_wallet_balance: 0,
-                inflow_7d: 0,
-                outflow_7d: 0,
-                trend_7d: [],
-              },
-            },
-            operationalSettings: {
-              max_orders_per_vendor: 6,
-              max_batch_size: 2,
-              rider_job_limit: 2,
-            },
-            vendorApprovals: [],
-            riderVerifications: [],
-          }}
+              vendorApprovals: [],
+              riderVerifications: [],
+            }}
+            profileName={profileDisplayName(profile)}
+            profileUsername={profile?.username ?? ""}
+            profileAvatarUrl={profile?.avatar_url ?? ""}
+            unreadNotificationCount={unreadNotificationCount}
+            notificationsOpen={notificationsOpen}
+            refreshPending={loadingApp || actionPending}
+            onToggleNotifications={() => {
+              setNotificationsOpen((current) => !current);
+              setProfileMenuOpen(false);
+            }}
+            onRefresh={() => {
+              setProfileMenuOpen(false);
+              refreshRoleData();
+            }}
+            onOpenProfile={() => navigateTo("/settings")}
+            onOpenSupport={() => navigateTo("/support")}
+            onOpenTerms={() => navigateTo("/terms")}
+            onSignOut={() => {
+              setProfileMenuOpen(false);
+              handleSignOut();
+            }}
             onMarkEarningsAvailable={handleMarkEarningsAvailable}
             onApproveTopup={handleApproveManualTopup}
             onRejectTopup={handleRejectManualTopup}

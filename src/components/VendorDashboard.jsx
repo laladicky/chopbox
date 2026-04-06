@@ -10,6 +10,7 @@ import {
   formatIssueType,
   latestOrderIssueForOrder,
 } from "../lib/issues.js";
+import Navbar from "./Navbar.jsx";
 import OrderFoodThumb from "./OrderFoodThumb.jsx";
 import { AppShell, Badge, Button, Card } from "./ui/index.js";
 import { cx } from "./ui/cx.js";
@@ -163,8 +164,8 @@ function vendorBatchRunSize(order, orders) {
   if (!order.rider_profile_id) return 1;
   return (orders ?? []).filter((candidate) => (
     candidate.rider_profile_id === order.rider_profile_id
-      && candidate.vendor_profile_id === order.vendor_profile_id
-      && ["rider_assigned", "picked_up", "in_transit"].includes(candidate.status)
+    && candidate.vendor_profile_id === order.vendor_profile_id
+    && ["rider_assigned", "picked_up", "in_transit"].includes(candidate.status)
   )).length;
 }
 
@@ -583,6 +584,18 @@ export default function VendorDashboard({
   onCreateMenuItem,
   onUpdateMenuItem,
   onToggleMenuItem,
+  profileName = "Vendor",
+  profileUsername = "",
+  profileAvatarUrl = "",
+  unreadNotificationCount = 0,
+  notificationsOpen = false,
+  refreshPending = false,
+  onToggleNotifications = () => { },
+  onRefresh = () => { },
+  onOpenProfile = () => { },
+  onOpenSupport = () => { },
+  onOpenTerms = () => { },
+  onSignOut = () => { },
 }) {
   const visibleOrders = sortVendorOrders(orders);
   const vendorCapacityLimit = Math.max(1, Number(maxActiveOrders ?? 6));
@@ -632,615 +645,630 @@ export default function VendorDashboard({
 
   return (
     <AppShell variant="surface" contentWidth="wide" className="cbx-ops-app">
+      <Navbar
+        roleLabel="Vendor Dashboard"
+        profileName={profileName}
+        profileUsername={profileUsername}
+        profileAvatarUrl={profileAvatarUrl}
+        unreadNotificationCount={unreadNotificationCount}
+        notificationsOpen={notificationsOpen}
+        refreshPending={refreshPending}
+        onToggleNotifications={onToggleNotifications}
+        onRefresh={onRefresh}
+        onOpenProfile={onOpenProfile}
+        onOpenSupport={onOpenSupport}
+        onOpenTerms={onOpenTerms}
+        onSignOut={onSignOut}
+      />
       <section className="grid-role vendor-shell cbx-ops-shell cbx-ops-shell--vendor">
 
-      {/* ─── KITCHEN BOARD HERO ─── */}
-      <OpsPanel className="hero-card full-width vendor-hero-card cbx-ops-hero cbx-ops-hero--vendor" variant="elevated" as="article">
-        <p className="eyebrow vendor-hero-eyebrow">Kitchen Board</p>
-        <div className="section-heading vendor-hero-layout">
-          <div>
-            <h1 className={cx("vendor-hero-value", newOrders.length > 0 && "vendor-hero-value--highlight")}>
-              {newOrders.length > 0 ? newOrders.length : actionOrders.length}
-            </h1>
-            <p className="vendor-hero-note">Every order here is already backed by committed Meal Credits. Cook with confidence.</p>
-            <p className="vendor-hero-subtitle">
-              {newOrders.length > 0
-                ? "orders ready for the kitchen"
-                : actionOrders.length > 0
-                  ? "orders moving through prep"
-                  : "kitchen clear — no active orders"}
-            </p>
-          </div>
-          <div className="pill-row vendor-hero-badges">
-            <div className="vendor-hero-badge-row">
-              <VendorStatusBadge variant="trust" tone={isOpen ? "success" : "danger"}>
-                {isOpen ? "Open for orders" : "Closed"}
-              </VendorStatusBadge>
-              <VendorStatusBadge tone={isAtCapacity ? "danger" : isNearCapacity ? "accent" : "neutral"}>{currentQueueLoad}/{vendorCapacityLimit} active</VendorStatusBadge>
-              <VendorStatusBadge>{activeMenuItems.length} menu items</VendorStatusBadge>
-              {scheduledOrders.length > 0 ? <VendorStatusBadge>{scheduledOrders.length} scheduled</VendorStatusBadge> : null}
-            </div>
-            <div className="vendor-hero-trust">
-              <CheckCircle2 size={12} strokeWidth={2.5} />
-              All orders backed by Meal Credits — safe to cook
-            </div>
-          </div>
-        </div>
-        <div className="order-flow vendor-hero-flow">
-          <span className="vendor-hero-flow-step vendor-hero-flow-step--accent"><ReceiptText size={14} strokeWidth={1.9} />Accept</span>
-          <span><UtensilsCrossed size={14} strokeWidth={1.9} />Prepare</span>
-          <span><Store size={14} strokeWidth={1.9} />Ready</span>
-          <span className="vendor-hero-flow-step vendor-hero-flow-step--success"><Bike size={14} strokeWidth={1.9} />Handoff</span>
-        </div>
-      </OpsPanel>
-
-      {/* ─── APPROVAL BANNER (only if not approved) ─── */}
-      {!isApproved ? (
-        <OpsPanel className="full-width" as="article">
-          <div className="section-heading">
+        {/* ─── KITCHEN BOARD HERO ─── */}
+        <OpsPanel className="hero-card full-width vendor-hero-card cbx-ops-hero cbx-ops-hero--vendor" variant="elevated" as="article">
+          <p className="eyebrow vendor-hero-eyebrow">Kitchen Board</p>
+          <div className="section-heading vendor-hero-layout">
             <div>
-              <p className="eyebrow-label">Approval status</p>
-              <h2>Account {statusLabel}</h2>
+              <h1 className={cx("vendor-hero-value", newOrders.length > 0 && "vendor-hero-value--highlight")}>
+                {newOrders.length > 0 ? newOrders.length : actionOrders.length}
+              </h1>
+              <p className="vendor-hero-note">Every order here is already backed by committed Meal Credits. Cook with confidence.</p>
+              <p className="vendor-hero-subtitle">
+                {newOrders.length > 0
+                  ? "orders ready for the kitchen"
+                  : actionOrders.length > 0
+                    ? "orders moving through prep"
+                    : "kitchen clear — no active orders"}
+              </p>
+            </div>
+            <div className="pill-row vendor-hero-badges">
+              <div className="vendor-hero-badge-row">
+                <VendorStatusBadge variant="trust" tone={isOpen ? "success" : "danger"}>
+                  {isOpen ? "Open for orders" : "Closed"}
+                </VendorStatusBadge>
+                <VendorStatusBadge tone={isAtCapacity ? "danger" : isNearCapacity ? "accent" : "neutral"}>{currentQueueLoad}/{vendorCapacityLimit} active</VendorStatusBadge>
+                <VendorStatusBadge>{activeMenuItems.length} menu items</VendorStatusBadge>
+                {scheduledOrders.length > 0 ? <VendorStatusBadge>{scheduledOrders.length} scheduled</VendorStatusBadge> : null}
+              </div>
+              <div className="vendor-hero-trust">
+                <CheckCircle2 size={12} strokeWidth={2.5} />
+                All orders backed by Meal Credits — safe to cook
+              </div>
             </div>
           </div>
-          <p className={approvalStatus === "rejected" ? "message error" : "message info"}>{statusMessage}</p>
+          <div className="order-flow vendor-hero-flow">
+            <span className="vendor-hero-flow-step vendor-hero-flow-step--accent"><ReceiptText size={14} strokeWidth={1.9} />Accept</span>
+            <span><UtensilsCrossed size={14} strokeWidth={1.9} />Prepare</span>
+            <span><Store size={14} strokeWidth={1.9} />Ready</span>
+            <span className="vendor-hero-flow-step vendor-hero-flow-step--success"><Bike size={14} strokeWidth={1.9} />Handoff</span>
+          </div>
         </OpsPanel>
-      ) : null}
 
-      {/* ─── EARNINGS STRIP ─── */}
-      <OpsPanel className="full-width operational-strip cbx-ops-summary-strip" as="article">
-        <div className="nested summary-tile cbx-ops-summary-tile">
-          <div className="row-inline">
-            <span className="eyebrow-label">Total earnings</span>
-            <WalletMinimal size={16} strokeWidth={1.9} className="section-icon" />
-          </div>
-          <strong>GHS {formatAmount(earningsSummary.total)}</strong>
-          <span className="muted">All recorded</span>
-        </div>
-        <div className="nested summary-tile cbx-ops-summary-tile cbx-ops-summary-tile--success">
-          <div className="row-inline">
-            <span className="eyebrow-label">Available</span>
-            <WalletMinimal size={16} strokeWidth={1.9} className="section-icon" />
-          </div>
-          <strong className="cbx-ops-summary-value cbx-ops-summary-value--success">GHS {formatAmount(earningsSummary.available)}</strong>
-          <span className="muted">Ready to withdraw</span>
-        </div>
-        <div className="nested summary-tile cbx-ops-summary-tile">
-          <div className="row-inline">
-            <span className="eyebrow-label">Clearing</span>
-            <Clock3 size={16} strokeWidth={1.9} className="section-icon" />
-          </div>
-          <strong>GHS {formatAmount(earningsSummary.onHold)}</strong>
-          <span className="muted">Settlement window</span>
-        </div>
-        <div className="nested summary-tile cbx-ops-summary-tile">
-          <div className="row-inline">
-            <span className="eyebrow-label">Queue load</span>
-            <ReceiptText size={16} strokeWidth={1.9} className="section-icon" />
-          </div>
-          <strong className={cx(
-            "cbx-ops-summary-value",
-            isAtCapacity && "cbx-ops-summary-value--danger",
-            !isAtCapacity && isNearCapacity && "cbx-ops-summary-value--warning",
-          )}>
-            {currentQueueLoad} / {vendorCapacityLimit}
-          </strong>
-          <span className="muted">{vendorCapacityLabel(currentQueueLoad, vendorCapacityLimit)}</span>
-        </div>
-        <div className="nested summary-tile cbx-ops-summary-tile">
-          <div className="row-inline">
-            <span className="eyebrow-label">Settled</span>
-            <ReceiptText size={16} strokeWidth={1.9} className="section-icon" />
-          </div>
-          <strong>GHS {formatAmount(earningsSummary.settled)}</strong>
-          <span className="muted">Paid out</span>
-        </div>
-      </OpsPanel>
+        {/* ─── APPROVAL BANNER (only if not approved) ─── */}
+        {!isApproved ? (
+          <OpsPanel className="full-width" as="article">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow-label">Approval status</p>
+                <h2>Account {statusLabel}</h2>
+              </div>
+            </div>
+            <p className={approvalStatus === "rejected" ? "message error" : "message info"}>{statusMessage}</p>
+          </OpsPanel>
+        ) : null}
 
-      {/* ─── STORE AVAILABILITY ─── */}
-      <OpsPanel className="full-width" as="article">
-        <div className="section-title-row">
-          <div>
-            <p className="eyebrow-label">Kitchen status</p>
-            <h2 className="heading-with-icon">
-              <Store size={17} strokeWidth={1.9} />
-              Store availability
-            </h2>
+        {/* ─── EARNINGS STRIP ─── */}
+        <OpsPanel className="full-width operational-strip cbx-ops-summary-strip" as="article">
+          <div className="nested summary-tile cbx-ops-summary-tile">
+            <div className="row-inline">
+              <span className="eyebrow-label">Total earnings</span>
+              <WalletMinimal size={16} strokeWidth={1.9} className="section-icon" />
+            </div>
+            <strong>GHS {formatAmount(earningsSummary.total)}</strong>
+            <span className="muted">All recorded</span>
           </div>
-          <Button type="button" variant={isOpen ? "secondary" : "primary"} size="lg" onClick={onToggleOpen} state={actionPending ? "loading" : "default"} disabled={actionPending || !isApproved}>
-            <Store size={15} strokeWidth={1.9} />
-            {actionPending ? "Updating..." : isOpen ? "Pause orders" : "Reopen store"}
-          </Button>
-        </div>
-        <div className="split-grid">
-          <div className="surface-strip">
-            <span className="eyebrow-label">Accepting orders</span>
-            <strong>{isOpen ? "Open" : "Paused"}</strong>
-            <span className="muted">
-              {isOpen
-                ? "Students can place new orders right now."
-                : "Checkout is paused. Students can still browse your menu."}
-            </span>
+          <div className="nested summary-tile cbx-ops-summary-tile cbx-ops-summary-tile--success">
+            <div className="row-inline">
+              <span className="eyebrow-label">Available</span>
+              <WalletMinimal size={16} strokeWidth={1.9} className="section-icon" />
+            </div>
+            <strong className="cbx-ops-summary-value cbx-ops-summary-value--success">GHS {formatAmount(earningsSummary.available)}</strong>
+            <span className="muted">Ready to withdraw</span>
           </div>
-          <div className="surface-strip">
-            <span className="eyebrow-label">Active menu items</span>
-            <strong>{activeMenuItems.length} active</strong>
-            <span className="muted">Inactive items stay hidden until restored.</span>
+          <div className="nested summary-tile cbx-ops-summary-tile">
+            <div className="row-inline">
+              <span className="eyebrow-label">Clearing</span>
+              <Clock3 size={16} strokeWidth={1.9} className="section-icon" />
+            </div>
+            <strong>GHS {formatAmount(earningsSummary.onHold)}</strong>
+            <span className="muted">Settlement window</span>
           </div>
-        </div>
-        {!isApproved ? <p className="message info">Store controls activate after vendor approval.</p> : null}
-      </OpsPanel>
+          <div className="nested summary-tile cbx-ops-summary-tile">
+            <div className="row-inline">
+              <span className="eyebrow-label">Queue load</span>
+              <ReceiptText size={16} strokeWidth={1.9} className="section-icon" />
+            </div>
+            <strong className={cx(
+              "cbx-ops-summary-value",
+              isAtCapacity && "cbx-ops-summary-value--danger",
+              !isAtCapacity && isNearCapacity && "cbx-ops-summary-value--warning",
+            )}>
+              {currentQueueLoad} / {vendorCapacityLimit}
+            </strong>
+            <span className="muted">{vendorCapacityLabel(currentQueueLoad, vendorCapacityLimit)}</span>
+          </div>
+          <div className="nested summary-tile cbx-ops-summary-tile">
+            <div className="row-inline">
+              <span className="eyebrow-label">Settled</span>
+              <ReceiptText size={16} strokeWidth={1.9} className="section-icon" />
+            </div>
+            <strong>GHS {formatAmount(earningsSummary.settled)}</strong>
+            <span className="muted">Paid out</span>
+          </div>
+        </OpsPanel>
 
-      {/* ─── LIVE ORDER BOARD ─── */}
-      {isApproved ? (
+        {/* ─── STORE AVAILABILITY ─── */}
         <OpsPanel className="full-width" as="article">
-          <div className="section-heading">
+          <div className="section-title-row">
             <div>
-              <p className="eyebrow-label">Live queue</p>
+              <p className="eyebrow-label">Kitchen status</p>
               <h2 className="heading-with-icon">
-                <UtensilsCrossed size={17} strokeWidth={1.9} />
-                Kitchen & delivery board
+                <Store size={17} strokeWidth={1.9} />
+                Store availability
               </h2>
             </div>
-            <div className="section-heading-actions">
-              {orderView !== "all" ? (
-                <Button type="button" variant="secondary" size="sm" className="compact-button back-button" onClick={() => setOrderView("all")}>
-                  <ArrowLeft size={15} strokeWidth={1.9} />
-                  All queues
-                </Button>
-              ) : null}
+            <Button type="button" variant={isOpen ? "secondary" : "primary"} size="lg" onClick={onToggleOpen} state={actionPending ? "loading" : "default"} disabled={actionPending || !isApproved}>
+              <Store size={15} strokeWidth={1.9} />
+              {actionPending ? "Updating..." : isOpen ? "Pause orders" : "Reopen store"}
+            </Button>
+          </div>
+          <div className="split-grid">
+            <div className="surface-strip">
+              <span className="eyebrow-label">Accepting orders</span>
+              <strong>{isOpen ? "Open" : "Paused"}</strong>
+              <span className="muted">
+                {isOpen
+                  ? "Students can place new orders right now."
+                  : "Checkout is paused. Students can still browse your menu."}
+              </span>
+            </div>
+            <div className="surface-strip">
+              <span className="eyebrow-label">Active menu items</span>
+              <strong>{activeMenuItems.length} active</strong>
+              <span className="muted">Inactive items stay hidden until restored.</span>
             </div>
           </div>
+          {!isApproved ? <p className="message info">Store controls activate after vendor approval.</p> : null}
+        </OpsPanel>
 
-          {visibleOrders.length === 0 ? (
-            <div className="empty-state compact">
-              <strong>Kitchen is clear</strong>
-              <p>New student orders will appear here as they arrive.</p>
+        {/* ─── LIVE ORDER BOARD ─── */}
+        {isApproved ? (
+          <OpsPanel className="full-width" as="article">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow-label">Live queue</p>
+                <h2 className="heading-with-icon">
+                  <UtensilsCrossed size={17} strokeWidth={1.9} />
+                  Kitchen & delivery board
+                </h2>
+              </div>
+              <div className="section-heading-actions">
+                {orderView !== "all" ? (
+                  <Button type="button" variant="secondary" size="sm" className="compact-button back-button" onClick={() => setOrderView("all")}>
+                    <ArrowLeft size={15} strokeWidth={1.9} />
+                    All queues
+                  </Button>
+                ) : null}
+              </div>
             </div>
+
+            {visibleOrders.length === 0 ? (
+              <div className="empty-state compact">
+                <strong>Kitchen is clear</strong>
+                <p>New student orders will appear here as they arrive.</p>
+              </div>
+            ) : (
+              <div className="stack">
+                {/* Issues panel */}
+                {visibleIssues.length > 0 ? (
+                  <div className="surface-strip cbx-ops-callout cbx-ops-callout--danger">
+                    <div className="section-title-row">
+                      <div>
+                        <p className="eyebrow-label cbx-ops-callout-label cbx-ops-callout-label--danger">Attention needed</p>
+                        <h3 className="heading-with-icon">
+                          <ShieldQuestion size={16} strokeWidth={1.9} />
+                          Reported issues
+                        </h3>
+                      </div>
+                      <VendorStatusBadge tone="danger">{(issues ?? []).length}</VendorStatusBadge>
+                    </div>
+                    <div className="compact-list">
+                      {visibleIssues.map((issue) => (
+                        <div className="compact-row" key={issue.id}>
+                          <div>
+                            <strong>{issue.order?.order_code || displayOrderCode({ id: issue.order_id })}</strong>
+                            <p className="muted">{formatIssueType(issue.issue_type)} — {formatIssueStatus(issue.status)}</p>
+                          </div>
+                          <span className="muted">{formatDateTime(issue.created_at)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {isAtCapacity ? (
+                  <p className="message info">Kitchen is at full capacity. New orders are paused until one clears.</p>
+                ) : null}
+                {isNearCapacity ? (
+                  <p className="message info">Queue is near capacity. Clear an active order soon.</p>
+                ) : null}
+
+                {/* Queue tabs */}
+                <div className="sub-tabs">
+                  <button type="button" className={`tab-chip ${orderView === "all" ? "active" : ""}`} onClick={() => setOrderView("all")}>
+                    <ReceiptText size={14} strokeWidth={1.9} />All
+                  </button>
+                  <button type="button" className={`tab-chip ${orderView === "kitchen" ? "active" : ""}`} onClick={() => setOrderView("kitchen")}>
+                    <UtensilsCrossed size={14} strokeWidth={1.9} />
+                    Kitchen {kitchenOrders.length > 0 ? `(${kitchenOrders.length})` : ""}
+                  </button>
+                  <button type="button" className={`tab-chip ${orderView === "pickup" ? "active" : ""}`} onClick={() => setOrderView("pickup")}>
+                    <Bike size={14} strokeWidth={1.9} />
+                    Pickup {pickupOrders.length > 0 ? `(${pickupOrders.length})` : ""}
+                  </button>
+                  <button type="button" className={`tab-chip ${orderView === "delivery" ? "active" : ""}`} onClick={() => setOrderView("delivery")}>
+                    <Truck size={14} strokeWidth={1.9} />
+                    Out for delivery {deliveryOrders.length > 0 ? `(${deliveryOrders.length})` : ""}
+                  </button>
+                  <button type="button" className={`tab-chip ${orderView === "scheduled" ? "active" : ""}`} onClick={() => setOrderView("scheduled")}>
+                    <Clock3 size={14} strokeWidth={1.9} />
+                    Scheduled {scheduledOrders.length > 0 ? `(${scheduledOrders.length})` : ""}
+                  </button>
+                </div>
+
+                {/* Kitchen */}
+                <div className="view-pane" hidden={!showKitchen} aria-hidden={!showKitchen}>
+                  <div className="vendor-queue-group vendor-queue-group-new">
+                    <div className="section-title-row section-title-row-tight">
+                      <div>
+                        <strong>New orders</strong>
+                        <p className="muted">Accept to confirm — every order is Meal Credit–backed.</p>
+                      </div>
+                      <VendorStatusBadge tone={newOrders.length > 0 ? "accent" : "neutral"}>{newOrders.length}</VendorStatusBadge>
+                    </div>
+                    {newOrders.length === 0 ? (
+                      <div className="empty-state compact">
+                        <strong>No new orders right now</strong>
+                        <p>Incoming orders will appear here for acceptance.</p>
+                      </div>
+                    ) : (
+                      <div className="list cards">
+                        {newOrders.map((order) => (
+                          <OrderCard key={order.id} order={order} issue={issueByOrderId.get(order.id)} actionPending={actionPending} onTransition={onTransition} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="vendor-queue-group vendor-queue-group-prep">
+                    <div className="section-title-row section-title-row-tight">
+                      <div>
+                        <strong>Preparing</strong>
+                        <p className="muted">Mark each order ready once plated and packaged.</p>
+                      </div>
+                      <VendorStatusBadge>{preparingOrders.length}</VendorStatusBadge>
+                    </div>
+                    {preparingOrders.length === 0 ? (
+                      <div className="empty-state compact">
+                        <strong>Nothing in prep</strong>
+                        <p>Accepted orders move here when kitchen work starts.</p>
+                      </div>
+                    ) : (
+                      <div className="list cards">
+                        {preparingOrders.map((order) => (
+                          <OrderCard key={order.id} order={order} issue={issueByOrderId.get(order.id)} actionPending={actionPending} onTransition={onTransition} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Pickup */}
+                <div className="view-pane" hidden={!showPickup} aria-hidden={!showPickup}>
+                  <div className="vendor-queue-group vendor-queue-group-pickup">
+                    <div className="section-title-row section-title-row-tight">
+                      <div>
+                        <strong>Ready for pickup</strong>
+                        <p className="muted">Packaged and on the counter. Rider handoff in progress.</p>
+                      </div>
+                      <VendorStatusBadge>{pickupOrders.length}</VendorStatusBadge>
+                    </div>
+                    {pickupOrders.length === 0 ? (
+                      <div className="empty-state compact">
+                        <strong>No orders awaiting pickup</strong>
+                        <p>Orders marked ready will appear here.</p>
+                      </div>
+                    ) : (
+                      <div className="list cards">
+                        {pickupOrders.map((order) => (
+                          <PickupQueueCard key={order.id} order={order} issue={issueByOrderId.get(order.id)} activeOrders={activeOrders} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Delivery */}
+                <div className="view-pane" hidden={!showDelivery} aria-hidden={!showDelivery}>
+                  <div className="vendor-queue-group vendor-queue-group-delivery">
+                    <div className="section-title-row section-title-row-tight">
+                      <div>
+                        <strong>Out for delivery</strong>
+                        <p className="muted">Rider collected and is en route.</p>
+                      </div>
+                      <VendorStatusBadge>{deliveryOrders.length}</VendorStatusBadge>
+                    </div>
+                    {deliveryOrders.length === 0 ? (
+                      <div className="empty-state compact">
+                        <strong>No active deliveries</strong>
+                        <p>Picked-up orders will appear here while in transit.</p>
+                      </div>
+                    ) : (
+                      <div className="list cards">
+                        {deliveryOrders.map((order) => (
+                          <OrderCard key={order.id} order={order} issue={issueByOrderId.get(order.id)} actionPending={actionPending} onTransition={onTransition} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Scheduled */}
+                <div className="view-pane" hidden={!showScheduled} aria-hidden={!showScheduled}>
+                  <div className="vendor-queue-group vendor-queue-group-scheduled">
+                    <div className="section-title-row section-title-row-tight">
+                      <div>
+                        <strong>Scheduled orders</strong>
+                        <p className="muted">Pre-orders queued for a future time slot.</p>
+                      </div>
+                      <VendorStatusBadge>{scheduledOrders.length}</VendorStatusBadge>
+                    </div>
+                    {scheduledOrders.length === 0 ? (
+                      <div className="empty-state compact">
+                        <strong>No scheduled orders</strong>
+                        <p>Pre-ordered meals will appear here with their delivery window.</p>
+                      </div>
+                    ) : (
+                      <div className="list cards">
+                        {scheduledOrders.map((order) => (
+                          <OrderCard key={order.id} order={order} issue={issueByOrderId.get(order.id)} actionPending={actionPending} onTransition={onTransition} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </OpsPanel>
+        ) : null}
+
+        {/* ─── EARNINGS BREAKDOWN ─── */}
+        <OpsPanel className="full-width" as="article">
+          <div className="section-title-row">
+            <div>
+              <p className="eyebrow-label">Monetization</p>
+              <h2 className="heading-with-icon">
+                <WalletMinimal size={17} strokeWidth={1.9} />
+                Earnings breakdown
+              </h2>
+            </div>
+            <span className="muted">Fee: {CHOPBOX_FEE_RATE}%</span>
+          </div>
+          <p className="muted">Per-order view of gross value, platform fee, and your net earnings.</p>
+          {(earnings ?? []).length === 0 ? (
+            <div className="empty-state compact">
+              <strong>No earnings yet</strong>
+              <p>Completed orders will show their value, fee, and net payout here.</p>
+            </div>
+          ) : (
+            <div className="compact-list vendor-earnings-breakdown-list">
+              {(earnings ?? []).slice(0, 6).map((row) => (
+                <div className="compact-row vendor-earning-row" key={row.id}>
+                  <div className="vendor-earning-main">
+                    <div className="row-inline">
+                      <strong>{row.order?.order_code || `Order ${shortOrderId(row.order_id)}`}</strong>
+                      <VendorStatusBadge tone={row.settlement_status === "settled" ? "success" : row.settlement_status === "available" ? "accent" : "neutral"}>
+                        {humanizeSettlementStatus(row.settlement_status)}
+                      </VendorStatusBadge>
+                    </div>
+                    <p className="muted">{formatDateTime(row.order?.delivered_at ?? row.created_at)}</p>
+                    <VendorRevenueBreakdown source={row} />
+                  </div>
+                  <strong className="vendor-earning-net">GHS {formatAmount(row.net_amount_mc)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+        </OpsPanel>
+
+        {earningsSummary.total === 0 ? (
+          <OpsPanel className="full-width" as="article">
+            <div className="empty-state compact">
+              <strong>No earnings recorded yet</strong>
+              <p>Vendor earnings appear here after completed orders clear the settlement window.</p>
+            </div>
+          </OpsPanel>
+        ) : null}
+
+        {/* ─── PAYOUTS ─── */}
+        <OpsPanel className="full-width" as="article">
+          <div className="section-title-row">
+            <div>
+              <p className="eyebrow-label">Payouts</p>
+              <h2 className="heading-with-icon">
+                <HandCoins size={17} strokeWidth={1.9} />
+                Withdraw earnings
+              </h2>
+            </div>
+            <Button type="button" size="lg" onClick={() => onRequestPayout(earningsSummary.available)} state={actionPending ? "loading" : "default"} disabled={actionPending || !isPayoutEligible}>
+              <HandCoins size={15} strokeWidth={1.9} />
+              {actionPending ? "Submitting..." : activePayoutRequest ? "Request pending" : "Request payout"}
+            </Button>
+          </div>
+          <div className="split-grid">
+            <div className="surface-strip cbx-ops-stat-callout cbx-ops-stat-callout--success">
+              <span className="eyebrow-label">Available balance</span>
+              <strong className="cbx-ops-summary-value cbx-ops-summary-value--success">GHS {formatAmount(earningsSummary.available)}</strong>
+              <span className="muted">Withdrawable now</span>
+            </div>
+            <div className="surface-strip">
+              <span className="eyebrow-label">Clearing</span>
+              <strong>GHS {formatAmount(earningsSummary.onHold)}</strong>
+              <span className="muted">Settlement window clearing</span>
+            </div>
+            <div className="surface-strip">
+              <span className="eyebrow-label">In request</span>
+              <strong>GHS {formatAmount(earningsSummary.reserved)}</strong>
+              <span className="muted">
+                {activePayoutRequest
+                  ? `${payoutStatusLabel(activePayoutRequest.status)} since ${formatDateTime(activePayoutRequest.requested_at)}`
+                  : "No active request"}
+              </span>
+            </div>
+          </div>
+          <p className="muted">ChopBox fee is fixed at {CHOPBOX_FEE_RATE}% per completed order.</p>
+          {activePayoutRequest ? (
+            <p className="message info">A payout request is in review. Submit another once this one resolves.</p>
+          ) : null}
+          {!emailVerified ? (
+            <p className="message info">Verify your email to unlock payout requests.</p>
+          ) : null}
+          {earningsSummary.available === 0 && earningsSummary.onHold === 0 && earningsSummary.reserved === 0 ? (
+            <div className="empty-state compact">
+              <strong>No payout balance yet</strong>
+              <p>Earnings appear here once completed orders clear the settlement window.</p>
+            </div>
+          ) : null}
+          <div className="compact-list">
+            {(payoutRequests ?? []).length === 0 ? (
+              <div className="empty-state compact">
+                <strong>No payout history</strong>
+                <p>Submitted payout requests will appear here with their status.</p>
+              </div>
+            ) : (
+              payoutRequests.slice(0, 6).map((request) => (
+                <div className="compact-row" key={request.id}>
+                  <div>
+                    <strong>{payoutStatusLabel(request.status)}</strong>
+                    <p className="muted">{formatDateTime(request.requested_at)}</p>
+                  </div>
+                  <strong>GHS {formatAmount(request.total_amount_mc)}</strong>
+                </div>
+              ))
+            )}
+          </div>
+        </OpsPanel>
+
+        {/* ─── ADD MENU ITEM ─── */}
+        <OpsPanel as="article">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow-label">Menu management</p>
+              <h2>Add menu item</h2>
+            </div>
+            <UtensilsCrossed size={18} strokeWidth={1.9} className="section-icon" />
+          </div>
+          {actionPending ? <p className="muted">Saving changes...</p> : null}
+          {status?.message ? (
+            <p className={`message ${status.type ?? "info"}`}>{status.message}</p>
+          ) : null}
+          <form className="stack" onSubmit={(event) => { event.preventDefault(); onCreateMenuItem(); }}>
+            <div className="menu-editor-media create-menu-media">
+              <MenuItemImagePreview
+                name={menuForm.name || "Menu item"}
+                imageUrl={createPreviewUrl}
+                seed={menuForm.name || "create"}
+                className="menu-editor-thumb"
+              />
+              <div className="menu-editor-media-copy">
+                <strong>{createPreviewUrl ? "Photo ready to upload" : "Add a menu photo"}</strong>
+                <p className="muted">
+                  {createPreviewUrl
+                    ? "This will publish when you add the item."
+                    : "A clear photo makes items easier to browse and more appetising."}
+                </p>
+                <input
+                  ref={createImageInputRef}
+                  className="profile-upload-input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(event) => onMenuFormChange("imageFile", event.target.files?.[0] ?? null)}
+                />
+                <div className="actions">
+                  <Button type="button" variant="secondary" size="sm" className="compact-button" onClick={() => createImageInputRef.current?.click()} disabled={actionPending}>
+                    {createPreviewUrl ? "Replace photo" : "Upload photo"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="compact-button"
+                    onClick={() => {
+                      onMenuFormChange("imageFile", null);
+                      if (createImageInputRef.current) { createImageInputRef.current.value = ""; }
+                    }}
+                    disabled={actionPending || !createPreviewUrl}
+                  >
+                    Clear selection
+                  </Button>
+                </div>
+              </div>
+            </div>
+            <label>
+              <span>Item name</span>
+              <input value={menuForm.name} onChange={(event) => onMenuFormChange("name", event.target.value)} placeholder="Jollof Rice" required />
+            </label>
+            <label>
+              <span>Description</span>
+              <input value={menuForm.description} onChange={(event) => onMenuFormChange("description", event.target.value)} placeholder="Short item description" />
+            </label>
+            <label>
+              <span>Price (GHS)</span>
+              <input type="number" min="0.01" step="0.01" value={menuForm.price_mc} onChange={(event) => onMenuFormChange("price_mc", event.target.value)} required />
+            </label>
+            <Button type="submit" size="lg" state={actionPending ? "loading" : "default"} disabled={actionPending || !menuForm.name.trim() || !createPriceValid}>
+              {actionPending ? "Saving..." : "Add menu item"}
+            </Button>
+            {!menuForm.name.trim() ? <p className="muted">Name is required.</p> : null}
+            {menuForm.name.trim() && !createPriceValid ? <p className="muted">Price must be greater than zero.</p> : null}
+          </form>
+        </OpsPanel>
+
+        {/* ─── MENU CATALOG ─── */}
+        <OpsPanel className="full-width" as="article">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow-label">Catalog</p>
+              <h2>Current menu</h2>
+            </div>
+            <Store size={18} strokeWidth={1.9} className="section-icon" />
+          </div>
+          <p className="muted">Keep active items visible to students. Mark sold-out items inactive.</p>
+          {actionPending ? <p className="muted">Updating menu...</p> : null}
+          {menuItems.length === 0 ? (
+            <p className="muted">Add your first item above to get started.</p>
           ) : (
             <div className="stack">
-              {/* Issues panel */}
-              {visibleIssues.length > 0 ? (
-                <div className="surface-strip cbx-ops-callout cbx-ops-callout--danger">
-                  <div className="section-title-row">
-                    <div>
-                      <p className="eyebrow-label cbx-ops-callout-label cbx-ops-callout-label--danger">Attention needed</p>
-                      <h3 className="heading-with-icon">
-                        <ShieldQuestion size={16} strokeWidth={1.9} />
-                        Reported issues
-                      </h3>
-                    </div>
-                    <VendorStatusBadge tone="danger">{(issues ?? []).length}</VendorStatusBadge>
-                  </div>
-                  <div className="compact-list">
-                    {visibleIssues.map((issue) => (
-                      <div className="compact-row" key={issue.id}>
-                        <div>
-                          <strong>{issue.order?.order_code || displayOrderCode({ id: issue.order_id })}</strong>
-                          <p className="muted">{formatIssueType(issue.issue_type)} — {formatIssueStatus(issue.status)}</p>
-                        </div>
-                        <span className="muted">{formatDateTime(issue.created_at)}</span>
-                      </div>
+              <div>
+                <strong>Active items ({activeMenuItems.length})</strong>
+                {activeMenuItems.length === 0 ? (
+                  <p className="muted">No active items right now.</p>
+                ) : (
+                  <div className="list cards">
+                    {activeMenuItems.map((item) => (
+                      <MenuItemEditor
+                        key={item.id}
+                        item={item}
+                        draft={drafts[item.id] ?? { name: item.name, description: item.description ?? "", price_mc: String(item.price_mc ?? ""), image_url: item.image_url ?? null, imageFile: null }}
+                        onDraftChange={(field, value) => {
+                          setDrafts((current) => ({
+                            ...current,
+                            [item.id]: { ...(current[item.id] ?? { name: item.name, description: item.description ?? "", price_mc: String(item.price_mc ?? ""), image_url: item.image_url ?? null, imageFile: null }), [field]: value },
+                          }));
+                        }}
+                        onSave={() => onUpdateMenuItem(item.id, drafts[item.id] ?? item)}
+                        onToggle={() => onToggleMenuItem(item.id, false)}
+                        actionPending={actionPending}
+                      />
                     ))}
                   </div>
-                </div>
-              ) : null}
-
-              {isAtCapacity ? (
-                <p className="message info">Kitchen is at full capacity. New orders are paused until one clears.</p>
-              ) : null}
-              {isNearCapacity ? (
-                <p className="message info">Queue is near capacity. Clear an active order soon.</p>
-              ) : null}
-
-              {/* Queue tabs */}
-              <div className="sub-tabs">
-                <button type="button" className={`tab-chip ${orderView === "all" ? "active" : ""}`} onClick={() => setOrderView("all")}>
-                  <ReceiptText size={14} strokeWidth={1.9} />All
-                </button>
-                <button type="button" className={`tab-chip ${orderView === "kitchen" ? "active" : ""}`} onClick={() => setOrderView("kitchen")}>
-                  <UtensilsCrossed size={14} strokeWidth={1.9} />
-                  Kitchen {kitchenOrders.length > 0 ? `(${kitchenOrders.length})` : ""}
-                </button>
-                <button type="button" className={`tab-chip ${orderView === "pickup" ? "active" : ""}`} onClick={() => setOrderView("pickup")}>
-                  <Bike size={14} strokeWidth={1.9} />
-                  Pickup {pickupOrders.length > 0 ? `(${pickupOrders.length})` : ""}
-                </button>
-                <button type="button" className={`tab-chip ${orderView === "delivery" ? "active" : ""}`} onClick={() => setOrderView("delivery")}>
-                  <Truck size={14} strokeWidth={1.9} />
-                  Out for delivery {deliveryOrders.length > 0 ? `(${deliveryOrders.length})` : ""}
-                </button>
-                <button type="button" className={`tab-chip ${orderView === "scheduled" ? "active" : ""}`} onClick={() => setOrderView("scheduled")}>
-                  <Clock3 size={14} strokeWidth={1.9} />
-                  Scheduled {scheduledOrders.length > 0 ? `(${scheduledOrders.length})` : ""}
-                </button>
+                )}
               </div>
-
-              {/* Kitchen */}
-              <div className="view-pane" hidden={!showKitchen} aria-hidden={!showKitchen}>
-                <div className="vendor-queue-group vendor-queue-group-new">
-                  <div className="section-title-row section-title-row-tight">
-                    <div>
-                      <strong>New orders</strong>
-                      <p className="muted">Accept to confirm — every order is Meal Credit–backed.</p>
-                    </div>
-                    <VendorStatusBadge tone={newOrders.length > 0 ? "accent" : "neutral"}>{newOrders.length}</VendorStatusBadge>
+              <div>
+                <strong>Inactive items ({inactiveMenuItems.length})</strong>
+                {inactiveMenuItems.length === 0 ? (
+                  <p className="muted">No inactive items.</p>
+                ) : (
+                  <div className="list cards">
+                    {inactiveMenuItems.map((item) => (
+                      <MenuItemEditor
+                        key={item.id}
+                        item={item}
+                        draft={drafts[item.id] ?? { name: item.name, description: item.description ?? "", price_mc: String(item.price_mc ?? ""), image_url: item.image_url ?? null, imageFile: null }}
+                        onDraftChange={(field, value) => {
+                          setDrafts((current) => ({
+                            ...current,
+                            [item.id]: { ...(current[item.id] ?? { name: item.name, description: item.description ?? "", price_mc: String(item.price_mc ?? ""), image_url: item.image_url ?? null, imageFile: null }), [field]: value },
+                          }));
+                        }}
+                        onSave={() => onUpdateMenuItem(item.id, drafts[item.id] ?? item)}
+                        onToggle={() => onToggleMenuItem(item.id, true)}
+                        actionPending={actionPending}
+                      />
+                    ))}
                   </div>
-                  {newOrders.length === 0 ? (
-                    <div className="empty-state compact">
-                      <strong>No new orders right now</strong>
-                      <p>Incoming orders will appear here for acceptance.</p>
-                    </div>
-                  ) : (
-                    <div className="list cards">
-                      {newOrders.map((order) => (
-                        <OrderCard key={order.id} order={order} issue={issueByOrderId.get(order.id)} actionPending={actionPending} onTransition={onTransition} />
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="vendor-queue-group vendor-queue-group-prep">
-                  <div className="section-title-row section-title-row-tight">
-                    <div>
-                      <strong>Preparing</strong>
-                      <p className="muted">Mark each order ready once plated and packaged.</p>
-                    </div>
-                    <VendorStatusBadge>{preparingOrders.length}</VendorStatusBadge>
-                  </div>
-                  {preparingOrders.length === 0 ? (
-                    <div className="empty-state compact">
-                      <strong>Nothing in prep</strong>
-                      <p>Accepted orders move here when kitchen work starts.</p>
-                    </div>
-                  ) : (
-                    <div className="list cards">
-                      {preparingOrders.map((order) => (
-                        <OrderCard key={order.id} order={order} issue={issueByOrderId.get(order.id)} actionPending={actionPending} onTransition={onTransition} />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Pickup */}
-              <div className="view-pane" hidden={!showPickup} aria-hidden={!showPickup}>
-                <div className="vendor-queue-group vendor-queue-group-pickup">
-                  <div className="section-title-row section-title-row-tight">
-                    <div>
-                      <strong>Ready for pickup</strong>
-                      <p className="muted">Packaged and on the counter. Rider handoff in progress.</p>
-                    </div>
-                    <VendorStatusBadge>{pickupOrders.length}</VendorStatusBadge>
-                  </div>
-                  {pickupOrders.length === 0 ? (
-                    <div className="empty-state compact">
-                      <strong>No orders awaiting pickup</strong>
-                      <p>Orders marked ready will appear here.</p>
-                    </div>
-                  ) : (
-                    <div className="list cards">
-                      {pickupOrders.map((order) => (
-                        <PickupQueueCard key={order.id} order={order} issue={issueByOrderId.get(order.id)} activeOrders={activeOrders} />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Delivery */}
-              <div className="view-pane" hidden={!showDelivery} aria-hidden={!showDelivery}>
-                <div className="vendor-queue-group vendor-queue-group-delivery">
-                  <div className="section-title-row section-title-row-tight">
-                    <div>
-                      <strong>Out for delivery</strong>
-                      <p className="muted">Rider collected and is en route.</p>
-                    </div>
-                    <VendorStatusBadge>{deliveryOrders.length}</VendorStatusBadge>
-                  </div>
-                  {deliveryOrders.length === 0 ? (
-                    <div className="empty-state compact">
-                      <strong>No active deliveries</strong>
-                      <p>Picked-up orders will appear here while in transit.</p>
-                    </div>
-                  ) : (
-                    <div className="list cards">
-                      {deliveryOrders.map((order) => (
-                        <OrderCard key={order.id} order={order} issue={issueByOrderId.get(order.id)} actionPending={actionPending} onTransition={onTransition} />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Scheduled */}
-              <div className="view-pane" hidden={!showScheduled} aria-hidden={!showScheduled}>
-                <div className="vendor-queue-group vendor-queue-group-scheduled">
-                  <div className="section-title-row section-title-row-tight">
-                    <div>
-                      <strong>Scheduled orders</strong>
-                      <p className="muted">Pre-orders queued for a future time slot.</p>
-                    </div>
-                    <VendorStatusBadge>{scheduledOrders.length}</VendorStatusBadge>
-                  </div>
-                  {scheduledOrders.length === 0 ? (
-                    <div className="empty-state compact">
-                      <strong>No scheduled orders</strong>
-                      <p>Pre-ordered meals will appear here with their delivery window.</p>
-                    </div>
-                  ) : (
-                    <div className="list cards">
-                      {scheduledOrders.map((order) => (
-                        <OrderCard key={order.id} order={order} issue={issueByOrderId.get(order.id)} actionPending={actionPending} onTransition={onTransition} />
-                      ))}
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
             </div>
           )}
         </OpsPanel>
-      ) : null}
-
-      {/* ─── EARNINGS BREAKDOWN ─── */}
-      <OpsPanel className="full-width" as="article">
-        <div className="section-title-row">
-          <div>
-            <p className="eyebrow-label">Monetization</p>
-            <h2 className="heading-with-icon">
-              <WalletMinimal size={17} strokeWidth={1.9} />
-              Earnings breakdown
-            </h2>
-          </div>
-          <span className="muted">Fee: {CHOPBOX_FEE_RATE}%</span>
-        </div>
-        <p className="muted">Per-order view of gross value, platform fee, and your net earnings.</p>
-        {(earnings ?? []).length === 0 ? (
-          <div className="empty-state compact">
-            <strong>No earnings yet</strong>
-            <p>Completed orders will show their value, fee, and net payout here.</p>
-          </div>
-        ) : (
-          <div className="compact-list vendor-earnings-breakdown-list">
-            {(earnings ?? []).slice(0, 6).map((row) => (
-              <div className="compact-row vendor-earning-row" key={row.id}>
-                <div className="vendor-earning-main">
-                  <div className="row-inline">
-                    <strong>{row.order?.order_code || `Order ${shortOrderId(row.order_id)}`}</strong>
-                    <VendorStatusBadge tone={row.settlement_status === "settled" ? "success" : row.settlement_status === "available" ? "accent" : "neutral"}>
-                      {humanizeSettlementStatus(row.settlement_status)}
-                    </VendorStatusBadge>
-                  </div>
-                  <p className="muted">{formatDateTime(row.order?.delivered_at ?? row.created_at)}</p>
-                  <VendorRevenueBreakdown source={row} />
-                </div>
-                <strong className="vendor-earning-net">GHS {formatAmount(row.net_amount_mc)}</strong>
-              </div>
-            ))}
-          </div>
-        )}
-      </OpsPanel>
-
-      {earningsSummary.total === 0 ? (
-        <OpsPanel className="full-width" as="article">
-          <div className="empty-state compact">
-            <strong>No earnings recorded yet</strong>
-            <p>Vendor earnings appear here after completed orders clear the settlement window.</p>
-          </div>
-        </OpsPanel>
-      ) : null}
-
-      {/* ─── PAYOUTS ─── */}
-      <OpsPanel className="full-width" as="article">
-        <div className="section-title-row">
-          <div>
-            <p className="eyebrow-label">Payouts</p>
-            <h2 className="heading-with-icon">
-              <HandCoins size={17} strokeWidth={1.9} />
-              Withdraw earnings
-            </h2>
-          </div>
-          <Button type="button" size="lg" onClick={() => onRequestPayout(earningsSummary.available)} state={actionPending ? "loading" : "default"} disabled={actionPending || !isPayoutEligible}>
-            <HandCoins size={15} strokeWidth={1.9} />
-            {actionPending ? "Submitting..." : activePayoutRequest ? "Request pending" : "Request payout"}
-          </Button>
-        </div>
-        <div className="split-grid">
-          <div className="surface-strip cbx-ops-stat-callout cbx-ops-stat-callout--success">
-            <span className="eyebrow-label">Available balance</span>
-            <strong className="cbx-ops-summary-value cbx-ops-summary-value--success">GHS {formatAmount(earningsSummary.available)}</strong>
-            <span className="muted">Withdrawable now</span>
-          </div>
-          <div className="surface-strip">
-            <span className="eyebrow-label">Clearing</span>
-            <strong>GHS {formatAmount(earningsSummary.onHold)}</strong>
-            <span className="muted">Settlement window clearing</span>
-          </div>
-          <div className="surface-strip">
-            <span className="eyebrow-label">In request</span>
-            <strong>GHS {formatAmount(earningsSummary.reserved)}</strong>
-            <span className="muted">
-              {activePayoutRequest
-                ? `${payoutStatusLabel(activePayoutRequest.status)} since ${formatDateTime(activePayoutRequest.requested_at)}`
-                : "No active request"}
-            </span>
-          </div>
-        </div>
-        <p className="muted">ChopBox fee is fixed at {CHOPBOX_FEE_RATE}% per completed order.</p>
-        {activePayoutRequest ? (
-          <p className="message info">A payout request is in review. Submit another once this one resolves.</p>
-        ) : null}
-        {!emailVerified ? (
-          <p className="message info">Verify your email to unlock payout requests.</p>
-        ) : null}
-        {earningsSummary.available === 0 && earningsSummary.onHold === 0 && earningsSummary.reserved === 0 ? (
-          <div className="empty-state compact">
-            <strong>No payout balance yet</strong>
-            <p>Earnings appear here once completed orders clear the settlement window.</p>
-          </div>
-        ) : null}
-        <div className="compact-list">
-          {(payoutRequests ?? []).length === 0 ? (
-            <div className="empty-state compact">
-              <strong>No payout history</strong>
-              <p>Submitted payout requests will appear here with their status.</p>
-            </div>
-          ) : (
-            payoutRequests.slice(0, 6).map((request) => (
-              <div className="compact-row" key={request.id}>
-                <div>
-                  <strong>{payoutStatusLabel(request.status)}</strong>
-                  <p className="muted">{formatDateTime(request.requested_at)}</p>
-                </div>
-                <strong>GHS {formatAmount(request.total_amount_mc)}</strong>
-              </div>
-            ))
-          )}
-        </div>
-      </OpsPanel>
-
-      {/* ─── ADD MENU ITEM ─── */}
-      <OpsPanel as="article">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow-label">Menu management</p>
-            <h2>Add menu item</h2>
-          </div>
-          <UtensilsCrossed size={18} strokeWidth={1.9} className="section-icon" />
-        </div>
-        {actionPending ? <p className="muted">Saving changes...</p> : null}
-        {status?.message ? (
-          <p className={`message ${status.type ?? "info"}`}>{status.message}</p>
-        ) : null}
-        <form className="stack" onSubmit={(event) => { event.preventDefault(); onCreateMenuItem(); }}>
-          <div className="menu-editor-media create-menu-media">
-            <MenuItemImagePreview
-              name={menuForm.name || "Menu item"}
-              imageUrl={createPreviewUrl}
-              seed={menuForm.name || "create"}
-              className="menu-editor-thumb"
-            />
-            <div className="menu-editor-media-copy">
-              <strong>{createPreviewUrl ? "Photo ready to upload" : "Add a menu photo"}</strong>
-              <p className="muted">
-                {createPreviewUrl
-                  ? "This will publish when you add the item."
-                  : "A clear photo makes items easier to browse and more appetising."}
-              </p>
-              <input
-                ref={createImageInputRef}
-                className="profile-upload-input"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={(event) => onMenuFormChange("imageFile", event.target.files?.[0] ?? null)}
-              />
-              <div className="actions">
-                <Button type="button" variant="secondary" size="sm" className="compact-button" onClick={() => createImageInputRef.current?.click()} disabled={actionPending}>
-                  {createPreviewUrl ? "Replace photo" : "Upload photo"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="compact-button"
-                  onClick={() => {
-                    onMenuFormChange("imageFile", null);
-                    if (createImageInputRef.current) { createImageInputRef.current.value = ""; }
-                  }}
-                  disabled={actionPending || !createPreviewUrl}
-                >
-                  Clear selection
-                </Button>
-              </div>
-            </div>
-          </div>
-          <label>
-            <span>Item name</span>
-            <input value={menuForm.name} onChange={(event) => onMenuFormChange("name", event.target.value)} placeholder="Jollof Rice" required />
-          </label>
-          <label>
-            <span>Description</span>
-            <input value={menuForm.description} onChange={(event) => onMenuFormChange("description", event.target.value)} placeholder="Short item description" />
-          </label>
-          <label>
-            <span>Price (GHS)</span>
-            <input type="number" min="0.01" step="0.01" value={menuForm.price_mc} onChange={(event) => onMenuFormChange("price_mc", event.target.value)} required />
-          </label>
-          <Button type="submit" size="lg" state={actionPending ? "loading" : "default"} disabled={actionPending || !menuForm.name.trim() || !createPriceValid}>
-            {actionPending ? "Saving..." : "Add menu item"}
-          </Button>
-          {!menuForm.name.trim() ? <p className="muted">Name is required.</p> : null}
-          {menuForm.name.trim() && !createPriceValid ? <p className="muted">Price must be greater than zero.</p> : null}
-        </form>
-      </OpsPanel>
-
-      {/* ─── MENU CATALOG ─── */}
-      <OpsPanel className="full-width" as="article">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow-label">Catalog</p>
-            <h2>Current menu</h2>
-          </div>
-          <Store size={18} strokeWidth={1.9} className="section-icon" />
-        </div>
-        <p className="muted">Keep active items visible to students. Mark sold-out items inactive.</p>
-        {actionPending ? <p className="muted">Updating menu...</p> : null}
-        {menuItems.length === 0 ? (
-          <p className="muted">Add your first item above to get started.</p>
-        ) : (
-          <div className="stack">
-            <div>
-              <strong>Active items ({activeMenuItems.length})</strong>
-              {activeMenuItems.length === 0 ? (
-                <p className="muted">No active items right now.</p>
-              ) : (
-                <div className="list cards">
-                  {activeMenuItems.map((item) => (
-                    <MenuItemEditor
-                      key={item.id}
-                      item={item}
-                      draft={drafts[item.id] ?? { name: item.name, description: item.description ?? "", price_mc: String(item.price_mc ?? ""), image_url: item.image_url ?? null, imageFile: null }}
-                      onDraftChange={(field, value) => {
-                        setDrafts((current) => ({
-                          ...current,
-                          [item.id]: { ...(current[item.id] ?? { name: item.name, description: item.description ?? "", price_mc: String(item.price_mc ?? ""), image_url: item.image_url ?? null, imageFile: null }), [field]: value },
-                        }));
-                      }}
-                      onSave={() => onUpdateMenuItem(item.id, drafts[item.id] ?? item)}
-                      onToggle={() => onToggleMenuItem(item.id, false)}
-                      actionPending={actionPending}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-            <div>
-              <strong>Inactive items ({inactiveMenuItems.length})</strong>
-              {inactiveMenuItems.length === 0 ? (
-                <p className="muted">No inactive items.</p>
-              ) : (
-                <div className="list cards">
-                  {inactiveMenuItems.map((item) => (
-                    <MenuItemEditor
-                      key={item.id}
-                      item={item}
-                      draft={drafts[item.id] ?? { name: item.name, description: item.description ?? "", price_mc: String(item.price_mc ?? ""), image_url: item.image_url ?? null, imageFile: null }}
-                      onDraftChange={(field, value) => {
-                        setDrafts((current) => ({
-                          ...current,
-                          [item.id]: { ...(current[item.id] ?? { name: item.name, description: item.description ?? "", price_mc: String(item.price_mc ?? ""), image_url: item.image_url ?? null, imageFile: null }), [field]: value },
-                        }));
-                      }}
-                      onSave={() => onUpdateMenuItem(item.id, drafts[item.id] ?? item)}
-                      onToggle={() => onToggleMenuItem(item.id, true)}
-                      actionPending={actionPending}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </OpsPanel>
       </section>
     </AppShell>
   );

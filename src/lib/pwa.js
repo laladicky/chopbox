@@ -45,23 +45,7 @@ function readFirebaseMessagingConfig() {
 }
 
 function serviceWorkerUrl() {
-  const config = readFirebaseMessagingConfig();
-
-  if (!config) {
-    return "/sw.js";
-  }
-
-  const params = new URLSearchParams({
-    apiKey: config.apiKey,
-    authDomain: config.authDomain,
-    projectId: config.projectId,
-    storageBucket: config.storageBucket,
-    messagingSenderId: config.messagingSenderId,
-    appId: config.appId,
-    vapidKey: config.vapidKey,
-  });
-
-  return `/sw.js?${params.toString()}`;
+  return "";
 }
 
 export function roleDashboardPath(role) {
@@ -103,19 +87,8 @@ export function manifestHrefForContext(pathname, role) {
 }
 
 export function syncManifestHref(pathname, role) {
-  if (typeof document === "undefined") {
-    return;
-  }
-
-  const href = manifestHrefForContext(pathname, role);
-  const manifestLink = document.querySelector("link[rel='manifest']") ?? document.createElement("link");
-
-  manifestLink.setAttribute("rel", "manifest");
-  manifestLink.setAttribute("href", href);
-
-  if (!manifestLink.parentNode) {
-    document.head.appendChild(manifestLink);
-  }
+  void pathname;
+  void role;
 }
 
 export function isPushMessagingConfigured() {
@@ -127,19 +100,5 @@ export function getFirebaseMessagingConfig() {
 }
 
 export async function registerChopBoxServiceWorker() {
-  if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
-    return null;
-  }
-
-  if (!serviceWorkerRegistrationPromise) {
-    serviceWorkerRegistrationPromise = navigator.serviceWorker
-      .register(serviceWorkerUrl(), { scope: "/" })
-      .catch((error) => {
-        console.error("Failed to register ChopBox service worker", error);
-        serviceWorkerRegistrationPromise = null;
-        return null;
-      });
-  }
-
-  return serviceWorkerRegistrationPromise;
+  return null;
 }

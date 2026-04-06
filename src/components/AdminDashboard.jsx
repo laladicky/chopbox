@@ -20,6 +20,7 @@ import {
   formatIssueType,
   isActiveOrderIssue,
 } from "../lib/issues.js";
+import Navbar from "./Navbar.jsx";
 
 const STUCK_THRESHOLDS_MINUTES = {
   placed: 15,
@@ -245,8 +246,8 @@ function activeBatchRunSize(order, orders) {
   if (!order?.rider_profile_id) return 1;
   return (orders ?? []).filter((candidate) => (
     candidate.rider_profile_id === order.rider_profile_id
-      && candidate.vendor_profile_id === order.vendor_profile_id
-      && ["rider_assigned", "picked_up", "in_transit"].includes(candidate.status)
+    && candidate.vendor_profile_id === order.vendor_profile_id
+    && ["rider_assigned", "picked_up", "in_transit"].includes(candidate.status)
   )).length;
 }
 
@@ -319,6 +320,18 @@ export default function AdminDashboard({
   onRejectPayout,
   onMarkPayoutPaid,
   actionPending,
+  profileName = "Admin",
+  profileUsername = "",
+  profileAvatarUrl = "",
+  unreadNotificationCount = 0,
+  notificationsOpen = false,
+  refreshPending = false,
+  onToggleNotifications = () => { },
+  onRefresh = () => { },
+  onOpenProfile = () => { },
+  onOpenSupport = () => { },
+  onOpenTerms = () => { },
+  onSignOut = () => { },
 }) {
   const [activeView, setActiveView] = useState("overview");
   const [selectedDetail, setSelectedDetail] = useState(null);
@@ -1697,87 +1710,104 @@ export default function AdminDashboard({
   }
 
   return (
-    <section className={`admin-shell ${selectedDetail ? "drawer-open" : ""}`}>
+    <>
+      <Navbar
+        roleLabel="Admin Dashboard"
+        profileName={profileName}
+        profileUsername={profileUsername}
+        profileAvatarUrl={profileAvatarUrl}
+        unreadNotificationCount={unreadNotificationCount}
+        notificationsOpen={notificationsOpen}
+        refreshPending={refreshPending}
+        onToggleNotifications={onToggleNotifications}
+        onRefresh={onRefresh}
+        onOpenProfile={onOpenProfile}
+        onOpenSupport={onOpenSupport}
+        onOpenTerms={onOpenTerms}
+        onSignOut={onSignOut}
+      />
+      <section className={`admin-shell ${selectedDetail ? "drawer-open" : ""}`}>
 
-      {/* ─── SIDEBAR ─── */}
-      <aside className="card admin-sidebar admin-command-sidebar">
-        <div>
-          <p className="eyebrow" style={{ color: "#0f9e78", fontWeight: 700, letterSpacing: "0.1em", fontSize: "0.7rem" }}>ChopBox</p>
-          <h2 style={{ fontWeight: 800, marginTop: "2px" }}>Control tower</h2>
-          <p className="muted" style={{ fontSize: "0.82rem" }}>Ops, risk, finance, approvals.</p>
+        {/* ─── SIDEBAR ─── */}
+        <aside className="card admin-sidebar admin-command-sidebar">
+          <div>
+            <p className="eyebrow" style={{ color: "#0f9e78", fontWeight: 700, letterSpacing: "0.1em", fontSize: "0.7rem" }}>ChopBox</p>
+            <h2 style={{ fontWeight: 800, marginTop: "2px" }}>Control tower</h2>
+            <p className="muted" style={{ fontSize: "0.82rem" }}>Ops, risk, finance, approvals.</p>
+          </div>
+
+          {/* Attention summary in sidebar */}
+          {(problematicOrders.length > 0 || pendingVendorApplications.length + vendorReviews.length + riderReviews.length > 0) ? (
+            <div style={{ padding: "10px 12px", background: "rgba(239,68,68,0.07)", borderRadius: "8px", borderLeft: "3px solid #ef4444", marginTop: "4px" }}>
+              {problematicOrders.length > 0 ? (
+                <p style={{ margin: "0 0 4px", fontSize: "0.78rem", fontWeight: 700, color: "#b91c1c" }}>
+                  {problematicOrders.length} order{problematicOrders.length === 1 ? "" : "s"} need attention
+                </p>
+              ) : null}
+              {pendingVendorApplications.length + vendorReviews.length + riderReviews.length > 0 ? (
+                <p style={{ margin: 0, fontSize: "0.78rem", color: "#d97706", fontWeight: 600 }}>
+                  {pendingVendorApplications.length + vendorReviews.length + riderReviews.length} approval{pendingVendorApplications.length + vendorReviews.length + riderReviews.length === 1 ? "" : "s"} pending
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <div style={{ padding: "8px 12px", background: "rgba(15,158,120,0.07)", borderRadius: "8px", borderLeft: "3px solid #0f9e78" }}>
+              <p style={{ margin: 0, fontSize: "0.78rem", fontWeight: 600, color: "#0f6e56" }}>All clear</p>
+            </div>
+          )}
+
+          <nav className="admin-nav">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const hasBadge = (item.id === "approvals" && pendingVendorApplications.length + vendorReviews.length + riderReviews.length > 0)
+                || (item.id === "payouts" && (snapshot.payoutRequests ?? []).filter((r) => r.status === "requested").length > 0)
+                || (item.id === "issues" && activeReportedIssues.length > 0)
+                || (item.id === "orders" && problematicOrders.length > 0);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`secondary admin-nav-item ${activeView === item.id ? "active" : ""}`}
+                  onClick={() => { setActiveView(item.id); setSelectedDetail(null); }}
+                  style={hasBadge && activeView !== item.id ? { fontWeight: 700 } : {}}
+                >
+                  <Icon size={15} strokeWidth={1.9} />
+                  {item.label}
+                  {hasBadge ? (
+                    <span style={{
+                      marginLeft: "auto",
+                      display: "inline-block",
+                      width: "7px",
+                      height: "7px",
+                      borderRadius: "50%",
+                      background: item.id === "orders" ? "#ef4444" : "#f59e0b",
+                      flexShrink: 0,
+                    }} />
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* ─── MAIN ─── */}
+        <div className="admin-main">
+          {content}
         </div>
 
-        {/* Attention summary in sidebar */}
-        {(problematicOrders.length > 0 || pendingVendorApplications.length + vendorReviews.length + riderReviews.length > 0) ? (
-          <div style={{ padding: "10px 12px", background: "rgba(239,68,68,0.07)", borderRadius: "8px", borderLeft: "3px solid #ef4444", marginTop: "4px" }}>
-            {problematicOrders.length > 0 ? (
-              <p style={{ margin: "0 0 4px", fontSize: "0.78rem", fontWeight: 700, color: "#b91c1c" }}>
-                {problematicOrders.length} order{problematicOrders.length === 1 ? "" : "s"} need attention
-              </p>
-            ) : null}
-            {pendingVendorApplications.length + vendorReviews.length + riderReviews.length > 0 ? (
-              <p style={{ margin: 0, fontSize: "0.78rem", color: "#d97706", fontWeight: 600 }}>
-                {pendingVendorApplications.length + vendorReviews.length + riderReviews.length} approval{pendingVendorApplications.length + vendorReviews.length + riderReviews.length === 1 ? "" : "s"} pending
-              </p>
-            ) : null}
-          </div>
-        ) : (
-          <div style={{ padding: "8px 12px", background: "rgba(15,158,120,0.07)", borderRadius: "8px", borderLeft: "3px solid #0f9e78" }}>
-            <p style={{ margin: 0, fontSize: "0.78rem", fontWeight: 600, color: "#0f6e56" }}>All clear</p>
-          </div>
-        )}
-
-        <nav className="admin-nav">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const hasBadge = (item.id === "approvals" && pendingVendorApplications.length + vendorReviews.length + riderReviews.length > 0)
-              || (item.id === "payouts" && (snapshot.payoutRequests ?? []).filter((r) => r.status === "requested").length > 0)
-              || (item.id === "issues" && activeReportedIssues.length > 0)
-              || (item.id === "orders" && problematicOrders.length > 0);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`secondary admin-nav-item ${activeView === item.id ? "active" : ""}`}
-                onClick={() => { setActiveView(item.id); setSelectedDetail(null); }}
-                style={hasBadge && activeView !== item.id ? { fontWeight: 700 } : {}}
-              >
-                <Icon size={15} strokeWidth={1.9} />
-                {item.label}
-                {hasBadge ? (
-                  <span style={{
-                    marginLeft: "auto",
-                    display: "inline-block",
-                    width: "7px",
-                    height: "7px",
-                    borderRadius: "50%",
-                    background: item.id === "orders" ? "#ef4444" : "#f59e0b",
-                    flexShrink: 0,
-                  }} />
-                ) : null}
+        {/* ─── DRAWER ─── */}
+        {selectedDetail ? (
+          <div className="admin-drawer-overlay" onClick={() => setSelectedDetail(null)}>
+            <aside className="card admin-drawer" onClick={(event) => event.stopPropagation()}>
+              <button type="button" className="secondary compact-button admin-back-button" onClick={() => setSelectedDetail(null)}>
+                <ArrowLeft size={15} strokeWidth={1.9} />
+                Back to {activeViewLabel}
               </button>
-            );
-          })}
-        </nav>
-      </aside>
-
-      {/* ─── MAIN ─── */}
-      <div className="admin-main">
-        {content}
-      </div>
-
-      {/* ─── DRAWER ─── */}
-      {selectedDetail ? (
-        <div className="admin-drawer-overlay" onClick={() => setSelectedDetail(null)}>
-          <aside className="card admin-drawer" onClick={(event) => event.stopPropagation()}>
-            <button type="button" className="secondary compact-button admin-back-button" onClick={() => setSelectedDetail(null)}>
-              <ArrowLeft size={15} strokeWidth={1.9} />
-              Back to {activeViewLabel}
-            </button>
-            {drawerContent}
-          </aside>
-        </div>
-      ) : null}
-    </section>
+              {drawerContent}
+            </aside>
+          </div>
+        ) : null}
+      </section>
+    </>
   );
 }
