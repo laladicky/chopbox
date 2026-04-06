@@ -113,6 +113,116 @@
     padding-inline: var(--cbx-shell-gutter);
   }
 
+  /* — Navbar (shared header for role dashboards) — */
+  .cbx-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem clamp(0.75rem, 3vw, 1.5rem);
+    background: rgba(255, 252, 248, 0.82);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(255, 118, 0, 0.08);
+  }
+
+  .cbx-navbar-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .cbx-brand-role-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+  }
+
+  .cbx-brand-role-text {
+    margin: 0;
+    font-size: 1.1rem;
+    line-height: 1.2;
+  }
+
+  .cbx-navbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .cbx-navbar-profile {
+    position: relative;
+  }
+
+  .cbx-profile-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.5rem 0.3rem 0.3rem;
+    border: 1px solid rgba(255, 118, 0, 0.12);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--cbx-color-text, #222d25);
+    cursor: pointer;
+    transition: border-color 180ms ease, background-color 180ms ease;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .cbx-profile-trigger:hover {
+    border-color: rgba(255, 118, 0, 0.22);
+    background: #ffffff;
+  }
+
+  .cbx-profile-name {
+    max-width: 5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cbx-profile-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.5rem);
+    z-index: 40;
+    min-width: 11rem;
+    padding: 0.4rem;
+  }
+
+  .cbx-profile-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: none;
+    border-radius: 0.75rem;
+    background: transparent;
+    color: var(--cbx-color-text, #222d25);
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+
+  .cbx-profile-menu-item:hover {
+    background: rgba(255, 118, 0, 0.06);
+  }
+
+  .cbx-profile-menu-item.is-danger {
+    color: #dc2626;
+  }
+
+  .cbx-profile-menu-item.is-danger:hover {
+    background: rgba(220, 38, 38, 0.06);
+  }
+
   .cbx-app-shell {
     min-height: 100vh;
     background: var(--cbx-color-background);
@@ -123,8 +233,8 @@
 
   .cbx-app-shell[data-variant="surface"] {
     background:
-      radial-gradient(circle at top left, rgba(74, 120, 86, 0.08), transparent 22%),
-      linear-gradient(180deg, #f7faf7, var(--cbx-color-background));
+      radial-gradient(circle at top left, rgba(255, 118, 0, 0.05), transparent 22%),
+      linear-gradient(180deg, #fffcf8, var(--cbx-color-background));
   }
 
   .cbx-app-shell[data-variant="plain"] {
@@ -808,6 +918,7 @@
 
   .cbx-student-view {
     padding-inline: 0;
+    padding-bottom: 7rem; /* space for the fixed bottom nav dock */
   }
 
   .cbx-student-home-grid,
@@ -2592,10 +2703,16 @@ body {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.75rem clamp(1rem, 3vw, 1.75rem);
-  background: rgba(242, 247, 242, 0.82);
+  background: rgba(255, 252, 248, 0.82);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(26, 32, 27, 0.06);
+  border-bottom: 1px solid rgba(255, 118, 0, 0.08);
+}
+
+/* Hide the outer shell header for student role — 
+   StudentDashboard renders its own Navbar internally */
+.app-shell.role-student > .app-header {
+  display: none;
 }
 
 /* — Brand Lockup (logo + role title in header) — */
