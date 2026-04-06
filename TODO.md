@@ -1,8 +1,23 @@
-# Landing Upgrade TODO (Current Sprint)
+# Issue Remediation TODO (Audit Follow-up)
 
-- [ ] Rework landing background to rich, non-bland layered food-app aesthetic
-- [ ] Fix unreadable pill/text contrast across proof + metric elements
-- [ ] Add visible, polished animations (hero reveal, floating card, section stagger)
-- [ ] Enhance icon hierarchy and feature chips for stronger visual storytelling
-- [ ] Re-run build and verify no blocking issues
-- [ ] Browser smoke test for landing visuals + interactions
+- [ ] Fix CSS @import ordering warning
+  - [ ] Inspect `src/styles/primitives.css` for late `@import`
+  - [ ] Move `@import` to top of file (before all rules)
+  - [ ] Re-run build and confirm warning is gone
+
+- [ ] Identify and fix 404 resource
+  - [ ] Reproduce in browser and capture missing URL
+  - [ ] Trace reference in source
+  - [ ] Patch path/reference
+  - [ ] Re-test console for no 404
+
+- [ ] Diagnose and fix Process-page loading inconsistency
+  - [ ] Reproduce loader-hold behavior
+  - [ ] Identify root cause in component/data flow
+  - [ ] Apply patch
+  - [ ] Re-test route transitions
+
+- [ ] Final verification
+  - [ ] `npm run build`
+  - [ ] Browser smoke on Home/Why/Process/Vendors
+  - [ ] Summarize resolved vs remaining risks

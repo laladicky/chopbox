@@ -6,8 +6,8 @@ const APP_ROLE_DEFINITIONS = {
     shortName: "ChopBox",
     manifestPath: "/manifest.json",
     dashboardPath: "/start",
-    icon192: "",
-    icon512: "",
+    icon192: "/favicon.ico",
+    icon512: "/favicon.ico",
   },
   student: {
     key: "student",
@@ -16,8 +16,8 @@ const APP_ROLE_DEFINITIONS = {
     shortName: "CB Student",
     manifestPath: "/manifest.json",
     dashboardPath: "/student",
-    icon192: "",
-    icon512: "",
+    icon192: "/favicon.ico",
+    icon512: "/favicon.ico",
   },
   vendor: {
     key: "vendor",
@@ -26,8 +26,8 @@ const APP_ROLE_DEFINITIONS = {
     shortName: "CB Vendor",
     manifestPath: "/manifest.json",
     dashboardPath: "/vendor",
-    icon192: "",
-    icon512: "",
+    icon192: "/favicon.ico",
+    icon512: "/favicon.ico",
   },
   rider: {
     key: "rider",
@@ -36,8 +36,8 @@ const APP_ROLE_DEFINITIONS = {
     shortName: "CB Rider",
     manifestPath: "/manifest.json",
     dashboardPath: "/rider",
-    icon192: "",
-    icon512: "",
+    icon192: "/favicon.ico",
+    icon512: "/favicon.ico",
   },
   admin: {
     key: "admin",
@@ -46,8 +46,8 @@ const APP_ROLE_DEFINITIONS = {
     shortName: "CB Admin",
     manifestPath: "/manifest.json",
     dashboardPath: "/admin",
-    icon192: "",
-    icon512: "",
+    icon192: "/favicon.ico",
+    icon512: "/favicon.ico",
   },
 };
 
@@ -82,7 +82,23 @@ export function normalizeAppRole(value) {
   return APP_ROLE_KEYS.includes(normalized) ? normalized : "web";
 }
 
-export const currentAppRole = normalizeAppRole(import.meta.env.VITE_APP_ROLE);
+function detectRoleFromHostname() {
+  if (typeof window === "undefined") {
+    return "web";
+  }
+
+  const host = String(window.location.hostname ?? "").toLowerCase();
+  if (host.startsWith("student.")) return "student";
+  if (host.startsWith("vendor.")) return "vendor";
+  if (host.startsWith("rider.")) return "rider";
+  if (host.startsWith("admin.")) return "admin";
+  return "web";
+}
+
+const envRole = normalizeAppRole(import.meta.env.VITE_APP_ROLE);
+export const currentAppRole = envRole !== "web" || String(import.meta.env.VITE_APP_ROLE ?? "").trim()
+  ? envRole
+  : detectRoleFromHostname();
 
 export function getAppRoleDefinition(role = currentAppRole) {
   return APP_ROLE_DEFINITIONS[normalizeAppRole(role)] ?? APP_ROLE_DEFINITIONS.web;
