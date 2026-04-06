@@ -8,6 +8,7 @@ import {
 import StatusBanner from "./components/StatusBanner.jsx";
 import NotificationsPanel from "./components/NotificationsPanel.jsx";
 import AccountWorkspaceShell from "./components/AccountWorkspaceShell.jsx";
+import ProfileAvatar from "./components/ProfileAvatar.jsx";
 import {
   currentAppIcon512,
   currentAppRole,
