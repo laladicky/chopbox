@@ -1,5 +1,5 @@
 import { requirePost, jsonResponse } from "../_shared/http.ts";
-import { requireAuthenticatedUser } from "../_shared/auth.ts";
+import { requireAdminUser, requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createServiceRoleClient } from "../_shared/service-role.ts";
 
 const STUCK_READY_MINUTES = 45;
@@ -88,7 +88,8 @@ Deno.serve(async (request) => {
   if (earlyResponse) return earlyResponse;
 
   try {
-    await requireAuthenticatedUser(request);
+    const user = await requireAuthenticatedUser(request);
+    await requireAdminUser(user);
     const supabase = createServiceRoleClient();
     const nowIso = new Date().toISOString();
 

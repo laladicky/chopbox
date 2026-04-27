@@ -1,0 +1,204 @@
+The Injection Prompt (Copy this to Antigravity)
+Mission: Wire up the live Supabase data for the Student Marketplace utilizing legacy business rules.
+
+Context: I have extracted the exact database rules and frontend filtering logic from my old system. We need to implement this in our new Next.js architecture.
+
+Here is the logic you must replicate:
+[Understanding
+You wanted the exact student marketplace fetch rules from the original ChopBox codebase: where vendors and menu items are queried, the raw Supabase chains, and the business rules layered on top so you can recreate them in your isolated frontend.
+
+Files Inspected
+
+src/App.jsx (line 663)
+src/lib/api.js (line 1420)
+src/lib/appUtils.jsx (line 103)
+src/components/StudentDashboard.jsx (line 291)
+supabase/functions/directory-options/index.ts (line 49)
+Files Modified
+
+None
+Raw Code Snippets
+
+Vendor directory is called from the student app through the wrapper in src/lib/api.js (line 1420):
+
+export async function getDirectoryOptions(directory) {
+  return invokeFunction("directory-options", { directory });
+}
+The actual vendor Supabase query lives in supabase/functions/directory-options/index.ts (line 49):
+
+const targetRole = directory === "vendors" ? "vendor" : "rider";
+const statusTable = directory === "vendors" ? "vendors" : "riders";
+const statusColumn = directory === "vendors" ? "is_approved" : "is_verified";
+const selectFields = directory === "vendors"
+  ? `id, full_name, business_name, campus, role, ${statusTable}!inner(profile_id, is_approved, is_open)`
+  : `id, full_name, campus, role, ${statusTable}!inner(profile_id, is_verified, is_online)`;
+
+let query = supabase
+  .from("profiles")
+  .select(selectFields)
+  .eq("role", targetRole)
+  .order("full_name", { ascending: true, nullsFirst: false });
+
+if (actorProfile.role !== "admin") {
+  query = query.eq(`${statusTable}.${statusColumn}`, true);
+
+  if (directory === "riders") {
+    query = query.eq("riders.is_online", true);
+  }
+}
+
+const { data, error } = await query;
+Menu items are fetched in src/lib/api.js (line 1484):
+
+export async function getVendorMenuItems(vendorProfileId) {
+  return withRequestTimeout(async () => {
+    const { data, error } = await supabase
+      .from("vendor_menu_items")
+      .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active")
+      .eq("vendor_profile_id", vendorProfileId)
+      .order("name", { ascending: true });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data ?? [];
+  }, CONNECTION_ISSUE_MESSAGE);
+}
+Student-side menu filtering happens after the query in src/App.jsx (line 943):
+
+async function fetchActiveStudentMenuItems(vendorId) {
+  if (!vendorId) {
+    return [];
+  }
+
+  const nextMenuItems = await getVendorMenuItems(vendorId);
+  return nextMenuItems.filter((item) => item.is_active);
+}
+Default vendor selection is in src/lib/appUtils.jsx (line 103):
+
+export function preferredStudentVendorId(vendors, currentVendorId) {
+  if (!Array.isArray(vendors) || vendors.length === 0) {
+    return "";
+  }
+
+  if (currentVendorId && vendors.some((vendor) => vendor.id === currentVendorId)) {
+    return currentVendorId;
+  }
+
+  return vendors.find((vendor) => vendor.is_open !== false)?.id ?? vendors[0]?.id ?? "";
+}
+Student-side marketplace sorting/filtering is in src/components/StudentDashboard.jsx (line 291):
+
+function filterMatches(item, searchTerm, category) {
+  const haystack = `${item?.name ?? ""} ${item?.description ?? ""}`.toLowerCase();
+  const search = String(searchTerm ?? "").trim().toLowerCase();
+
+  if (search && !haystack.includes(search)) {
+    return false;
+  }
+
+  if (category === "all") return true;
+  if (category === "rice") return /rice|jollof|waakye|fried rice/.test(haystack);
+  if (category === "drinks") return /drink|juice|water|soda|malt|tea|coffee/.test(haystack);
+  if (category === "snacks") return /snack|cake|pie|roll|chips|fries/.test(haystack);
+  if (category === "meals") {
+    return !/drink|juice|water|soda|malt|tea|coffee|snack|cake|pie|roll|chips|fries/.test(haystack);
+  }
+
+  return true;
+}
+const prioritizedVendors = useMemo(() => {
+  const indexedVendors = resolvedVendors.map((vendor, index) => ({ vendor, index }));
+
+  indexedVendors.sort((left, right) => {
+    const leftCount = vendorOrderCounts.get(left.vendor.id) ?? 0;
+    const rightCount = vendorOrderCounts.get(right.vendor.id) ?? 0;
+
+    if (rightCount !== leftCount) return rightCount - leftCount;
+    if ((left.vendor.is_open === false) !== (right.vendor.is_open === false)) {
+      return left.vendor.is_open === false ? 1 : -1;
+    }
+
+    return left.index - right.index;
+  });
+
+  return indexedVendors.map(({ vendor }) => vendor);
+}, [resolvedVendors, vendorOrderCounts]);
+const filteredMenuItems = useMemo(() => {
+  const filtered = resolvedMenuItems.filter((item) => filterMatches(item, deferredSearchTerm, categoryFilter));
+  const originalIndex = new Map(resolvedMenuItems.map((item, index) => [item.id, index]));
+
+  filtered.sort((left, right) => {
+    const leftCount = recentItemCounts.get(left.id) ?? recentItemCounts.get(normalizeMenuReference(left.name)) ?? 0;
+    const rightCount = recentItemCounts.get(right.id) ?? recentItemCounts.get(normalizeMenuReference(right.name)) ?? 0;
+
+    if (rightCount !== leftCount) return rightCount - leftCount;
+    return (originalIndex.get(left.id) ?? 0) - (originalIndex.get(right.id) ?? 0);
+  });
+
+  return filtered;
+}, [resolvedMenuItems, recentItemCounts, deferredSearchTerm, categoryFilter]);
+Business Rules
+
+Vendors are fetched from profiles, not directly from vendors, with an inner join to vendors.
+Student marketplace only includes profiles where role = "vendor".
+For students, vendors are filtered to approved vendors only via query.eq("vendors.is_approved", true).
+Vendors are not filtered out when is_open === false. Closed vendors still appear in the marketplace.
+Vendor query is ordered by full_name ascending at the database level.
+After fetch, the UI reorders vendors by:
+higher delivered-order count first,
+open vendors before closed vendors,
+original query order as tie-breaker.
+Default vendor selection prefers the first open vendor; if none are open, it falls back to the first vendor returned.
+Menu items are fetched from vendor_menu_items.
+Menu items are filtered by .eq("vendor_profile_id", vendorProfileId).
+Menu items are ordered by name ascending at the database level.
+Menu items are not DB-filtered by is_active; that filter happens in frontend code with nextMenuItems.filter((item) => item.is_active).
+I did not find student-marketplace query logic using stock_count.
+I did not find DB-side sorting or filtering by rating.
+Category filtering is frontend-only, based on regex against name + description, not on a stored category column.
+Search is frontend-only and does a lowercase substring match against name + description.
+Menu items are re-sorted in the UI by recent delivered-order popularity first, then original query order.
+Closed vendors can still be browsed, but checkout is blocked when selectedVendor?.is_open === false.
+There is a UI check item.is_available === false in the student dashboard, but is_available is not selected in the student menu query, so this flow does not currently enforce item availability from the fetched columns.
+Exact Changes Made
+
+No code changes were made.
+I extracted the student marketplace fetch path and the business rules applied after fetch.
+Risks / Edge Cases
+
+If you only copy getDirectoryOptions("vendors") from the frontend, you will miss the actual approval filter because it lives in the edge function.
+If you move the is_active filter into SQL in the new frontend, behavior will stay effectively the same for students, but it will no longer match the original layering exactly.
+If you want the rebuilt marketplace to feel identical, you need the post-fetch vendor/menu reordering logic too, not just the raw queries.
+Suggested Tests
+
+Verify the vendor list includes approved vendors even when is_open is false.
+Verify the default selected vendor is the first open vendor, or the first vendor if all are closed.
+Verify inactive menu items are hidden from the student marketplace.
+Verify menu items load only for the selected vendor and come back alphabetically before UI popularity reordering.
+Verify search and category filters operate on name + description, not on a database category field]
+
+Implementation Tasks:
+
+Data Fetching (Server-Side): >    - In src/app/student/marketplace/page.tsx, write a secure Supabase fetch for Vendors. It must join profiles and vendors, filtering for role = "vendor" and vendors.is_approved = true. (Do NOT filter out closed vendors).
+
+Write a fetch for Menu Items. Optimize the old logic by moving the is_active = true filter to the Supabase database query itself to reduce payload size.
+
+Interactive State (Client-Side):
+
+Create a client component (e.g., MarketplaceFeed.tsx) to hold the fetched data.
+
+Implement the exact Regex Category Filtering logic from the old code to handle "rice", "drinks", "snacks", and "meals" based on the name + description string match.
+
+Implement the frontend text search filter.
+
+Sorting & Selection Rules:
+
+Implement the vendor sorting rule: Open vendors must appear before closed vendors.
+
+Auto-select the first open vendor by default.
+
+Ensure checkout/cart actions are disabled if the selected vendor's is_open status is false.
+
+UI Mapping: Map this live data to our new Neo-Heritage UI cards.

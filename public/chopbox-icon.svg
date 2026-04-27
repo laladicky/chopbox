@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="ChopBox">
+  <rect width="192" height="192" rx="42" fill="#0e0e0e"/>
+  <path d="M47 70c0-9 7-16 16-16h66c9 0 16 7 16 16v57c0 9-7 16-16 16H63c-9 0-16-7-16-16V70Z" fill="#ffd709"/>
+  <path d="M63 73h66v13H63V73Z" fill="#0e0e0e" opacity=".9"/>
+  <path d="M76 104c0-11 9-20 20-20s20 9 20 20-9 20-20 20-20-9-20-20Z" fill="#0e0e0e"/>
+  <path d="M83 104c0-7 6-13 13-13s13 6 13 13-6 13-13 13-13-6-13-13Z" fill="#ffd709"/>
+  <path d="M60 48c0-5 4-9 9-9h54c5 0 9 4 9 9v8H60v-8Z" fill="#8ef9a4"/>
+  <path d="M48 124h96v10c0 9-7 16-16 16H64c-9 0-16-7-16-16v-10Z" fill="#8ef9a4"/>
+</svg>

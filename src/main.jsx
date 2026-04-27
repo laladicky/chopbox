@@ -8,9 +8,10 @@ import { registerChopBoxServiceWorker, syncManifestHref } from "./lib/pwa.js";
 document.title = currentAppTitle();
 
 const faviconLink = document.querySelector("link[rel='icon']") ?? document.createElement("link");
+const faviconHref = currentAppIcon192();
 faviconLink.setAttribute("rel", "icon");
-faviconLink.setAttribute("type", "image/png");
-faviconLink.setAttribute("href", currentAppIcon192());
+faviconLink.setAttribute("type", faviconHref.endsWith(".svg") ? "image/svg+xml" : "image/png");
+faviconLink.setAttribute("href", faviconHref);
 
 if (!faviconLink.parentNode) {
   document.head.appendChild(faviconLink);

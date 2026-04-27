@@ -395,8 +395,12 @@ export default function App() {
     setActionPending(false);
   }
 
-  async function maybeRunSystemReconcile() {
+  async function maybeRunSystemReconcile(roleOverride = profile?.role) {
     if (!sessionUserId) {
+      return;
+    }
+
+    if (roleOverride !== "admin") {
       return;
     }
 
@@ -650,7 +654,6 @@ export default function App() {
     async function loadAppData() {
       try {
         setLoadingApp(true);
-        await maybeRunSystemReconcile();
         const nextProfile = await getMyProfile();
         if (ignore) return;
 
@@ -751,6 +754,8 @@ export default function App() {
           setAdminOps(null);
         } else {
           setStudentOrderConfirmation(null);
+          await maybeRunSystemReconcile(nextProfile.role);
+          if (ignore) return;
           const snapshot = await getAdminOpsSnapshot();
           if (ignore) return;
           setWallet(null);
@@ -904,8 +909,8 @@ export default function App() {
   async function refreshRoleData() {
     if (!profile) return;
 
-    await maybeRunSystemReconcile();
     const nextProfile = await getMyProfile();
+    await maybeRunSystemReconcile(nextProfile.role);
     persistCachedRole(nextProfile);
     setProfile(nextProfile);
 

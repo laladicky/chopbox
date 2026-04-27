@@ -63,6 +63,8 @@ These current ChopBox functions should be deployed with app-level auth:
 - `wallet-release-order`
 - `wallet-capture-order`
 
+The `wallet-*` maintenance functions are admin-only service-role wrappers. Student, vendor, and rider flows should continue using the dedicated order, top-up, and payout functions rather than calling these directly.
+
 ## Example Redeploy Commands
 
 ```powershell

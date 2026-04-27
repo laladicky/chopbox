@@ -1,4 +1,5 @@
 import { requirePost, jsonResponse, readJson } from "../_shared/http.ts";
+import { requireAdminUser, requireAuthenticatedUser } from "../_shared/auth.ts";
 import { callBackendRpc, parseOrderWalletPayload } from "../_shared/wallet-flow.ts";
 
 Deno.serve(async (request) => {
@@ -6,6 +7,8 @@ Deno.serve(async (request) => {
   if (earlyResponse) return earlyResponse;
 
   try {
+    const user = await requireAuthenticatedUser(request);
+    await requireAdminUser(user);
     const body = await readJson<unknown>(request);
     const payload = parseOrderWalletPayload(body);
     const result = await callBackendRpc("reserve_order_credits", payload);

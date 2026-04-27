@@ -45,7 +45,22 @@ function readFirebaseMessagingConfig() {
 }
 
 function serviceWorkerUrl() {
-  return "";
+  const config = readFirebaseMessagingConfig();
+
+  if (!config) {
+    return "/chopbox-sw.js";
+  }
+
+  const params = new URLSearchParams({
+    apiKey: config.apiKey,
+    authDomain: config.authDomain,
+    projectId: config.projectId,
+    storageBucket: config.storageBucket,
+    messagingSenderId: config.messagingSenderId,
+    appId: config.appId,
+  });
+
+  return `/firebase-messaging-sw.js?${params.toString()}`;
 }
 
 export function roleDashboardPath(role) {
@@ -87,8 +102,14 @@ export function manifestHrefForContext(pathname, role) {
 }
 
 export function syncManifestHref(pathname, role) {
-  void pathname;
-  void role;
+  if (typeof document === "undefined") {
+    return;
+  }
+
+  const manifestLink = document.querySelector("link[rel='manifest']");
+  if (manifestLink) {
+    manifestLink.setAttribute("href", manifestHrefForContext(pathname, role));
+  }
 }
 
 export function isPushMessagingConfigured() {
@@ -100,5 +121,18 @@ export function getFirebaseMessagingConfig() {
 }
 
 export async function registerChopBoxServiceWorker() {
-  return null;
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
+    return null;
+  }
+
+  if (!serviceWorkerRegistrationPromise) {
+    serviceWorkerRegistrationPromise = navigator.serviceWorker
+      .register(serviceWorkerUrl(), { scope: "/" })
+      .catch(() => {
+        serviceWorkerRegistrationPromise = null;
+        return null;
+      });
+  }
+
+  return serviceWorkerRegistrationPromise;
 }

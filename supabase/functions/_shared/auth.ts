@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { createServiceRoleClient } from "./service-role.ts";
 
 function userEmailVerified(user: Record<string, unknown> | null | undefined) {
   if (!user) {
@@ -57,4 +58,29 @@ export function requireVerifiedUser(user: Record<string, unknown>, message = "Pl
   if (!userEmailVerified(user)) {
     throw new Error(message);
   }
+}
+
+export async function requireAdminUser(user: Record<string, unknown>) {
+  const userId = typeof user.id === "string" ? user.id : "";
+
+  if (!userId) {
+    throw new Error("Authentication required");
+  }
+
+  const supabase = createServiceRoleClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, role")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data || data.role !== "admin") {
+    throw new Error("Admin access required");
+  }
+
+  return data;
 }

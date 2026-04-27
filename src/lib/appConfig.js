@@ -6,8 +6,8 @@ const APP_ROLE_DEFINITIONS = {
     shortName: "ChopBox",
     manifestPath: "/manifest.json",
     dashboardPath: "/start",
-    icon192: "/favicon.ico",
-    icon512: "/favicon.ico",
+    icon192: "/chopbox-icon.svg",
+    icon512: "/chopbox-icon.svg",
   },
   student: {
     key: "student",
@@ -16,8 +16,8 @@ const APP_ROLE_DEFINITIONS = {
     shortName: "CB Student",
     manifestPath: "/manifest.json",
     dashboardPath: "/student",
-    icon192: "/favicon.ico",
-    icon512: "/favicon.ico",
+    icon192: "/chopbox-icon.svg",
+    icon512: "/chopbox-icon.svg",
   },
   vendor: {
     key: "vendor",
@@ -26,8 +26,8 @@ const APP_ROLE_DEFINITIONS = {
     shortName: "CB Vendor",
     manifestPath: "/manifest.json",
     dashboardPath: "/vendor",
-    icon192: "/favicon.ico",
-    icon512: "/favicon.ico",
+    icon192: "/chopbox-icon.svg",
+    icon512: "/chopbox-icon.svg",
   },
   rider: {
     key: "rider",
@@ -36,8 +36,8 @@ const APP_ROLE_DEFINITIONS = {
     shortName: "CB Rider",
     manifestPath: "/manifest.json",
     dashboardPath: "/rider",
-    icon192: "/favicon.ico",
-    icon512: "/favicon.ico",
+    icon192: "/chopbox-icon.svg",
+    icon512: "/chopbox-icon.svg",
   },
   admin: {
     key: "admin",
@@ -46,8 +46,8 @@ const APP_ROLE_DEFINITIONS = {
     shortName: "CB Admin",
     manifestPath: "/manifest.json",
     dashboardPath: "/admin",
-    icon192: "/favicon.ico",
-    icon512: "/favicon.ico",
+    icon192: "/chopbox-icon.svg",
+    icon512: "/chopbox-icon.svg",
   },
 };
 
