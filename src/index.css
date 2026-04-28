@@ -123,10 +123,16 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-[#fafafa] text-foreground dark:bg-[#09090b];
   }
 
   html {
-    @apply font-sans;
+    @apply scroll-smooth font-sans;
+  }
+}
+
+@layer components {
+  [data-slot="card"] {
+    @apply border border-transparent transition-all duration-300 hover:border-primary/20 hover:shadow-lg;
   }
 }
