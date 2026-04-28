@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import SharedLayout from "@/components/layout/SharedLayout";
-import KitchenDetailsPlaceholder from "@/apps/vendor/pages/KitchenDetailsPlaceholder";
+import KitchenDetailsWizard from "@/apps/vendor/pages/KitchenDetailsWizard";
+import VendorApplicationSuccess from "@/apps/vendor/pages/VendorApplicationSuccess";
 import VendorAuth from "@/apps/vendor/pages/VendorAuth";
 import VendorLanding from "@/apps/vendor/pages/VendorLanding";
 
@@ -28,7 +29,15 @@ export default function VendorApp() {
           path="/onboarding/kitchen-details"
           element={(
             <SharedLayout>
-              <KitchenDetailsPlaceholder />
+              <KitchenDetailsWizard />
+            </SharedLayout>
+          )}
+        />
+        <Route
+          path="/onboarding/success"
+          element={(
+            <SharedLayout>
+              <VendorApplicationSuccess />
             </SharedLayout>
           )}
         />
