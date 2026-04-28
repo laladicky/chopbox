@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function Navbar() {
   const hostname = window.location.hostname;
@@ -37,6 +38,7 @@ export default function Navbar() {
           <Button asChild variant={isRider ? "default" : "ghost"} size="sm">
             <a href={riderHref}>Riders</a>
           </Button>
+          <ThemeToggle />
         </div>
       </nav>
     </header>
