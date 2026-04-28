@@ -22,8 +22,8 @@ export default function VendorLanding() {
             </div>
 
             <div>
-              <Button size="lg" className="h-12 px-7">
-                Start Vendor Onboarding
+              <Button asChild size="lg" className="h-12 px-7">
+                <a href="/auth">Start Vendor Onboarding</a>
               </Button>
             </div>
           </div>
