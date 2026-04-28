@@ -8,7 +8,7 @@ import {
 
 export default function RiderLanding() {
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-24">
         <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="flex flex-col gap-8">
@@ -124,6 +124,6 @@ export default function RiderLanding() {
           </Card>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

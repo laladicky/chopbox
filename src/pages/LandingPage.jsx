@@ -5,13 +5,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import Navbar from "./components/Navbar";
 
 export default function LandingPage() {
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <Navbar />
-      <section className="mx-auto max-w-7xl px-4 pb-12 pt-24 md:px-8 md:pb-24">
+    <div className="min-h-screen bg-background text-foreground">
+      <section className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-24">
         <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="flex flex-col gap-8">
             <div className="flex flex-col gap-5">
@@ -123,6 +121,6 @@ export default function LandingPage() {
           </Card>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
