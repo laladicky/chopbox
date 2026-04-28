@@ -78,7 +78,7 @@ export default function VendorAuth() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-[#09090b] px-4 py-16 text-zinc-50 md:px-8">
+    <div className="dark flex min-h-[calc(100vh-4rem)] items-center justify-center bg-zinc-950 px-4 py-16 text-zinc-50 md:px-8">
       <Card className="w-full max-w-md border-zinc-800 bg-zinc-950/90 text-zinc-50 shadow-2xl">
         <CardHeader className="gap-4 text-center">
           <a href="/" className="mx-auto text-2xl font-bold tracking-tight">
