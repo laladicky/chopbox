@@ -43,7 +43,7 @@ export default function AuthPage() {
               Student Access
             </CardTitle>
             <p className="text-sm leading-6 text-muted-foreground">
-              Sign up/Sign in with your credentials to manage your Meal Credits.
+              Sign up/Sign in to manage your Meal Credits.
             </p>
           </div>
         </CardHeader>
