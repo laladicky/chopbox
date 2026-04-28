@@ -40,10 +40,10 @@ export default function AuthPage() {
           </a>
           <div className="flex flex-col gap-2">
             <CardTitle className="text-2xl font-semibold tracking-tight">
-              ChopBox Student Access
+              Student Access
             </CardTitle>
             <p className="text-sm leading-6 text-muted-foreground">
-              Sign in with your credentials to manage your Meal Credits.
+              Sign up/Sign in with your credentials to manage your Meal Credits.
             </p>
           </div>
         </CardHeader>
