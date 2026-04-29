@@ -7,17 +7,14 @@ export default function AboutPage() {
 
       <div className="space-y-6 text-lg leading-relaxed text-muted-foreground">
         <p>
-          As a recent Agribusiness graduate and current Teaching Assistant
-          within the Department of Agricultural Economics & Extension at the
-          University of Cape Coast, I've seen firsthand how the campus food
-          ecosystem is broken.
+          Working inside the university environment as an Agribusiness graduate
+          and TA at UCC, the pattern is impossible to ignore.
         </p>
 
         <p>
-          It is a recurring cycle every semester: student meal budgets slowly
-          leak into other daily expenses. By mid-semester, that financial bleed
-          leads directly to skipped meals, empty stomachs, and compromised
-          academic focus.
+          Every semester, student meal budgets slowly leak into other daily
+          expenses—until mid-semester brings skipped meals, empty stomachs, and
+          compromised academic focus.
         </p>
 
         <p>
