@@ -23,11 +23,11 @@ export default function LandingPage() {
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Button size="lg" className="h-12 px-7">
-                Order Now
+              <Button asChild size="lg" className="h-12 px-7">
+                <a href="/auth">Order Now</a>
               </Button>
-              <Button variant="outline" size="lg" className="h-12 px-7">
-                For Vendors
+              <Button asChild variant="outline" size="lg" className="h-12 px-7">
+                <a href="/about">Our Story</a>
               </Button>
             </div>
           </div>
