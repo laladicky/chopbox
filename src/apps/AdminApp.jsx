@@ -1,9 +1,10 @@
 import { BrowserRouter } from "react-router-dom";
+import AdminDashboard from "@/apps/admin/components/AdminDashboard";
 
 export default function AdminApp() {
   return (
     <BrowserRouter>
-      <h1>Admin Portal - Under Construction</h1>
+      <AdminDashboard />
     </BrowserRouter>
   );
 }
