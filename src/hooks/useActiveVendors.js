@@ -117,6 +117,11 @@ async function loadActiveVendorFeed() {
 
   try {
     rows = await fetchDirectVendors();
+
+    if (!rows || rows.length === 0) {
+      // If RLS returns nothing, fall back to the secure Edge Function
+      rows = await fetchDirectoryVendors();
+    }
   } catch {
     rows = await fetchDirectoryVendors();
   }
