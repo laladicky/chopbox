@@ -1,0 +1,93 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  getDropoffLocations,
+  getVendorMenuItems,
+  placeOrder,
+} from "@/services/api";
+
+export function useCheckoutData(vendorProfileId) {
+  const [menuItems, setMenuItems] = useState([]);
+  const [dropoffLocations, setDropoffLocations] = useState([]);
+  const [isLoading, setIsLoading] = useState(Boolean(vendorProfileId));
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+  const [orderResult, setOrderResult] = useState(null);
+
+  useEffect(() => {
+    if (!vendorProfileId) return;
+
+    const loadCheckoutData = async () => {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const [items, locations] = await Promise.all([
+          getVendorMenuItems(vendorProfileId),
+          getDropoffLocations(),
+        ]);
+
+        setMenuItems((items || []).filter((item) => item.is_active !== false));
+        setDropoffLocations(locations || []);
+      } catch (err) {
+        setError(err.message || "Unable to load checkout data.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadCheckoutData();
+  }, [vendorProfileId]);
+
+  const submitOrder = useCallback(
+    async ({
+      items,
+      deliveryFeeMc = 0,
+      scheduledFor = null,
+      dropoffLocationId,
+      dropoffRoomNote = "",
+      note = "",
+    }) => {
+      setIsSubmitting(true);
+      setError(null);
+
+      try {
+        const payload = {
+          vendor_profile_id: vendorProfileId,
+          items: items.map((item) => ({
+            menu_item_id: item.menu_item_id,
+            quantity: item.quantity,
+          })),
+          delivery_fee_mc: Number(deliveryFeeMc),
+          scheduled_for: scheduledFor || null,
+          dropoff_location_id: dropoffLocationId,
+          dropoff_room_note: dropoffRoomNote.trim() || null,
+          note: note.trim() || null,
+          metadata: {
+            client_request_key: crypto.randomUUID(),
+          },
+        };
+
+        const result = await placeOrder(payload);
+        setOrderResult(result);
+        return { success: true, data: result };
+      } catch (err) {
+        const message = err.message || "Unable to place order.";
+        setError(message);
+        return { success: false, error: message };
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [vendorProfileId]
+  );
+
+  return {
+    menuItems,
+    dropoffLocations,
+    isLoading,
+    isSubmitting,
+    error,
+    orderResult,
+    submitOrder,
+  };
+}
