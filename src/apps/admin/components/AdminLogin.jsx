@@ -32,36 +32,11 @@ export default function AdminLogin() {
   useEffect(() => {
     let isMounted = true;
 
-    async function redirectExistingAdmin() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!isMounted) {
-        return;
-      }
-
-      if (!user?.id) {
-        setIsCheckingSession(false);
-        return;
-      }
-
+    async function clearGhostSessions() {
       try {
-        const profile = await getAdminProfile(user.id);
-
-        if (!isMounted) {
-          return;
-        }
-
-        if (profile?.role === "admin") {
-          navigate(destination, { replace: true });
-          return;
-        }
-
         await supabase.auth.signOut();
-        setError("This account does not have admin access.");
       } catch {
-        setError("Unable to verify admin access. Please sign in again.");
+        setError("Unable to clear the previous session. Please try again.");
       } finally {
         if (isMounted) {
           setIsCheckingSession(false);
@@ -69,12 +44,12 @@ export default function AdminLogin() {
       }
     }
 
-    redirectExistingAdmin();
+    clearGhostSessions();
 
     return () => {
       isMounted = false;
     };
-  }, [destination, navigate]);
+  }, []);
 
   function handleInputChange(event) {
     const { name, value } = event.target;
