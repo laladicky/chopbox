@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Home, Settings, WalletCards } from "lucide-react";
+import { Home, Moon, Settings, Sun, WalletCards } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
+import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import { supabase } from "@/lib/supabase";
 
 const navItems = [
@@ -25,19 +26,42 @@ function navClassName({ isActive }) {
   return [
     "group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition",
     isActive
-      ? "bg-zinc-950 text-white shadow-lg shadow-zinc-950/10"
-      : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950",
+      ? "bg-zinc-950 text-white shadow-lg shadow-zinc-950/10 dark:bg-white dark:text-zinc-950 dark:shadow-white/5"
+      : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white",
   ].join(" ");
 }
 
 function mobileNavClassName({ isActive }) {
   return [
     "flex flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-3 py-2 text-[11px] font-bold transition",
-    isActive ? "bg-zinc-950 text-white" : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950",
+    isActive
+      ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950"
+      : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white",
   ].join(" ");
 }
 
-export default function StudentLayout() {
+function ThemeToggle() {
+  const { darkMode, toggleDarkMode } = useTheme();
+
+  return (
+    <button
+      type="button"
+      onClick={toggleDarkMode}
+      aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+      className="relative flex h-10 w-[4.5rem] items-center rounded-full border border-zinc-200 bg-zinc-100 p-1 transition dark:border-zinc-800 dark:bg-zinc-900"
+    >
+      <span
+        className={`flex size-8 items-center justify-center rounded-full bg-white text-zinc-950 shadow-sm transition-transform duration-300 dark:bg-zinc-950 dark:text-white ${
+          darkMode ? "translate-x-8" : "translate-x-0"
+        }`}
+      >
+        {darkMode ? <Moon className="size-4" /> : <Sun className="size-4" />}
+      </span>
+    </button>
+  );
+}
+
+function StudentLayoutShell() {
   const [userEmail, setUserEmail] = useState("");
 
   useEffect(() => {
@@ -66,8 +90,8 @@ export default function StudentLayout() {
   const initial = profileLabel.charAt(0).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#f6f6f3] text-zinc-950">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 border-r border-zinc-200/80 bg-white/90 px-5 py-6 backdrop-blur-xl md:flex md:flex-col">
+    <div className="min-h-screen bg-[#f6f6f3] text-zinc-950 transition-colors duration-300 dark:bg-zinc-950 dark:text-white">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 border-r border-zinc-200/80 bg-white/90 px-5 py-6 backdrop-blur-xl transition-colors duration-300 dark:border-zinc-800 dark:bg-zinc-950/90 md:flex md:flex-col">
         <a href="/account" className="text-2xl font-black tracking-tight">
           ChopBox
         </a>
@@ -85,26 +109,33 @@ export default function StudentLayout() {
           })}
         </nav>
 
-        <div className="mt-auto rounded-3xl border border-zinc-200 bg-zinc-50 p-4">
+        <div className="mt-auto rounded-3xl border border-zinc-200 bg-zinc-50 p-4 transition-colors duration-300 dark:border-zinc-800 dark:bg-zinc-900/70">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-2xl bg-zinc-950 text-sm font-black text-white">
+            <div className="flex size-11 items-center justify-center rounded-2xl bg-zinc-950 text-sm font-black text-white dark:bg-white dark:text-zinc-950">
               {initial}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-zinc-950">{profileLabel}</p>
-              <p className="truncate text-xs text-zinc-500">Student account</p>
+              <p className="truncate text-sm font-bold text-zinc-950 dark:text-white">{profileLabel}</p>
+              <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">Student account</p>
             </div>
+          </div>
+          <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-4 dark:border-zinc-800">
+            <span className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-400">Theme</span>
+            <ThemeToggle />
           </div>
         </div>
       </aside>
 
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-zinc-200/80 bg-white/90 backdrop-blur-xl md:hidden">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-zinc-200/80 bg-white/90 backdrop-blur-xl transition-colors duration-300 dark:border-zinc-800 dark:bg-zinc-950/90 md:hidden">
         <div className="flex h-16 items-center justify-between px-4">
           <a href="/account" className="text-xl font-black tracking-tight">
             ChopBox
           </a>
-          <div className="flex size-10 items-center justify-center rounded-2xl bg-zinc-950 text-sm font-black text-white">
-            {initial}
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <div className="flex size-10 items-center justify-center rounded-2xl bg-zinc-950 text-sm font-black text-white dark:bg-white dark:text-zinc-950">
+              {initial}
+            </div>
           </div>
         </div>
       </header>
@@ -115,7 +146,7 @@ export default function StudentLayout() {
         </div>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-200/80 bg-white/95 px-3 py-2 shadow-[0_-16px_40px_rgba(15,23,42,0.08)] backdrop-blur-xl md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-200/80 bg-white/95 px-3 py-2 shadow-[0_-16px_40px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-colors duration-300 dark:border-zinc-800 dark:bg-zinc-950/95 md:hidden">
         <div className="mx-auto flex max-w-md gap-2">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -130,5 +161,13 @@ export default function StudentLayout() {
         </div>
       </nav>
     </div>
+  );
+}
+
+export default function StudentLayout() {
+  return (
+    <ThemeProvider>
+      <StudentLayoutShell />
+    </ThemeProvider>
   );
 }

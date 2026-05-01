@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Search, Sparkles, Utensils } from "lucide-react";
 import useActiveVendors from "@/hooks/useActiveVendors";
 import usePageTitle from "@/hooks/usePageTitle";
@@ -34,37 +34,97 @@ function VendorImage({ imageUrl, name, index }) {
   );
 }
 
+function formatPrice(value) {
+  const price = Number(value);
+
+  if (!Number.isFinite(price)) {
+    return "Menu soon";
+  }
+
+  return `${price % 1 === 0 ? price.toFixed(0) : price.toFixed(2)} MC`;
+}
+
+function heroBackgroundStyle(image) {
+  if (!image) return {};
+
+  if (image.startsWith("linear-gradient") || image.startsWith("radial-gradient")) {
+    return { backgroundImage: image };
+  }
+
+  return { backgroundImage: `url("${image}")` };
+}
+
+function HeroSlideshow({ images }) {
+  const slides = images?.length ? images.slice(0, 4) : [];
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    if (slides.length <= 1) return undefined;
+
+    const intervalId = window.setInterval(() => {
+      setActiveIndex((current) => (current + 1) % slides.length);
+    }, 5200);
+
+    return () => window.clearInterval(intervalId);
+  }, [slides.length]);
+
+  return (
+    <div className="absolute inset-0">
+      {slides.map((slide, index) => (
+        <div
+          key={`${slide}-${index}`}
+          className={`absolute inset-0 bg-cover bg-center transition-opacity duration-[1600ms] ${
+            index === activeIndex ? "opacity-100" : "opacity-0"
+          }`}
+          style={heroBackgroundStyle(slide)}
+        />
+      ))}
+      <div className="absolute inset-0 bg-black/40" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(34,197,94,0.28),transparent_34%),radial-gradient(circle_at_80%_0%,rgba(251,146,60,0.22),transparent_30%)]" />
+    </div>
+  );
+}
+
 function VendorCard({ vendor, index }) {
   return (
     <a
       href={`/checkout/${vendor.id}`}
-      className="group overflow-hidden rounded-[1.75rem] border border-zinc-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-zinc-300 hover:shadow-2xl hover:shadow-zinc-950/10"
+      className="group overflow-hidden rounded-[1.75rem] border border-zinc-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-zinc-300 hover:shadow-2xl hover:shadow-zinc-950/10 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700 dark:hover:shadow-black/30"
     >
-      <div className="relative aspect-video overflow-hidden bg-zinc-100">
+      <div className="relative aspect-video overflow-hidden bg-zinc-100 dark:bg-zinc-800">
         <VendorImage imageUrl={vendor.imageUrl} name={vendor.businessName} index={index} />
         <span className="absolute left-3 top-3 max-w-[80%] truncate rounded-full border border-white/40 bg-white/75 px-3 py-1.5 text-xs font-bold text-zinc-800 shadow-sm backdrop-blur-md">
           {vendor.campusZone}
         </span>
+        <span
+          className={`absolute right-3 top-3 rounded-full px-3 py-1.5 text-xs font-black shadow-sm backdrop-blur-md ${
+            vendor.isOpen
+              ? "bg-emerald-400 text-zinc-950"
+              : "bg-zinc-950/75 text-white"
+          }`}
+        >
+          {vendor.isOpen ? "Open" : "Closed"}
+        </span>
       </div>
 
       <div className="flex flex-col gap-5 p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="truncate text-xl font-black tracking-tight text-zinc-950">
-              {vendor.businessName}
-            </h3>
-            <p className="mt-1 line-clamp-2 text-sm leading-6 text-zinc-500">
-              {vendor.description}
-            </p>
-          </div>
-          <span className="mt-1 shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-            Open
-          </span>
+        <div className="min-w-0">
+          <h3 className="truncate text-xl font-black tracking-tight text-zinc-950 dark:text-white">
+            {vendor.businessName}
+          </h3>
+          <p className="mt-1 line-clamp-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+            {vendor.description}
+          </p>
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-400">Menu ready</span>
-          <span className="inline-flex items-center gap-1 text-sm font-semibold text-zinc-950">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-400">Starting from</p>
+            <p className="mt-1 text-sm font-black text-zinc-950 dark:text-white">
+              {formatPrice(vendor.startingFromMc)}
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1 text-sm font-semibold text-zinc-950 dark:text-white">
             View Menu
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
           </span>
@@ -76,17 +136,17 @@ function VendorCard({ vendor, index }) {
 
 function VendorSkeleton() {
   return (
-    <div className="overflow-hidden rounded-[1.75rem] border border-zinc-100 bg-white shadow-sm">
-      <div className="aspect-video animate-pulse bg-zinc-100" />
+    <div className="overflow-hidden rounded-[1.75rem] border border-zinc-100 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="aspect-video animate-pulse bg-zinc-100 dark:bg-zinc-800" />
       <div className="space-y-4 p-4">
-        <div className="h-5 w-2/3 animate-pulse rounded-full bg-zinc-100" />
+        <div className="h-5 w-2/3 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-800" />
         <div className="space-y-2">
-          <div className="h-3 w-full animate-pulse rounded-full bg-zinc-100" />
-          <div className="h-3 w-3/4 animate-pulse rounded-full bg-zinc-100" />
+          <div className="h-3 w-full animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-800" />
+          <div className="h-3 w-3/4 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-800" />
         </div>
         <div className="flex justify-between">
-          <div className="h-7 w-24 animate-pulse rounded-full bg-zinc-100" />
-          <div className="h-7 w-20 animate-pulse rounded-full bg-zinc-100" />
+          <div className="h-7 w-24 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-800" />
+          <div className="h-7 w-20 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-800" />
         </div>
       </div>
     </div>
@@ -96,7 +156,7 @@ function VendorSkeleton() {
 export default function StudentDashboard() {
   usePageTitle("ChopBox | Campus Food Delivery");
 
-  const { vendors, isLoading, error, refetch } = useActiveVendors();
+  const { vendors, heroImages, isLoading, error, refetch } = useActiveVendors();
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredVendors = useMemo(() => {
@@ -112,9 +172,9 @@ export default function StudentDashboard() {
   }, [searchQuery, vendors]);
 
   return (
-    <div className="flex flex-col gap-8 text-zinc-950">
+    <div className="flex flex-col gap-8 text-zinc-950 dark:text-white">
       <section className="relative overflow-hidden rounded-[2rem] bg-zinc-950 px-5 py-8 text-white shadow-2xl shadow-zinc-950/10 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(34,197,94,0.32),transparent_34%),radial-gradient(circle_at_80%_0%,rgba(251,146,60,0.22),transparent_30%)]" />
+        <HeroSlideshow images={heroImages} />
         <div className="relative grid gap-8 lg:grid-cols-[1fr_0.75fr] lg:items-end">
           <div className="max-w-3xl space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-white/80 backdrop-blur">
@@ -123,7 +183,7 @@ export default function StudentDashboard() {
             </div>
             <div className="space-y-3">
               <h1 className="text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">
-                Campus kitchens, ready when hunger hits.
+                Chale, you chop?
               </h1>
               <p className="max-w-2xl text-base leading-7 text-zinc-300 sm:text-lg">
                 Browse verified kitchens, spend Meal Credits, and get campus-ready meals routed through ChopBox.
@@ -149,11 +209,11 @@ export default function StudentDashboard() {
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-black tracking-tight sm:text-3xl">Available kitchens</h2>
-            <p className="mt-1 text-sm text-zinc-500">
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
               Approved vendors ready for campus orders.
             </p>
           </div>
-          <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-zinc-500 shadow-sm">
+          <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-zinc-500 shadow-sm dark:bg-zinc-900 dark:text-zinc-400">
             {filteredVendors.length} live
           </span>
         </div>
@@ -189,14 +249,14 @@ export default function StudentDashboard() {
         ) : null}
 
         {!isLoading && !error && filteredVendors.length === 0 ? (
-          <div className="rounded-[1.75rem] border border-dashed border-zinc-200 bg-white px-5 py-10 text-center">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-500">
+          <div className="rounded-[1.75rem] border border-dashed border-zinc-200 bg-white px-5 py-10 text-center dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
               <Utensils className="size-6" />
             </div>
             <h3 className="mt-4 text-lg font-bold tracking-tight">
               No kitchens found
             </h3>
-            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-500">
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-500 dark:text-zinc-400">
               Try another craving or check back when more campus kitchens are open.
             </p>
           </div>

@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
+const DEFAULT_HERO_IMAGES = [
+  "linear-gradient(135deg, rgba(15,23,42,0.95), rgba(22,101,52,0.78)), radial-gradient(circle at 20% 20%, rgba(251,146,60,0.55), transparent 34%)",
+  "linear-gradient(135deg, rgba(24,24,27,0.96), rgba(127,29,29,0.72)), radial-gradient(circle at 78% 18%, rgba(250,204,21,0.42), transparent 32%)",
+  "linear-gradient(135deg, rgba(9,9,11,0.96), rgba(21,94,117,0.72)), radial-gradient(circle at 24% 72%, rgba(16,185,129,0.42), transparent 30%)",
+];
+
 function getProfile(row) {
   if (Array.isArray(row?.profiles)) {
     return row.profiles[0] ?? {};
@@ -25,6 +31,8 @@ function normalizeVendor(row) {
       ?? row.business_description
       ?? "Verified ChopBox kitchen serving campus-ready meals.",
     imageUrl: profile.avatar_url ?? row.avatar_url ?? row.image_url ?? null,
+    startingFromMc: row.startingFromMc ?? null,
+    menuImageUrl: row.menuImageUrl ?? null,
     isApproved: row.is_approved ?? true,
     isOpen: row.is_open !== false,
   };
@@ -48,12 +56,92 @@ async function fetchDirectVendors() {
       )
     `)
     .eq("is_approved", true)
-    .eq("is_open", true)
     .order("approved_at", { ascending: false, nullsFirst: false });
 
   if (error) throw error;
 
   return data ?? [];
+}
+
+async function fetchMenuSummaries(vendorIds) {
+  if (vendorIds.length === 0) {
+    return {
+      byVendorId: new Map(),
+      heroImages: [],
+    };
+  }
+
+  const { data, error } = await supabase
+    .from("vendor_menu_items")
+    .select("vendor_profile_id, price_mc, image_url, is_active")
+    .in("vendor_profile_id", vendorIds)
+    .eq("is_active", true);
+
+  if (error) throw error;
+
+  const byVendorId = new Map();
+  const heroImages = [];
+
+  for (const item of data ?? []) {
+    const vendorId = item.vendor_profile_id;
+    const price = Number(item.price_mc);
+    const current = byVendorId.get(vendorId) ?? {
+      startingFromMc: null,
+      menuImageUrl: null,
+    };
+
+    if (Number.isFinite(price)) {
+      current.startingFromMc =
+        current.startingFromMc == null ? price : Math.min(current.startingFromMc, price);
+    }
+
+    if (item.image_url && !current.menuImageUrl) {
+      current.menuImageUrl = item.image_url;
+    }
+
+    if (item.image_url && heroImages.length < 4 && !heroImages.includes(item.image_url)) {
+      heroImages.push(item.image_url);
+    }
+
+    byVendorId.set(vendorId, current);
+  }
+
+  return {
+    byVendorId,
+    heroImages,
+  };
+}
+
+async function loadActiveVendorFeed() {
+  let rows;
+
+  try {
+    rows = await fetchDirectVendors();
+  } catch {
+    rows = await fetchDirectoryVendors();
+  }
+
+  const approvedVendors = rows
+    .map(normalizeVendor)
+    .filter((vendor) => vendor.id && vendor.isApproved);
+
+  const { byVendorId, heroImages } = await fetchMenuSummaries(
+    approvedVendors.map((vendor) => vendor.id)
+  );
+
+  return {
+    heroImages: heroImages.length > 0 ? heroImages : DEFAULT_HERO_IMAGES,
+    vendors: approvedVendors.map((vendor) => {
+      const menuSummary = byVendorId.get(vendor.id) ?? {};
+
+      return {
+        ...vendor,
+        imageUrl: vendor.imageUrl ?? menuSummary.menuImageUrl ?? null,
+        menuImageUrl: menuSummary.menuImageUrl ?? null,
+        startingFromMc: menuSummary.startingFromMc ?? null,
+      };
+    }),
+  };
 }
 
 async function fetchDirectoryVendors() {
@@ -71,6 +159,7 @@ async function fetchDirectoryVendors() {
 
 export function useActiveVendors() {
   const [vendors, setVendors] = useState([]);
+  const [heroImages, setHeroImages] = useState(DEFAULT_HERO_IMAGES);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -79,21 +168,12 @@ export function useActiveVendors() {
     setError(null);
 
     try {
-      let rows;
-
-      try {
-        rows = await fetchDirectVendors();
-      } catch {
-        rows = await fetchDirectoryVendors();
-      }
-
-      const activeVendors = rows
-        .map(normalizeVendor)
-        .filter((vendor) => vendor.id && vendor.isApproved && vendor.isOpen);
-
-      setVendors(activeVendors);
+      const feed = await loadActiveVendorFeed();
+      setVendors(feed.vendors);
+      setHeroImages(feed.heroImages);
     } catch (fetchError) {
       setVendors([]);
+      setHeroImages(DEFAULT_HERO_IMAGES);
       setError(fetchError.message ?? "Unable to load active vendors.");
     } finally {
       setIsLoading(false);
@@ -108,25 +188,17 @@ export function useActiveVendors() {
       setError(null);
 
       try {
-        let rows;
-
-        try {
-          rows = await fetchDirectVendors();
-        } catch {
-          rows = await fetchDirectoryVendors();
-        }
+        const feed = await loadActiveVendorFeed();
 
         if (!isMounted) return;
 
-        const activeVendors = rows
-          .map(normalizeVendor)
-          .filter((vendor) => vendor.id && vendor.isApproved && vendor.isOpen);
-
-        setVendors(activeVendors);
+        setVendors(feed.vendors);
+        setHeroImages(feed.heroImages);
       } catch (fetchError) {
         if (!isMounted) return;
 
         setVendors([]);
+        setHeroImages(DEFAULT_HERO_IMAGES);
         setError(fetchError.message ?? "Unable to load active vendors.");
       } finally {
         if (isMounted) {
@@ -144,6 +216,7 @@ export function useActiveVendors() {
 
   return {
     vendors,
+    heroImages,
     isLoading,
     error,
     refetch: fetchVendors,
