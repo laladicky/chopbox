@@ -1,23 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
-import { Home, ShoppingBag, UserRound } from "lucide-react";
+import { Home, Settings, WalletCards } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 
 const navItems = [
   {
     label: "Home",
-    href: "/",
+    href: "/account",
     icon: Home,
   },
   {
-    label: "Cart",
-    href: "/cart",
-    icon: ShoppingBag,
+    label: "Wallet",
+    href: "/account/wallet",
+    icon: WalletCards,
   },
   {
-    label: "Account",
-    href: "/account",
-    icon: UserRound,
+    label: "Settings",
+    href: "/account/settings",
+    icon: Settings,
   },
 ];
 
@@ -68,7 +68,7 @@ export default function StudentLayout() {
   return (
     <div className="min-h-screen bg-[#f6f6f3] text-zinc-950">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 border-r border-zinc-200/80 bg-white/90 px-5 py-6 backdrop-blur-xl md:flex md:flex-col">
-        <a href="/" className="text-2xl font-black tracking-tight">
+        <a href="/account" className="text-2xl font-black tracking-tight">
           ChopBox
         </a>
 
@@ -77,7 +77,7 @@ export default function StudentLayout() {
             const Icon = item.icon;
 
             return (
-              <NavLink key={item.href} to={item.href} className={navClassName} end={item.href === "/"}>
+              <NavLink key={item.href} to={item.href} className={navClassName} end>
                 <Icon className="size-5" />
                 {item.label}
               </NavLink>
@@ -100,7 +100,7 @@ export default function StudentLayout() {
 
       <header className="fixed inset-x-0 top-0 z-40 border-b border-zinc-200/80 bg-white/90 backdrop-blur-xl md:hidden">
         <div className="flex h-16 items-center justify-between px-4">
-          <a href="/" className="text-xl font-black tracking-tight">
+          <a href="/account" className="text-xl font-black tracking-tight">
             ChopBox
           </a>
           <div className="flex size-10 items-center justify-center rounded-2xl bg-zinc-950 text-sm font-black text-white">
@@ -121,7 +121,7 @@ export default function StudentLayout() {
             const Icon = item.icon;
 
             return (
-              <NavLink key={item.href} to={item.href} className={mobileNavClassName} end={item.href === "/"}>
+              <NavLink key={item.href} to={item.href} className={mobileNavClassName} end>
                 <Icon className="size-5" />
                 {item.label}
               </NavLink>

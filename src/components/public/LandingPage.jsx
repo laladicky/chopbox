@@ -55,6 +55,7 @@ export default function LandingPage() {
   usePageTitle("ChopBox | Campus Food Infrastructure");
 
   const studentUrl = getPortalUrl("student");
+  const studentAuthUrl = `${studentUrl}/auth`;
   const vendorUrl = getPortalUrl("vendor");
 
   return (
@@ -99,7 +100,7 @@ export default function LandingPage() {
 
             <div className="flex flex-col gap-3 sm:flex-row">
               <a
-                href={studentUrl}
+                href={studentAuthUrl}
                 className="inline-flex h-13 items-center justify-center gap-2 rounded-full bg-zinc-950 px-7 text-sm font-bold text-white shadow-lg shadow-zinc-950/10 transition hover:-translate-y-0.5 hover:bg-zinc-800"
               >
                 Order Now

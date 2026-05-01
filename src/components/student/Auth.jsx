@@ -70,7 +70,7 @@ export default function Auth() {
       syncSessionToInstallScope(data.session);
     }
 
-    navigate("/", { replace: true });
+    navigate("/account", { replace: true });
   };
 
   return (
