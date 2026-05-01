@@ -60,40 +60,35 @@ export function useVendorApplications() {
     };
   }, []);
 
-  // Update Status Function using the Database RPC
+  // Update Status Function using the service-role Edge Function workflow.
   const updateApplicationStatus = useCallback(async (applicationId, newStatus) => {
     try {
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError) throw userError;
-      if (!user?.id) throw new Error("Admin user session not found.");
-
-      // If we are approving/rejecting, we use the dedicated RPC workflow.
-      const { data, error: rpcError } = await supabase.rpc(
-        "admin_review_vendor_application",
+      const { data, error: functionError } = await supabase.functions.invoke(
+        "admin-review-vendor",
         {
-          p_application_id: applicationId,
-          p_actor_profile_id: user.id,
-          p_status: newStatus,
-          p_note: `${newStatus === "approved" ? "Approved" : "Rejected"} via Admin Dashboard`,
+          body: {
+            applicationId,
+            newStatus,
+          },
         }
       );
 
-      if (rpcError) throw rpcError;
+      if (functionError) throw functionError;
+
+      const updatedApplication = data?.data?.application;
 
       // Optimistically update the local React state.
       setApplications((currentApps) =>
         currentApps.map((app) =>
-          app.id === applicationId ? { ...app, status: newStatus } : app
+          app.id === applicationId
+            ? { ...app, ...(updatedApplication ?? {}), status: newStatus }
+            : app
         )
       );
 
       return { success: true, data };
     } catch (err) {
-      console.error(`Error updating status via RPC to ${newStatus}:`, err);
+      console.error(`Error updating status via Edge Function to ${newStatus}:`, err);
       setError(err.message);
       return { success: false, error: err.message };
     }

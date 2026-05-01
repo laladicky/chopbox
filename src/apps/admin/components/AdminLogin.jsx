@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 
 async function getAdminProfile(userId) {
@@ -16,18 +15,14 @@ async function getAdminProfile(userId) {
   return data;
 }
 
-export default function AdminLogin() {
-  const navigate = useNavigate();
-  const location = useLocation();
+export default function AdminLogin({ initialError = "", onLoginSuccess }) {
   const [form, setForm] = useState({
     email: "",
     password: "",
   });
-  const [error, setError] = useState(location.state?.reason ?? "");
+  const [error, setError] = useState(initialError);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCheckingSession, setIsCheckingSession] = useState(true);
-
-  const destination = location.state?.from?.pathname ?? "/admin";
 
   useEffect(() => {
     let isMounted = true;
@@ -92,7 +87,7 @@ export default function AdminLogin() {
         throw new Error("This account does not have admin access.");
       }
 
-      navigate(destination, { replace: true });
+      await onLoginSuccess?.();
     } catch (loginError) {
       setError(loginError.message ?? "Unable to sign in.");
     } finally {
