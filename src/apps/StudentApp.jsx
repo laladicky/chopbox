@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import StudentDashboard from "@/components/student/StudentDashboard";
+import StudentProfile from "@/components/student/StudentProfile";
 import SharedLayout from "@/components/layout/SharedLayout";
 import AboutPage from "@/pages/AboutPage";
 import AuthPage from "@/pages/AuthPage";
@@ -10,6 +11,7 @@ export default function StudentApp() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<StudentDashboard />} />
+        <Route path="/profile" element={<StudentProfile />} />
         <Route
           path="/auth"
           element={(
