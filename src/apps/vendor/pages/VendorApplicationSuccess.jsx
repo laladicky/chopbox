@@ -5,8 +5,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import usePageTitle from "@/hooks/usePageTitle";
 
 export default function VendorApplicationSuccess() {
+  usePageTitle("ChopBox Vendor | Application Submitted");
+
   return (
     <div className="dark flex min-h-[calc(100vh-4rem)] items-center justify-center bg-zinc-950 px-4 py-16 text-zinc-50 md:px-8">
       <Card className="w-full max-w-xl border-zinc-800 bg-zinc-950/90 text-center text-zinc-50 shadow-2xl">

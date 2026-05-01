@@ -9,9 +9,12 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import usePageTitle from "@/hooks/usePageTitle";
 import { supabase } from "@/lib/supabase";
 
 export default function AuthPage() {
+  usePageTitle("ChopBox | Student Access");
+
   const navigate = useNavigate();
   const [mode, setMode] = useState("login");
   const [error, setError] = useState(null);

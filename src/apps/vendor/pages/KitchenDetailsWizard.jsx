@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import usePageTitle from "@/hooks/usePageTitle";
 import { supabase } from "@/lib/supabase";
 
 const operatingAreas = ["Ayensu", "Amamoma", "Apewosika", "Science", "Kwapro"];
@@ -26,6 +27,8 @@ const initialFormData = {
 };
 
 export default function KitchenDetailsWizard() {
+  usePageTitle("ChopBox Vendor | Kitchen Details");
+
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState(initialFormData);

@@ -5,8 +5,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import usePageTitle from "@/hooks/usePageTitle";
 
 export default function ContactPage() {
+  usePageTitle("ChopBox | Contact Support");
+
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-muted/30 px-4 py-16 md:px-8">
       <Card className="w-full max-w-xl bg-card shadow-xl">

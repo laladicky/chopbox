@@ -1,4 +1,8 @@
+import usePageTitle from "@/hooks/usePageTitle";
+
 export default function AboutPage() {
+  usePageTitle("ChopBox | Our Story");
+
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-background text-foreground pt-24 px-4 md:px-8 max-w-4xl mx-auto">
       <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-8">

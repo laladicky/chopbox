@@ -5,8 +5,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import usePageTitle from "@/hooks/usePageTitle";
 
 export default function RiderLanding() {
+  usePageTitle("ChopBox Rider | Dispatch");
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-24">

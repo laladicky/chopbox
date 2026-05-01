@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import usePageTitle from "@/hooks/usePageTitle";
 import { supabase } from "@/lib/supabase";
 
 async function getAdminProfile(userId) {
@@ -16,6 +17,8 @@ async function getAdminProfile(userId) {
 }
 
 export default function AdminLogin({ initialError = "", onLoginSuccess }) {
+  usePageTitle("ChopBox Admin | Secure Login");
+
   const [form, setForm] = useState({
     email: "",
     password: "",

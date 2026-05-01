@@ -5,6 +5,7 @@ import {
   Store04Icon,
 } from "@hugeicons/core-free-icons";
 import VendorTable from "@/apps/admin/components/VendorTable";
+import usePageTitle from "@/hooks/usePageTitle";
 
 const navigationItems = [
   {
@@ -25,6 +26,8 @@ const navigationItems = [
 ];
 
 export default function AdminDashboard() {
+  usePageTitle("ChopBox Admin | Mission Control");
+
   return (
     <div className="min-h-screen bg-gray-50 text-slate-950">
       <div className="flex min-h-screen">
