@@ -1,14 +1,40 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
-import Auth from "@/components/student/Auth";
-import Checkout from "@/components/student/Checkout";
-import ProfileEdit from "@/components/student/ProfileEdit";
-import ProtectedRoute from "@/components/student/ProtectedRoute";
-import StudentDashboard from "@/components/student/StudentDashboard";
-import StudentLayout from "@/components/student/StudentLayout";
-import StudentProfile from "@/components/student/StudentProfile";
 import SharedLayout from "@/components/layout/SharedLayout";
-import AboutPage from "@/pages/AboutPage";
-import ContactPage from "@/pages/ContactPage";
+
+const Auth = lazy(() => import("@/components/student/Auth"));
+const Checkout = lazy(() => import("@/components/student/Checkout"));
+const ProfileEdit = lazy(() => import("@/components/student/ProfileEdit"));
+const ProtectedRoute = lazy(() => import("@/components/student/ProtectedRoute"));
+const StudentDashboard = lazy(() => import("@/components/student/StudentDashboard"));
+const StudentLayout = lazy(() => import("@/components/student/StudentLayout"));
+const StudentProfile = lazy(() => import("@/components/student/StudentProfile"));
+const AboutPage = lazy(() => import("@/pages/AboutPage"));
+const ContactPage = lazy(() => import("@/pages/ContactPage"));
+
+function StudentRouteFallback() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#f6f6f3] px-4 text-zinc-950">
+      <div className="flex flex-col items-center gap-5">
+        <div className="relative flex size-18 items-center justify-center">
+          <div className="absolute inset-0 rounded-[1.75rem] bg-orange-400/30 blur-xl" />
+          <div className="absolute inset-0 animate-ping rounded-[1.75rem] border border-orange-400/40" />
+          <div className="relative flex size-14 items-center justify-center rounded-[1.35rem] bg-zinc-950 text-lg font-black tracking-tight text-white shadow-2xl shadow-zinc-950/20">
+            CB
+          </div>
+        </div>
+        <div className="space-y-2 text-center">
+          <p className="text-sm font-black uppercase tracking-[0.2em] text-orange-500">
+            ChopBox
+          </p>
+          <div className="mx-auto h-2 w-40 overflow-hidden rounded-full bg-zinc-200">
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-zinc-950" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function CheckoutRoute() {
   const { vendorProfileId } = useParams();
@@ -18,41 +44,43 @@ function CheckoutRoute() {
 export default function StudentApp() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/auth" element={<Auth />} />
-        <Route path="/" element={<Navigate to="/account" replace />} />
-        <Route element={<ProtectedRoute />}>
-          <Route element={<StudentLayout />}>
-            <Route path="/account" element={<StudentDashboard />} />
-            <Route path="/account/wallet" element={<StudentProfile />} />
-            <Route path="/account/settings" element={<ProfileEdit />} />
+      <Suspense fallback={<StudentRouteFallback />}>
+        <Routes>
+          <Route path="/auth" element={<Auth />} />
+          <Route path="/" element={<Navigate to="/account" replace />} />
+          <Route element={<ProtectedRoute />}>
+            <Route element={<StudentLayout />}>
+              <Route path="/account" element={<StudentDashboard />} />
+              <Route path="/account/wallet" element={<StudentProfile />} />
+              <Route path="/account/settings" element={<ProfileEdit />} />
+            </Route>
           </Route>
-        </Route>
-        <Route
-          path="/checkout/:vendorProfileId"
-          element={(
-            <ProtectedRoute>
-              <CheckoutRoute />
-            </ProtectedRoute>
-          )}
-        />
-        <Route
-          path="/about"
-          element={(
-            <SharedLayout>
-              <AboutPage />
-            </SharedLayout>
-          )}
-        />
-        <Route
-          path="/contact"
-          element={(
-            <SharedLayout>
-              <ContactPage />
-            </SharedLayout>
-          )}
-        />
-      </Routes>
+          <Route
+            path="/checkout/:vendorProfileId"
+            element={(
+              <ProtectedRoute>
+                <CheckoutRoute />
+              </ProtectedRoute>
+            )}
+          />
+          <Route
+            path="/about"
+            element={(
+              <SharedLayout>
+                <AboutPage />
+              </SharedLayout>
+            )}
+          />
+          <Route
+            path="/contact"
+            element={(
+              <SharedLayout>
+                <ContactPage />
+              </SharedLayout>
+            )}
+          />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }
