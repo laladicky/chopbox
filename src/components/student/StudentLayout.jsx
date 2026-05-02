@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
 import { Bell, Home, Moon, Settings, Sun, UserRound, WalletCards } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
-import { supabase } from "@/lib/supabase";
+import useStudentDashboardData from "@/hooks/useStudentDashboardData";
 
 const navItems = [
   {
@@ -92,32 +91,12 @@ function settingsSubNavClassName({ isActive }) {
 }
 
 function StudentLayoutShell() {
-  const [userEmail, setUserEmail] = useState("");
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadUser() {
-      const { data } = await supabase.auth.getUser();
-
-      if (isMounted) {
-        setUserEmail(data.user?.email ?? "");
-      }
-    }
-
-    loadUser();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const profileLabel = useMemo(() => {
-    if (!userEmail) return "Student";
-    return userEmail.split("@")[0] || "Student";
-  }, [userEmail]);
-
-  const initial = profileLabel.charAt(0).toUpperCase();
+  const { profile } = useStudentDashboardData();
+  const displayName = profile?.full_name || profile?.username || "ChopBox Student";
+  const username = profile?.username ? `@${profile.username}` : "@student";
+  const location = [profile?.campus, profile?.hall_residence].filter(Boolean).join(" / ");
+  const secondaryLabel = location ? `${username} • ${location}` : username;
+  const initial = displayName.charAt(0).toUpperCase();
 
   return (
     <div className="min-h-screen bg-[#f6f6f3] text-zinc-950 transition-colors duration-300 dark:bg-zinc-950 dark:text-white">
@@ -167,12 +146,22 @@ function StudentLayoutShell() {
 
         <div className="mt-auto rounded-3xl border border-zinc-200 bg-zinc-50 p-4 transition-colors duration-300 dark:border-zinc-800 dark:bg-zinc-900/70">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-2xl bg-zinc-950 text-sm font-black text-white dark:bg-white dark:text-zinc-950">
-              {initial}
-            </div>
+            {profile?.avatar_url ? (
+              <img
+                src={profile.avatar_url}
+                alt={displayName}
+                className="size-12 shrink-0 rounded-full object-cover ring-2 ring-white dark:ring-zinc-800"
+              />
+            ) : (
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-sm font-black text-white dark:bg-white dark:text-zinc-950">
+                {initial}
+              </div>
+            )}
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-zinc-950 dark:text-white">{profileLabel}</p>
-              <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">Student account</p>
+              <p className="truncate text-sm font-bold text-zinc-950 dark:text-white">{displayName}</p>
+              <p className="line-clamp-2 text-xs leading-4 text-zinc-500 dark:text-zinc-400">
+                {secondaryLabel}
+              </p>
             </div>
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-4 dark:border-zinc-800">
@@ -193,14 +182,22 @@ function StudentLayoutShell() {
           <div className="flex items-center gap-3">
             <ThemeToggle />
             <NotificationBell />
-            <div className="flex size-10 items-center justify-center rounded-2xl bg-zinc-950 text-sm font-black text-white dark:bg-white dark:text-zinc-950">
-              {initial}
-            </div>
+            {profile?.avatar_url ? (
+              <img
+                src={profile.avatar_url}
+                alt={displayName}
+                className="size-10 rounded-2xl object-cover"
+              />
+            ) : (
+              <div className="flex size-10 items-center justify-center rounded-2xl bg-zinc-950 text-sm font-black text-white dark:bg-white dark:text-zinc-950">
+                {initial}
+              </div>
+            )}
           </div>
         </div>
       </header>
 
-      <main className="min-h-screen overflow-y-auto pt-16 md:pl-72 md:pt-0">
+      <main className="min-h-screen overflow-y-auto bg-zinc-50 pt-16 transition-colors duration-300 dark:bg-zinc-950 md:pl-72 md:pt-0">
         <div className="mx-auto min-h-screen w-full max-w-[1600px] px-4 pb-28 pt-5 sm:px-6 md:px-8 md:py-8 xl:px-10">
           <Outlet />
         </div>
