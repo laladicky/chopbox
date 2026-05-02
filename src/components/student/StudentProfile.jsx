@@ -3,7 +3,7 @@ import {
   History,
   Wallet,
 } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import usePageTitle from "@/hooks/usePageTitle";
 import useStudentDashboardData from "@/hooks/useStudentDashboardData";
@@ -14,8 +14,6 @@ import {
 } from "@/services/api";
 import {
   foodSummary,
-  OrderDetailModal,
-  TransactionDetailModal,
 } from "@/components/student/HistoryDetails";
 
 const statusStyles = {
@@ -304,6 +302,10 @@ export default function StudentProfile() {
   usePageTitle("ChopBox | Student Profile");
 
   const navigate = useNavigate();
+  const {
+    openOrderDetails = () => {},
+    openTransactionDetails = () => {},
+  } = useOutletContext() ?? {};
   const [searchParams, setSearchParams] = useSearchParams();
   const { wallet, orders, isLoading, error, refetch } = useStudentDashboardData();
   const [isTopUpOpen, setIsTopUpOpen] = useState(false);
@@ -314,8 +316,6 @@ export default function StudentProfile() {
   const [transactions, setTransactions] = useState([]);
   const [isLoadingTransactions, setIsLoadingTransactions] = useState(true);
   const [transactionsError, setTransactionsError] = useState(null);
-  const [selectedTransaction, setSelectedTransaction] = useState(null);
-  const [selectedOrder, setSelectedOrder] = useState(null);
   const processedReferenceRef = useRef(null);
 
   const loadTopupTransactions = useCallback(async () => {
@@ -464,11 +464,6 @@ export default function StudentProfile() {
           onSubmit={handleTopUpSubmit}
         />
       ) : null}
-      <TransactionDetailModal
-        transaction={selectedTransaction}
-        onClose={() => setSelectedTransaction(null)}
-      />
-      <OrderDetailModal order={selectedOrder} onClose={() => setSelectedOrder(null)} />
       <main className="mx-auto flex max-w-md flex-col gap-5 pb-10">
         <section className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-indigo-950 to-zinc-900 p-5 text-white shadow-xl shadow-indigo-950/20">
           <div className="flex items-center justify-between">
@@ -502,7 +497,7 @@ export default function StudentProfile() {
           isLoading={isLoadingTransactions}
           transactions={transactions}
           onRetry={loadTopupTransactions}
-          onSelectTransaction={setSelectedTransaction}
+          onSelectTransaction={openTransactionDetails}
           onViewAll={() => navigate("/account/transactions")}
         />
 
@@ -521,7 +516,7 @@ export default function StudentProfile() {
                 <button
                   key={order.id}
                   type="button"
-                  onClick={() => setSelectedOrder(order)}
+                  onClick={() => openOrderDetails(order)}
                   className="flex w-full items-center justify-between gap-3 py-4 text-left transition hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
                 >
                   <div className="min-w-0">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bell } from "lucide-react";
+import { Bell, ChevronRight } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,6 +58,7 @@ function NotificationBadge({ count }) {
 export default function NotificationPopover({
   unreadCount = 0,
   onNotificationsChanged,
+  onNotificationSelected,
 }) {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -118,7 +119,7 @@ export default function NotificationPopover({
   }
 
   async function handleNotificationClick(notification) {
-    if (notification.is_read || isMutating) {
+    if (isMutating) {
       return;
     }
 
@@ -126,16 +127,21 @@ export default function NotificationPopover({
     setError(null);
 
     try {
-      await markNotificationRead(notification.id);
-      const readAt = new Date().toISOString();
-      setNotifications((current) =>
-        current.map((item) =>
-          item.id === notification.id
-            ? { ...item, is_read: true, read_at: item.read_at ?? readAt }
-            : item,
-        ),
-      );
-      await onNotificationsChanged?.();
+      if (!notification.is_read) {
+        await markNotificationRead(notification.id);
+        const readAt = new Date().toISOString();
+        setNotifications((current) =>
+          current.map((item) =>
+            item.id === notification.id
+              ? { ...item, is_read: true, read_at: item.read_at ?? readAt }
+              : item,
+          ),
+        );
+        await onNotificationsChanged?.();
+      }
+
+      await onNotificationSelected?.(notification);
+      setOpen(false);
     } catch (markError) {
       setError(markError.message ?? "Unable to update notification.");
     } finally {
@@ -219,7 +225,7 @@ export default function NotificationPopover({
                     key={notification.id}
                     type="button"
                     onClick={() => handleNotificationClick(notification)}
-                    className={`flex w-full gap-3 rounded-2xl p-3 text-left transition ${
+                    className={`group flex w-full gap-3 rounded-2xl p-3 text-left transition hover:translate-x-0.5 ${
                       isUnread
                         ? "bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/30 dark:hover:bg-orange-950/45"
                         : "hover:bg-zinc-50 dark:hover:bg-zinc-900"
@@ -243,6 +249,7 @@ export default function NotificationPopover({
                         {notification.body}
                       </span>
                     </span>
+                    <ChevronRight className="mt-5 size-4 shrink-0 text-zinc-300 transition group-hover:translate-x-0.5 group-hover:text-orange-500 dark:text-zinc-700" />
                   </button>
                 );
               })}

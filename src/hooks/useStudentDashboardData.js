@@ -62,7 +62,10 @@ async function fetchAuthenticatedStudentData() {
   if (openIssuesResult.error) throw openIssuesResult.error;
 
   return {
-    profile: profileResult.data,
+    profile: {
+      ...profileResult.data,
+      email: user.email ?? null,
+    },
     wallet: walletResult.data ?? emptyWallet,
     orders,
     actionItems: {

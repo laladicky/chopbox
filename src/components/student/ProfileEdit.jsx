@@ -1,5 +1,6 @@
-import { Bell, ChevronRight, FileText, LogOut } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Bell, ChevronRight, FileText, LogOut, Mail } from "lucide-react";
+import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import usePageTitle from "@/hooks/usePageTitle";
+import useStudentDashboardData from "@/hooks/useStudentDashboardData";
 import { supabase } from "@/lib/supabase";
 
 function SettingsRow({
@@ -60,10 +62,40 @@ function SettingsRow({
   );
 }
 
+function SummaryRow({ label, value }) {
+  return (
+    <div className="rounded-2xl bg-zinc-50 px-4 py-3 dark:bg-zinc-950/60">
+      <p className="text-xs font-black uppercase tracking-[0.14em] text-zinc-400">{label}</p>
+      <p className="mt-1 break-words text-sm font-bold text-zinc-950 dark:text-white">{value || "Not added"}</p>
+    </div>
+  );
+}
+
 export default function ProfileEdit() {
-  usePageTitle("ChopBox | Edit Profile");
+  usePageTitle("ChopBox | Settings");
 
   const navigate = useNavigate();
+  const { refreshLayoutData } = useOutletContext() ?? {};
+  const { profile, isLoading, error, refetch } = useStudentDashboardData();
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [form, setForm] = useState({
+    full_name: "",
+    phone: "",
+    email: "",
+  });
+
+  useEffect(() => {
+    if (!profile) {
+      return;
+    }
+
+    setForm({
+      full_name: profile.full_name ?? "",
+      phone: profile.phone ?? "",
+      email: profile.email ?? "",
+    });
+  }, [profile]);
 
   async function handleNotificationPreferences() {
     if (!("Notification" in window)) {
@@ -91,74 +123,186 @@ export default function ProfileEdit() {
     navigate("/auth", { replace: true });
   }
 
+  function handleInputChange(event) {
+    const { name, value } = event.target;
+    setForm((current) => ({
+      ...current,
+      [name]: value,
+    }));
+  }
+
+  async function handleSave(event) {
+    event.preventDefault();
+
+    if (!profile?.id || isSaving) {
+      return;
+    }
+
+    const nextEmail = form.email.trim().toLowerCase();
+    const currentEmail = String(profile.email ?? "").trim().toLowerCase();
+
+    setIsSaving(true);
+
+    try {
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .update({
+          full_name: form.full_name.trim() || null,
+          phone: form.phone.trim() || null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", profile.id);
+
+      if (profileError) {
+        throw profileError;
+      }
+
+      if (nextEmail && nextEmail !== currentEmail) {
+        const { error: emailError } = await supabase.auth.updateUser({
+          email: nextEmail,
+        });
+
+        if (emailError) {
+          throw emailError;
+        }
+
+        toast.success("Profile saved. Check your inbox to confirm the new email address.");
+      } else {
+        toast.success("Profile details saved.");
+      }
+
+      await refetch();
+      await refreshLayoutData?.();
+      setIsEditing(false);
+    } catch (saveError) {
+      toast.error(saveError.message ?? "Could not save profile details.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#fafafa] px-4 py-6 dark:bg-zinc-950">
       <div className="mx-auto max-w-md space-y-5">
         <header className="space-y-2">
           <p className="text-sm font-bold uppercase tracking-[0.18em] text-orange-500">
-            Student Profile
+            Student Settings
           </p>
           <h1 className="text-3xl font-black tracking-tight text-zinc-950 dark:text-white">
-            Edit your details
+            Profile & preferences
           </h1>
           <p className="text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-            Keep your contact and campus information current for smoother order handoffs.
+            Manage your account details, notifications, support, and legal access.
           </p>
         </header>
 
         <Card className="rounded-3xl border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-          <CardHeader>
-            <CardTitle className="text-lg font-bold text-zinc-950 dark:text-white">
-              Personal information
-            </CardTitle>
+          <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
+            <div>
+              <CardTitle className="text-lg font-bold text-zinc-950 dark:text-white">
+                Personal information
+              </CardTitle>
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                {isEditing ? "Update the details students and operations teams use." : "Your current student profile details."}
+              </p>
+            </div>
+            {!isEditing ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 shrink-0 rounded-2xl"
+                onClick={() => setIsEditing(true)}
+              >
+                Edit Details
+              </Button>
+            ) : null}
           </CardHeader>
           <CardContent>
-            <form className="space-y-5">
-              <div className="space-y-2">
-                <Label htmlFor="fullName">Name</Label>
-                <Input
-                  id="fullName"
-                  name="fullName"
-                  placeholder="Your full name"
-                  className="h-12 rounded-2xl"
-                />
+            {isLoading ? (
+              <div className="space-y-3">
+                <div className="h-16 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
+                <div className="h-16 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
+                <div className="h-16 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
               </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone</Label>
-                <Input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  placeholder="024 000 0000"
-                  className="h-12 rounded-2xl"
-                />
+            ) : error ? (
+              <div className="rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+                <p className="font-bold">Profile unavailable</p>
+                <p className="mt-1 text-xs leading-5">{error}</p>
+                <Button type="button" className="mt-3 h-10 rounded-2xl" onClick={refetch}>
+                  Try Again
+                </Button>
               </div>
+            ) : isEditing ? (
+              <form onSubmit={handleSave} className="space-y-5">
+                <div className="space-y-2">
+                  <Label htmlFor="full_name">Full Name</Label>
+                  <Input
+                    id="full_name"
+                    name="full_name"
+                    value={form.full_name}
+                    onChange={handleInputChange}
+                    placeholder="Your full name"
+                    className="h-12 rounded-2xl"
+                  />
+                </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="campus">Campus</Label>
-                <Input
-                  id="campus"
-                  name="campus"
-                  placeholder="University of Cape Coast"
-                  className="h-12 rounded-2xl"
-                />
+                <div className="space-y-2">
+                  <Label htmlFor="phone">Phone Number</Label>
+                  <Input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    value={form.phone}
+                    onChange={handleInputChange}
+                    placeholder="024 000 0000"
+                    className="h-12 rounded-2xl"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    value={form.email}
+                    onChange={handleInputChange}
+                    placeholder="student@campus.edu"
+                    className="h-12 rounded-2xl"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-12 rounded-2xl"
+                    disabled={isSaving}
+                    onClick={() => {
+                      setIsEditing(false);
+                      setForm({
+                        full_name: profile?.full_name ?? "",
+                        phone: profile?.phone ?? "",
+                        email: profile?.email ?? "",
+                      });
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={isSaving} className="h-12 rounded-2xl">
+                    {isSaving ? "Saving..." : "Save"}
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <div className="space-y-3">
+                <SummaryRow label="Full Name" value={profile?.full_name} />
+                <SummaryRow label="Phone Number" value={profile?.phone} />
+                <SummaryRow label="Email" value={profile?.email} />
+                <SummaryRow label="Handle" value={profile?.username ? `@${profile.username}` : null} />
+                <SummaryRow label="Campus / Hall" value={[profile?.campus, profile?.hall_residence].filter(Boolean).join(" / ")} />
               </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="hallResidence">Hall / Residence</Label>
-                <Input
-                  id="hallResidence"
-                  name="hallResidence"
-                  placeholder="Kwame Nkrumah Hall"
-                  className="h-12 rounded-2xl"
-                />
-              </div>
-
-              <Button type="button" className="h-12 w-full rounded-2xl">
-                Save Changes
-              </Button>
-            </form>
+            )}
 
             <div className="my-6 border-t border-zinc-200 dark:border-zinc-800" />
 
@@ -194,6 +338,23 @@ export default function ProfileEdit() {
                     >
                       {content}
                     </Link>
+                  )}
+                </SettingsRow>
+
+                <div className="mx-4 border-t border-zinc-200 dark:border-zinc-800" />
+
+                <SettingsRow
+                  icon={Mail}
+                  label="Contact Us"
+                  description="support@chopbox.club"
+                >
+                  {(content) => (
+                    <a
+                      href="mailto:support@chopbox.club"
+                      className="flex items-center gap-3 px-4 py-4 transition hover:bg-white dark:hover:bg-zinc-900"
+                    >
+                      {content}
+                    </a>
                   )}
                 </SettingsRow>
 
