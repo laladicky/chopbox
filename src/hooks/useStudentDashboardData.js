@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { getMyOrders } from "@/services/api";
 
 const emptyWallet = {
   available_balance_mc: 0,
@@ -27,12 +28,7 @@ async function fetchAuthenticatedStudentData() {
     .eq("profile_id", user.id)
     .maybeSingle();
 
-  const ordersQuery = supabase
-    .from("orders")
-    .select("id, order_code, status, total_amount_mc, placed_at, created_at")
-    .eq("student_profile_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(3);
+  const ordersQuery = getMyOrders({ limit: 3 });
 
   const unreadNotificationsQuery = supabase
     .from("notifications")
@@ -49,7 +45,7 @@ async function fetchAuthenticatedStudentData() {
   const [
     profileResult,
     walletResult,
-    ordersResult,
+    orders,
     unreadNotificationsResult,
     openIssuesResult,
   ] = await Promise.all([
@@ -62,14 +58,13 @@ async function fetchAuthenticatedStudentData() {
 
   if (profileResult.error) throw profileResult.error;
   if (walletResult.error) throw walletResult.error;
-  if (ordersResult.error) throw ordersResult.error;
   if (unreadNotificationsResult.error) throw unreadNotificationsResult.error;
   if (openIssuesResult.error) throw openIssuesResult.error;
 
   return {
     profile: profileResult.data,
     wallet: walletResult.data ?? emptyWallet,
-    orders: ordersResult.data ?? [],
+    orders,
     actionItems: {
       unreadNotificationsCount: unreadNotificationsResult.count ?? 0,
       openIssuesCount: openIssuesResult.count ?? 0,

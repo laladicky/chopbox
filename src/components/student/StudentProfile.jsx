@@ -19,10 +19,16 @@ import {
 } from "@/services/api";
 
 const statusStyles = {
+  placed: "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300",
   delivered: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  accepted: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+  preparing: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
   ready_for_pickup: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
   in_transit: "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
+  rider_assigned: "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
+  picked_up: "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
   cancelled: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
+  rejected: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300",
   pending: "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300",
 };
 
@@ -59,6 +65,46 @@ function formatStatus(status) {
   return String(status ?? "pending").replaceAll("_", " ");
 }
 
+function formatOrderStatus(status) {
+  const labels = {
+    pending: "Pending",
+    placed: "Pending",
+    accepted: "Preparing",
+    preparing: "Preparing",
+    ready_for_pickup: "Ready",
+    rider_assigned: "Ready",
+    picked_up: "On the way",
+    in_transit: "On the way",
+    delivered: "Completed",
+    cancelled: "Cancelled",
+    rejected: "Rejected",
+  };
+
+  return labels[status] ?? formatStatus(status);
+}
+
+function formatOrderCode(order) {
+  if (order?.order_code) {
+    return order.order_code.startsWith("#") ? order.order_code : `#${order.order_code}`;
+  }
+
+  return `#${String(order?.id ?? "CBX").slice(0, 8).toUpperCase()}`;
+}
+
+function formatReference(value) {
+  const reference = String(value ?? "").trim();
+
+  if (!reference) {
+    return "unavailable";
+  }
+
+  if (reference.length <= 24) {
+    return reference;
+  }
+
+  return `${reference.slice(0, 18)}...${reference.slice(-4)}`;
+}
+
 function ProfileSkeleton() {
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-950 dark:bg-zinc-950 dark:text-white">
@@ -70,7 +116,7 @@ function ProfileSkeleton() {
   );
 }
 
-function TransactionLedger({ error, isLoading, transactions, onRetry }) {
+function TransactionLedger({ error, isLoading, transactions, onRetry, onViewAll }) {
   return (
     <section className="rounded-[2rem] border border-transparent bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
       <div className="mb-4 flex items-center justify-between">
@@ -108,11 +154,12 @@ function TransactionLedger({ error, isLoading, transactions, onRetry }) {
         </div>
       ) : (
         <div className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
-          {transactions.slice(0, 5).map((transaction) => {
+          {transactions.slice(0, 3).map((transaction) => {
             const status = transaction.status ?? "pending";
             const isPaystack = Boolean(transaction.metadata?.paystack_topup);
             const title = isPaystack ? "Paystack Top-Up" : "Manual Top-Up";
             const amountMc = formatMc(transaction.credits_issued_mc ?? transaction.gross_amount_ghs);
+            const reference = transaction.external_reference || transaction.id;
 
             return (
               <div key={transaction.id} className="flex items-center justify-between gap-4 py-4">
@@ -120,6 +167,9 @@ function TransactionLedger({ error, isLoading, transactions, onRetry }) {
                   <p className="truncate text-sm font-black text-zinc-950 dark:text-white">{title}</p>
                   <p className="mt-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
                     {formatTransactionDate(transaction.completed_at ?? transaction.created_at)}
+                  </p>
+                  <p className="mt-1 truncate font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
+                    Ref: {formatReference(reference)}
                   </p>
                   <span
                     className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-black capitalize ${
@@ -140,6 +190,16 @@ function TransactionLedger({ error, isLoading, transactions, onRetry }) {
           })}
         </div>
       )}
+
+      {!isLoading ? (
+        <button
+          type="button"
+          onClick={onViewAll}
+          className="mt-3 w-full rounded-full border border-zinc-200 py-3 text-sm font-black text-zinc-950 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:text-white dark:hover:border-zinc-700 dark:hover:bg-zinc-800"
+        >
+          View All Transactions
+        </button>
+      ) : null}
     </section>
   );
 }
@@ -453,6 +513,7 @@ export default function StudentProfile() {
           isLoading={isLoadingTransactions}
           transactions={transactions}
           onRetry={loadTopupTransactions}
+          onViewAll={() => navigate("/account/transactions")}
         />
 
         <section className="rounded-[2rem] border border-transparent bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
@@ -466,18 +527,21 @@ export default function StudentProfile() {
 
           <div className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
             {orders.length > 0 ? (
-              orders.map((order) => (
+              orders.slice(0, 3).map((order) => (
                 <div key={order.id} className="flex items-center justify-between gap-3 py-4">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-black text-zinc-950 dark:text-white">
-                      {order.order_code ?? "ChopBox Order"}
+                      {formatOrderCode(order)}
+                    </p>
+                    <p className="mt-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                      {formatTransactionDate(order.placed_at ?? order.created_at)}
                     </p>
                     <span
                       className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-black capitalize ${
                         statusStyles[order.status] ?? "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
                       }`}
                     >
-                      {formatStatus(order.status)}
+                      {formatOrderStatus(order.status)}
                     </span>
                   </div>
                   <p className="shrink-0 text-sm font-black text-zinc-950 dark:text-white">
@@ -495,6 +559,7 @@ export default function StudentProfile() {
 
           <button
             type="button"
+            onClick={() => navigate("/account/orders")}
             className="mt-2 w-full rounded-full py-3 text-sm font-black text-zinc-950 transition hover:bg-zinc-50 dark:text-white dark:hover:bg-zinc-800"
           >
             View All History
