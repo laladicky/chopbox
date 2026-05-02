@@ -1,7 +1,6 @@
 import {
   Bell,
   ChevronRight,
-  FileText,
   History,
   LogOut,
   ShieldCheck,
@@ -36,33 +35,9 @@ function ProfileSkeleton() {
     <div className="min-h-screen bg-zinc-50 text-zinc-950 dark:bg-zinc-950 dark:text-white">
       <div className="mx-auto flex max-w-md flex-col gap-5">
         <div className="h-44 animate-pulse rounded-[2rem] bg-zinc-900 shadow-sm" />
-        <div className="grid grid-cols-2 gap-3">
-          <div className="h-28 animate-pulse rounded-[1.5rem] bg-white shadow-sm dark:bg-zinc-900" />
-          <div className="h-28 animate-pulse rounded-[1.5rem] bg-white shadow-sm dark:bg-zinc-900" />
-        </div>
         <div className="h-56 animate-pulse rounded-[2rem] bg-white shadow-sm dark:bg-zinc-900" />
       </div>
     </div>
-  );
-}
-
-function CountCard({ icon: Icon, label, count }) {
-  return (
-    <button
-      type="button"
-      className="rounded-[1.5rem] border border-zinc-100 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
-    >
-      <div className="mb-4 flex items-center justify-between">
-        <span className="flex size-11 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-          <Icon className="size-5" />
-        </span>
-        <span className="min-w-8 rounded-full bg-zinc-950 px-2.5 py-1 text-center text-xs font-black text-white dark:bg-white dark:text-zinc-950">
-          {count}
-        </span>
-      </div>
-      <p className="text-sm font-black tracking-tight text-zinc-950 dark:text-white">{label}</p>
-      <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">Needs attention</p>
-    </button>
   );
 }
 
@@ -88,8 +63,7 @@ export default function StudentProfile() {
   usePageTitle("ChopBox | Student Profile");
 
   const navigate = useNavigate();
-  const { wallet, orders, actionItems, isLoading, error, refetch } =
-    useStudentDashboardData();
+  const { wallet, orders, isLoading, error, refetch } = useStudentDashboardData();
 
   async function handleLogOut() {
     await supabase.auth.signOut();
@@ -145,19 +119,6 @@ export default function StudentProfile() {
           >
             Top Up Wallet
           </button>
-        </section>
-
-        <section className="grid grid-cols-2 gap-3">
-          <CountCard
-            icon={Bell}
-            label="Notifications"
-            count={actionItems.unreadNotificationsCount}
-          />
-          <CountCard
-            icon={FileText}
-            label="Support Tickets"
-            count={actionItems.openIssuesCount}
-          />
         </section>
 
         <section className="rounded-[2rem] border border-transparent bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
