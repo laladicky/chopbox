@@ -1,4 +1,6 @@
-import { ChevronRight, FileText, Mail } from "lucide-react";
+import { Bell, ChevronRight, FileText, LogOut } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -9,9 +11,85 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import usePageTitle from "@/hooks/usePageTitle";
+import { supabase } from "@/lib/supabase";
+
+function SettingsRow({
+  children,
+  description,
+  icon: Icon,
+  isDestructive = false,
+  label,
+  ...props
+}) {
+  const iconClassName = isDestructive
+    ? "bg-red-50 text-red-500 dark:bg-red-500/10 dark:text-red-400"
+    : "bg-white text-zinc-700 shadow-sm dark:bg-zinc-900 dark:text-zinc-300";
+  const labelClassName = isDestructive
+    ? "text-red-500 dark:text-red-400"
+    : "text-zinc-950 dark:text-white";
+
+  const content = (
+    <>
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-2xl ${iconClassName}`}>
+        <Icon className="size-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={`block text-sm font-bold ${labelClassName}`}>
+          {label}
+        </span>
+        <span className="block truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">
+          {description}
+        </span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-zinc-400" />
+    </>
+  );
+
+  if (children) {
+    return children(content);
+  }
+
+  return (
+    <button
+      type="button"
+      className="flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-white dark:hover:bg-zinc-900"
+      {...props}
+    >
+      {content}
+    </button>
+  );
+}
 
 export default function ProfileEdit() {
   usePageTitle("ChopBox | Edit Profile");
+
+  const navigate = useNavigate();
+
+  async function handleNotificationPreferences() {
+    if (!("Notification" in window)) {
+      toast.error("Push notifications are not supported on this device.");
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+
+    if (permission === "granted") {
+      toast.success("Push notifications enabled for live order updates!");
+      return;
+    }
+
+    if (permission === "denied") {
+      toast.error("Notification permission denied by your device.");
+      return;
+    }
+
+    toast("Notification permission was not changed.");
+  }
+
+  async function handleLogOut() {
+    await supabase.auth.signOut();
+    navigate("/auth", { replace: true });
+  }
 
   return (
     <div className="min-h-screen bg-[#fafafa] px-4 py-6 dark:bg-zinc-950">
@@ -95,43 +173,39 @@ export default function ProfileEdit() {
               </div>
 
               <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950/60">
-                <a
-                  href="/terms"
-                  className="flex items-center gap-3 px-4 py-4 transition hover:bg-white dark:hover:bg-zinc-900"
-                >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white text-zinc-700 shadow-sm dark:bg-zinc-900 dark:text-zinc-300">
-                    <FileText className="size-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-zinc-950 dark:text-white">
-                      Terms of Use
-                    </span>
-                    <span className="block truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                      Review ChopBox platform rules.
-                    </span>
-                  </span>
-                  <ChevronRight className="size-5 shrink-0 text-zinc-400" />
-                </a>
+                <SettingsRow
+                  icon={Bell}
+                  label="Notification Preferences"
+                  description="Enable live order update prompts."
+                  onClick={handleNotificationPreferences}
+                />
 
                 <div className="mx-4 border-t border-zinc-200 dark:border-zinc-800" />
 
-                <a
-                  href="mailto:support@chopbox.club"
-                  className="flex items-center gap-3 px-4 py-4 transition hover:bg-white dark:hover:bg-zinc-900"
+                <SettingsRow
+                  icon={FileText}
+                  label="Terms of Use"
+                  description="Review ChopBox platform rules."
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white text-zinc-700 shadow-sm dark:bg-zinc-900 dark:text-zinc-300">
-                    <Mail className="size-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-zinc-950 dark:text-white">
-                      Contact Us
-                    </span>
-                    <span className="block truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                      support@chopbox.club
-                    </span>
-                  </span>
-                  <ChevronRight className="size-5 shrink-0 text-zinc-400" />
-                </a>
+                  {(content) => (
+                    <Link
+                      to="/terms"
+                      className="flex items-center gap-3 px-4 py-4 transition hover:bg-white dark:hover:bg-zinc-900"
+                    >
+                      {content}
+                    </Link>
+                  )}
+                </SettingsRow>
+
+                <div className="mx-4 border-t border-zinc-200 dark:border-zinc-800" />
+
+                <SettingsRow
+                  icon={LogOut}
+                  label="Log Out"
+                  description="Sign out of this student account."
+                  isDestructive
+                  onClick={handleLogOut}
+                />
               </div>
             </section>
           </CardContent>

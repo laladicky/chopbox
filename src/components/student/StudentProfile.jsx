@@ -1,17 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Bell,
-  ChevronRight,
   History,
-  LogOut,
-  ShieldCheck,
   Wallet,
 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import usePageTitle from "@/hooks/usePageTitle";
 import useStudentDashboardData from "@/hooks/useStudentDashboardData";
-import { supabase } from "@/lib/supabase";
 import {
   getMyTopupTransactions,
   initializePaystackTopup,
@@ -214,24 +209,6 @@ function TransactionLedger({ error, isLoading, transactions, onRetry, onSelectTr
   );
 }
 
-function SettingsItem({ icon: Icon, label, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full items-center justify-between rounded-2xl px-1 py-3 text-left transition hover:bg-zinc-50 dark:hover:bg-zinc-800"
-    >
-      <span className="flex items-center gap-3">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-          <Icon className="size-5" />
-        </span>
-        <span className="text-sm font-bold text-zinc-900 dark:text-white">{label}</span>
-      </span>
-      <ChevronRight className="size-5 text-zinc-300 dark:text-zinc-600" />
-    </button>
-  );
-}
-
 function TopUpModal({
   amount,
   error,
@@ -406,11 +383,6 @@ export default function StudentProfile() {
       isMounted = false;
     };
   }, [loadTopupTransactions, refetch, searchParams, setSearchParams]);
-
-  async function handleLogOut() {
-    await supabase.auth.signOut();
-    navigate("/auth", { replace: true });
-  }
 
   async function handleTopUpSubmit(event) {
     event.preventDefault();
@@ -589,12 +561,6 @@ export default function StudentProfile() {
           </button>
         </section>
 
-        <section className="rounded-[2rem] border border-transparent bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-          <p className="mb-2 text-lg font-black tracking-tight text-zinc-950 dark:text-white">Settings</p>
-          <SettingsItem icon={Bell} label="Notification Preferences" />
-          <SettingsItem icon={ShieldCheck} label="Terms & Conditions" />
-          <SettingsItem icon={LogOut} label="Log Out" onClick={handleLogOut} />
-        </section>
       </main>
     </div>
   );

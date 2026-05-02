@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -146,6 +146,16 @@ export default function Auth() {
                   className="h-12 rounded-2xl"
                 />
               </div>
+
+              {!isLogin ? (
+                <p className="text-center text-xs leading-5 text-zinc-500">
+                  By continuing, you agree to our{" "}
+                  <Link to="/terms" className="underline underline-offset-4 transition hover:text-orange-500">
+                    Terms of Use
+                  </Link>
+                  .
+                </p>
+              ) : null}
 
               <Button
                 type="submit"

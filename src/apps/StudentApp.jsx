@@ -14,6 +14,7 @@ const AboutPage = lazy(() => import("@/pages/AboutPage"));
 const ContactPage = lazy(() => import("@/pages/ContactPage"));
 const OrderHistory = lazy(() => import("@/components/student/OrderHistory"));
 const TransactionHistory = lazy(() => import("@/components/student/TransactionHistory"));
+const TermsOfUse = lazy(() => import("@/components/student/TermsOfUse"));
 
 function StudentRouteFallback() {
   return (
@@ -44,6 +45,7 @@ export default function StudentApp() {
       <Suspense fallback={<StudentRouteFallback />}>
         <Routes>
           <Route path="/auth" element={<Auth />} />
+          <Route path="/terms" element={<TermsOfUse />} />
           <Route path="/" element={<Navigate to="/account" replace />} />
           <Route element={<ProtectedRoute />}>
             <Route element={<StudentLayout />}>
