@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Home, Moon, Settings, Sun, WalletCards } from "lucide-react";
+import { Bell, Home, Moon, Settings, Sun, UserRound, WalletCards } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import { supabase } from "@/lib/supabase";
@@ -15,9 +15,17 @@ const navItems = [
     href: "/account/wallet",
     icon: WalletCards,
   },
+];
+
+const settingsItems = [
   {
-    label: "Settings",
+    label: "Profile",
     href: "/account/settings",
+    icon: UserRound,
+  },
+  {
+    label: "Terms of Use",
+    href: "/terms",
     icon: Settings,
   },
 ];
@@ -59,6 +67,28 @@ function ThemeToggle() {
       </span>
     </button>
   );
+}
+
+function NotificationBell() {
+  return (
+    <button
+      type="button"
+      aria-label="Notifications"
+      className="relative flex size-10 items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-100 text-zinc-700 transition hover:bg-zinc-200 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+    >
+      <Bell className="size-4" />
+      <span className="absolute right-2 top-2 size-2.5 rounded-full bg-red-500 ring-2 ring-zinc-100 dark:ring-zinc-900" />
+    </button>
+  );
+}
+
+function settingsSubNavClassName({ isActive }) {
+  return [
+    "flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold transition",
+    isActive
+      ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-900 dark:text-white"
+      : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white",
+  ].join(" ");
 }
 
 function StudentLayoutShell() {
@@ -107,6 +137,32 @@ function StudentLayoutShell() {
               </NavLink>
             );
           })}
+
+          <div className="mt-3 rounded-3xl border border-zinc-200/80 bg-zinc-50/80 p-2 transition-colors duration-300 dark:border-zinc-800 dark:bg-zinc-900/40">
+            <div className="mb-1 flex items-center gap-3 px-3 py-2 text-xs font-black uppercase tracking-[0.16em] text-zinc-400">
+              <Settings className="size-4" />
+              Settings
+            </div>
+            <div className="space-y-1">
+              {settingsItems.map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <NavLink key={item.href} to={item.href} className={settingsSubNavClassName} end>
+                    <Icon className="size-4" />
+                    {item.label}
+                  </NavLink>
+                );
+              })}
+              <a
+                href="mailto:support@chopbox.club"
+                className="flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+              >
+                <Bell className="size-4" />
+                Contact Us
+              </a>
+            </div>
+          </div>
         </nav>
 
         <div className="mt-auto rounded-3xl border border-zinc-200 bg-zinc-50 p-4 transition-colors duration-300 dark:border-zinc-800 dark:bg-zinc-900/70">
@@ -121,7 +177,10 @@ function StudentLayoutShell() {
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-4 dark:border-zinc-800">
             <span className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-400">Theme</span>
-            <ThemeToggle />
+            <div className="flex items-center gap-2">
+              <NotificationBell />
+              <ThemeToggle />
+            </div>
           </div>
         </div>
       </aside>
@@ -133,6 +192,7 @@ function StudentLayoutShell() {
           </a>
           <div className="flex items-center gap-3">
             <ThemeToggle />
+            <NotificationBell />
             <div className="flex size-10 items-center justify-center rounded-2xl bg-zinc-950 text-sm font-black text-white dark:bg-white dark:text-zinc-950">
               {initial}
             </div>
@@ -148,7 +208,7 @@ function StudentLayoutShell() {
 
       <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-200/80 bg-white/95 px-3 py-2 shadow-[0_-16px_40px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-colors duration-300 dark:border-zinc-800 dark:bg-zinc-950/95 md:hidden">
         <div className="mx-auto flex max-w-md gap-2">
-          {navItems.map((item) => {
+          {[...navItems, { label: "Settings", href: "/account/settings", icon: Settings }].map((item) => {
             const Icon = item.icon;
 
             return (

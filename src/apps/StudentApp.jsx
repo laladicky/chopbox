@@ -16,15 +16,8 @@ function StudentRouteFallback() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f6f6f3] px-4 text-zinc-950">
       <div className="flex flex-col items-center gap-5">
-        <div className="relative flex size-18 items-center justify-center">
-          <div className="absolute inset-0 rounded-[1.75rem] bg-orange-400/30 blur-xl" />
-          <div className="absolute inset-0 animate-ping rounded-[1.75rem] border border-orange-400/40" />
-          <div className="relative flex size-14 items-center justify-center rounded-[1.35rem] bg-zinc-950 text-lg font-black tracking-tight text-white shadow-2xl shadow-zinc-950/20">
-            CB
-          </div>
-        </div>
         <div className="space-y-2 text-center">
-          <p className="text-sm font-black uppercase tracking-[0.2em] text-orange-500">
+          <p className="text-4xl font-extrabold tracking-tight text-orange-500">
             ChopBox
           </p>
           <div className="mx-auto h-2 w-40 overflow-hidden rounded-full bg-zinc-200">
