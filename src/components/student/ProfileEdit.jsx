@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
-import { Bell, ChevronRight, FileText, LogOut, Mail } from "lucide-react";
+import { Bell, ChevronRight, FileText, LogOut, Mail, User } from "lucide-react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -59,15 +57,6 @@ function SettingsRow({
     >
       {content}
     </button>
-  );
-}
-
-function SummaryRow({ label, value }) {
-  return (
-    <div className="rounded-2xl bg-zinc-50 px-4 py-3 dark:bg-zinc-950/60">
-      <p className="text-xs font-black uppercase tracking-[0.14em] text-zinc-400">{label}</p>
-      <p className="mt-1 break-words text-sm font-bold text-zinc-950 dark:text-white">{value || "Not added"}</p>
-    </div>
   );
 }
 
@@ -197,112 +186,105 @@ export default function ProfileEdit() {
         </header>
 
         <Card className="rounded-3xl border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-          <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-            <div>
-              <CardTitle className="text-lg font-bold text-zinc-950 dark:text-white">
-                Personal information
-              </CardTitle>
-              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                {isEditing ? "Update the details students and operations teams use." : "Your current student profile details."}
-              </p>
-            </div>
-            {!isEditing ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="h-10 shrink-0 rounded-2xl"
-                onClick={() => setIsEditing(true)}
-              >
-                Edit Details
-              </Button>
-            ) : null}
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="space-y-3">
-                <div className="h-16 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
-                <div className="h-16 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
-                <div className="h-16 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
+          <CardContent className="pt-6">
+            <section className="space-y-3">
+              <div>
+                <h2 className="text-sm font-black uppercase tracking-[0.16em] text-zinc-400">
+                  Account
+                </h2>
               </div>
-            ) : error ? (
-              <div className="rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
-                <p className="font-bold">Profile unavailable</p>
-                <p className="mt-1 text-xs leading-5">{error}</p>
-                <Button type="button" className="mt-3 h-10 rounded-2xl" onClick={refetch}>
-                  Try Again
-                </Button>
+
+              <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950/60">
+                <SettingsRow
+                  icon={User}
+                  label="Edit Profile Details"
+                  description="Change your name, phone number, and email."
+                  onClick={() => setIsEditing((current) => !current)}
+                />
               </div>
-            ) : isEditing ? (
-              <form onSubmit={handleSave} className="space-y-5">
-                <div className="space-y-2">
-                  <Label htmlFor="full_name">Full Name</Label>
-                  <Input
-                    id="full_name"
-                    name="full_name"
-                    value={form.full_name}
-                    onChange={handleInputChange}
-                    placeholder="Your full name"
-                    className="h-12 rounded-2xl"
-                  />
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Phone Number</Label>
-                  <Input
-                    id="phone"
-                    name="phone"
-                    type="tel"
-                    value={form.phone}
-                    onChange={handleInputChange}
-                    placeholder="024 000 0000"
-                    className="h-12 rounded-2xl"
-                  />
-                </div>
+              {isEditing ? (
+                <div className="rounded-3xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                  {isLoading ? (
+                    <div className="space-y-3">
+                      <div className="h-16 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
+                      <div className="h-16 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
+                      <div className="h-16 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
+                    </div>
+                  ) : error ? (
+                    <div className="rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+                      <p className="font-bold">Profile unavailable</p>
+                      <p className="mt-1 text-xs leading-5">{error}</p>
+                      <Button type="button" className="mt-3 h-10 rounded-2xl" onClick={refetch}>
+                        Try Again
+                      </Button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSave} className="space-y-5">
+                      <div className="space-y-2">
+                        <Label htmlFor="full_name">Full Name</Label>
+                        <Input
+                          id="full_name"
+                          name="full_name"
+                          value={form.full_name}
+                          onChange={handleInputChange}
+                          placeholder="Your full name"
+                          className="h-12 rounded-2xl"
+                        />
+                      </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    value={form.email}
-                    onChange={handleInputChange}
-                    placeholder="student@campus.edu"
-                    className="h-12 rounded-2xl"
-                  />
-                </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="phone">Phone Number</Label>
+                        <Input
+                          id="phone"
+                          name="phone"
+                          type="tel"
+                          value={form.phone}
+                          onChange={handleInputChange}
+                          placeholder="024 000 0000"
+                          className="h-12 rounded-2xl"
+                        />
+                      </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-12 rounded-2xl"
-                    disabled={isSaving}
-                    onClick={() => {
-                      setIsEditing(false);
-                      setForm({
-                        full_name: profile?.full_name ?? "",
-                        phone: profile?.phone ?? "",
-                        email: profile?.email ?? "",
-                      });
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={isSaving} className="h-12 rounded-2xl">
-                    {isSaving ? "Saving..." : "Save"}
-                  </Button>
+                      <div className="space-y-2">
+                        <Label htmlFor="email">Email</Label>
+                        <Input
+                          id="email"
+                          name="email"
+                          type="email"
+                          value={form.email}
+                          onChange={handleInputChange}
+                          placeholder="student@campus.edu"
+                          className="h-12 rounded-2xl"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-12 rounded-2xl"
+                          disabled={isSaving}
+                          onClick={() => {
+                            setIsEditing(false);
+                            setForm({
+                              full_name: profile?.full_name ?? "",
+                              phone: profile?.phone ?? "",
+                              email: profile?.email ?? "",
+                            });
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button type="submit" disabled={isSaving} className="h-12 rounded-2xl">
+                          {isSaving ? "Saving..." : "Save"}
+                        </Button>
+                      </div>
+                    </form>
+                  )}
                 </div>
-              </form>
-            ) : (
-              <div className="space-y-3">
-                <SummaryRow label="Full Name" value={profile?.full_name} />
-                <SummaryRow label="Phone Number" value={profile?.phone} />
-                <SummaryRow label="Email" value={profile?.email} />
-                <SummaryRow label="Handle" value={profile?.username ? `@${profile.username}` : null} />
-                <SummaryRow label="Campus / Hall" value={[profile?.campus, profile?.hall_residence].filter(Boolean).join(" / ")} />
-              </div>
-            )}
+              ) : null}
+            </section>
 
             <div className="my-6 border-t border-zinc-200 dark:border-zinc-800" />
 
@@ -311,9 +293,6 @@ export default function ProfileEdit() {
                 <h2 className="text-sm font-black uppercase tracking-[0.16em] text-zinc-400">
                   Support & Legal
                 </h2>
-                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                  Quick access for help, policies, and account support.
-                </p>
               </div>
 
               <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950/60">
