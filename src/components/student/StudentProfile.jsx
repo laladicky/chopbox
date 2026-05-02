@@ -17,6 +17,11 @@ import {
   initializePaystackTopup,
   verifyPaystackTopup,
 } from "@/services/api";
+import {
+  foodSummary,
+  OrderDetailModal,
+  TransactionDetailModal,
+} from "@/components/student/HistoryDetails";
 
 const statusStyles = {
   placed: "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300",
@@ -116,7 +121,7 @@ function ProfileSkeleton() {
   );
 }
 
-function TransactionLedger({ error, isLoading, transactions, onRetry, onViewAll }) {
+function TransactionLedger({ error, isLoading, transactions, onRetry, onSelectTransaction, onViewAll }) {
   return (
     <section className="rounded-[2rem] border border-transparent bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
       <div className="mb-4 flex items-center justify-between">
@@ -162,7 +167,12 @@ function TransactionLedger({ error, isLoading, transactions, onRetry, onViewAll 
             const reference = transaction.external_reference || transaction.id;
 
             return (
-              <div key={transaction.id} className="flex items-center justify-between gap-4 py-4">
+              <button
+                key={transaction.id}
+                type="button"
+                onClick={() => onSelectTransaction(transaction)}
+                className="flex w-full items-center justify-between gap-4 py-4 text-left transition hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+              >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-black text-zinc-950 dark:text-white">{title}</p>
                   <p className="mt-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
@@ -185,7 +195,7 @@ function TransactionLedger({ error, isLoading, transactions, onRetry, onViewAll 
                     GHS {formatMc(transaction.gross_amount_ghs)}
                   </p>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -327,6 +337,8 @@ export default function StudentProfile() {
   const [transactions, setTransactions] = useState([]);
   const [isLoadingTransactions, setIsLoadingTransactions] = useState(true);
   const [transactionsError, setTransactionsError] = useState(null);
+  const [selectedTransaction, setSelectedTransaction] = useState(null);
+  const [selectedOrder, setSelectedOrder] = useState(null);
   const processedReferenceRef = useRef(null);
 
   const loadTopupTransactions = useCallback(async () => {
@@ -480,6 +492,11 @@ export default function StudentProfile() {
           onSubmit={handleTopUpSubmit}
         />
       ) : null}
+      <TransactionDetailModal
+        transaction={selectedTransaction}
+        onClose={() => setSelectedTransaction(null)}
+      />
+      <OrderDetailModal order={selectedOrder} onClose={() => setSelectedOrder(null)} />
       <main className="mx-auto flex max-w-md flex-col gap-5 pb-10">
         <section className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-indigo-950 to-zinc-900 p-5 text-white shadow-xl shadow-indigo-950/20">
           <div className="flex items-center justify-between">
@@ -513,6 +530,7 @@ export default function StudentProfile() {
           isLoading={isLoadingTransactions}
           transactions={transactions}
           onRetry={loadTopupTransactions}
+          onSelectTransaction={setSelectedTransaction}
           onViewAll={() => navigate("/account/transactions")}
         />
 
@@ -528,13 +546,18 @@ export default function StudentProfile() {
           <div className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
             {orders.length > 0 ? (
               orders.slice(0, 3).map((order) => (
-                <div key={order.id} className="flex items-center justify-between gap-3 py-4">
+                <button
+                  key={order.id}
+                  type="button"
+                  onClick={() => setSelectedOrder(order)}
+                  className="flex w-full items-center justify-between gap-3 py-4 text-left transition hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+                >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-black text-zinc-950 dark:text-white">
-                      {formatOrderCode(order)}
+                      {foodSummary(order)}
                     </p>
                     <p className="mt-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                      {formatTransactionDate(order.placed_at ?? order.created_at)}
+                      {formatOrderCode(order)} - {formatTransactionDate(order.placed_at ?? order.created_at)}
                     </p>
                     <span
                       className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-black capitalize ${
@@ -547,7 +570,7 @@ export default function StudentProfile() {
                   <p className="shrink-0 text-sm font-black text-zinc-950 dark:text-white">
                     {formatMc(order.total_amount_mc)} MC
                   </p>
-                </div>
+                </button>
               ))
             ) : (
               <div className="py-8 text-center">

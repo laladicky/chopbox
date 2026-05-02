@@ -692,18 +692,141 @@ export async function getMyTopupTransactions() {
 export async function getMyOrders({ limit = 20 } = {}) {
   return withRequestTimeout(async () => {
     const userId = await requireCurrentUserId();
-    const { data, error } = await supabase
-      .from("orders")
-      .select("id, order_code, vendor_profile_id, total_amount_mc, status, placed_at, created_at")
-      .eq("student_profile_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(limit);
+    const richSelect = `
+      id,
+      order_code,
+      vendor_profile_id,
+      rider_profile_id,
+      rider_username,
+      status,
+      subtotal_mc,
+      delivery_fee_mc,
+      total_amount_mc,
+      gross_order_amount,
+      platform_fee_amount,
+      vendor_net_amount,
+      rider_earning_amount,
+      delivery_location,
+      dropoff_location_id,
+      dropoff_location_code,
+      dropoff_location_name,
+      dropoff_lat,
+      dropoff_lng,
+      dropoff_zone,
+      dropoff_room_note,
+      dropoff_display_address,
+      scheduled_for,
+      placed_at,
+      accepted_at,
+      ready_at,
+      picked_up_at,
+      delivered_at,
+      cancelled_at,
+      rejected_at,
+      created_at,
+      vendor_profile:profiles!orders_vendor_profile_id_fkey (
+        id,
+        full_name,
+        username,
+        business_name,
+        business_description,
+        campus,
+        phone,
+        avatar_url
+      ),
+      rider_profile:profiles!orders_rider_profile_id_fkey (
+        id,
+        full_name,
+        username,
+        phone,
+        avatar_url
+      ),
+      order_items (
+        id,
+        menu_item_id,
+        item_name,
+        quantity,
+        unit_price_mc,
+        line_total_mc,
+        menu_item:vendor_menu_items (
+          id,
+          name,
+          description,
+          image_url
+        )
+      )
+    `;
+    const fallbackSelect = `
+      id,
+      order_code,
+      vendor_profile_id,
+      rider_profile_id,
+      rider_username,
+      status,
+      subtotal_mc,
+      delivery_fee_mc,
+      total_amount_mc,
+      delivery_location,
+      dropoff_location_id,
+      dropoff_location_code,
+      dropoff_location_name,
+      dropoff_zone,
+      dropoff_room_note,
+      dropoff_display_address,
+      placed_at,
+      accepted_at,
+      ready_at,
+      picked_up_at,
+      delivered_at,
+      cancelled_at,
+      rejected_at,
+      created_at,
+      vendor_profile:profiles!orders_vendor_profile_id_fkey (
+        id,
+        full_name,
+        username,
+        business_name,
+        campus,
+        phone,
+        avatar_url
+      ),
+      order_items (
+        id,
+        menu_item_id,
+        item_name,
+        quantity,
+        unit_price_mc,
+        line_total_mc
+      )
+    `;
 
-    if (error) {
-      throw new Error(error.message);
+    const runQuery = (select) => {
+      let query = supabase
+        .from("orders")
+        .select(select)
+        .eq("student_profile_id", userId)
+        .order("created_at", { ascending: false });
+
+      if (Number.isFinite(limit) && limit > 0) {
+        query = query.limit(limit);
+      }
+
+      return query;
+    };
+
+    const { data, error } = await runQuery(richSelect);
+
+    if (!error) {
+      return data ?? [];
     }
 
-    return data ?? [];
+    const { data: fallbackData, error: fallbackError } = await runQuery(fallbackSelect);
+
+    if (fallbackError) {
+      throw new Error(fallbackError.message);
+    }
+
+    return fallbackData ?? [];
   }, CONNECTION_ISSUE_MESSAGE);
 }
 

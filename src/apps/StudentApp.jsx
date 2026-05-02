@@ -12,6 +12,8 @@ const StudentLayout = lazy(() => import("@/components/student/StudentLayout"));
 const StudentProfile = lazy(() => import("@/components/student/StudentProfile"));
 const AboutPage = lazy(() => import("@/pages/AboutPage"));
 const ContactPage = lazy(() => import("@/pages/ContactPage"));
+const OrderHistory = lazy(() => import("@/components/student/OrderHistory"));
+const TransactionHistory = lazy(() => import("@/components/student/TransactionHistory"));
 
 function StudentRouteFallback() {
   return (
@@ -47,6 +49,8 @@ export default function StudentApp() {
             <Route element={<StudentLayout />}>
               <Route path="/account" element={<StudentDashboard />} />
               <Route path="/account/wallet" element={<StudentProfile />} />
+              <Route path="/account/orders" element={<OrderHistory />} />
+              <Route path="/account/transactions" element={<TransactionHistory />} />
               <Route path="/account/settings" element={<ProfileEdit />} />
             </Route>
           </Route>
