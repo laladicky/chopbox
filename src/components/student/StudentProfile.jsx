@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bell,
   ChevronRight,
@@ -8,10 +8,15 @@ import {
   Wallet,
 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import usePageTitle from "@/hooks/usePageTitle";
 import useStudentDashboardData from "@/hooks/useStudentDashboardData";
 import { supabase } from "@/lib/supabase";
-import { initializePaystackTopup, verifyPaystackTopup } from "@/services/api";
+import {
+  getMyTopupTransactions,
+  initializePaystackTopup,
+  verifyPaystackTopup,
+} from "@/services/api";
 
 const statusStyles = {
   delivered: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
@@ -21,6 +26,13 @@ const statusStyles = {
   pending: "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300",
 };
 
+const transactionStatusStyles = {
+  succeeded: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  pending: "bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300",
+  failed: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300",
+  reversed: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
+};
+
 function formatMc(value) {
   return Number(value ?? 0).toLocaleString(undefined, {
     minimumFractionDigits: 0,
@@ -28,57 +40,23 @@ function formatMc(value) {
   });
 }
 
-function formatStatus(status) {
-  return String(status ?? "pending").replaceAll("_", " ");
-}
+function formatTransactionDate(value) {
+  const timestamp = new Date(value ?? 0);
 
-function PaymentToast({ toast, onDismiss }) {
-  if (!toast) {
-    return null;
+  if (Number.isNaN(timestamp.getTime())) {
+    return "Pending";
   }
 
-  const toneClasses = {
-    loading: "border-zinc-200 bg-white text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white",
-    success: "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-100",
-    error: "border-red-200 bg-red-50 text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-100",
-  };
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(timestamp);
+}
 
-  return (
-    <div className="fixed inset-x-4 top-20 z-[80] mx-auto max-w-md md:left-auto md:right-6 md:mx-0">
-      <div
-        className={`rounded-3xl border px-4 py-3 shadow-2xl backdrop-blur-xl ${
-          toneClasses[toast.type] ?? toneClasses.loading
-        }`}
-      >
-        <div className="flex items-start gap-3">
-          <span
-            className={`mt-1 size-2.5 shrink-0 rounded-full ${
-              toast.type === "loading"
-                ? "animate-pulse bg-orange-500"
-                : toast.type === "success"
-                  ? "bg-emerald-500"
-                  : "bg-red-500"
-            }`}
-          />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-black">{toast.title}</p>
-            {toast.message ? (
-              <p className="mt-1 text-xs leading-5 opacity-75">{toast.message}</p>
-            ) : null}
-          </div>
-          {toast.type !== "loading" ? (
-            <button
-              type="button"
-              onClick={onDismiss}
-              className="rounded-full px-2 py-1 text-xs font-black opacity-60 transition hover:opacity-100"
-            >
-              Close
-            </button>
-          ) : null}
-        </div>
-      </div>
-    </div>
-  );
+function formatStatus(status) {
+  return String(status ?? "pending").replaceAll("_", " ");
 }
 
 function ProfileSkeleton() {
@@ -89,6 +67,80 @@ function ProfileSkeleton() {
         <div className="h-56 animate-pulse rounded-[2rem] bg-white shadow-sm dark:bg-zinc-900" />
       </div>
     </div>
+  );
+}
+
+function TransactionLedger({ error, isLoading, transactions, onRetry }) {
+  return (
+    <section className="rounded-[2rem] border border-transparent bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <p className="text-lg font-black tracking-tight text-zinc-950 dark:text-white">Recent Transactions</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Wallet top-ups and pending credits</p>
+        </div>
+        <Wallet className="size-5 text-zinc-400" />
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-3">
+          <div className="h-16 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
+          <div className="h-16 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
+          <div className="h-16 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
+        </div>
+      ) : error ? (
+        <div className="rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+          <p className="font-bold">Transactions unavailable</p>
+          <p className="mt-1 text-xs leading-5">{error}</p>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-3 rounded-full bg-red-600 px-3 py-1.5 text-xs font-black text-white transition hover:bg-red-700"
+          >
+            Try Again
+          </button>
+        </div>
+      ) : transactions.length === 0 ? (
+        <div className="rounded-2xl bg-zinc-50 px-4 py-6 text-center dark:bg-zinc-950/60">
+          <p className="text-sm font-bold text-zinc-700 dark:text-zinc-300">No recent transactions</p>
+          <p className="mt-1 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+            Your Paystack top-ups will appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
+          {transactions.slice(0, 5).map((transaction) => {
+            const status = transaction.status ?? "pending";
+            const isPaystack = Boolean(transaction.metadata?.paystack_topup);
+            const title = isPaystack ? "Paystack Top-Up" : "Manual Top-Up";
+            const amountMc = formatMc(transaction.credits_issued_mc ?? transaction.gross_amount_ghs);
+
+            return (
+              <div key={transaction.id} className="flex items-center justify-between gap-4 py-4">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-black text-zinc-950 dark:text-white">{title}</p>
+                  <p className="mt-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                    {formatTransactionDate(transaction.completed_at ?? transaction.created_at)}
+                  </p>
+                  <span
+                    className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-black capitalize ${
+                      transactionStatusStyles[status] ?? transactionStatusStyles.pending
+                    }`}
+                  >
+                    {formatStatus(status)}
+                  </span>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="text-sm font-black text-zinc-950 dark:text-white">{amountMc} MC</p>
+                  <p className="mt-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                    GHS {formatMc(transaction.gross_amount_ghs)}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -212,20 +264,29 @@ export default function StudentProfile() {
   const [topUpError, setTopUpError] = useState(null);
   const [isInitializingTopUp, setIsInitializingTopUp] = useState(false);
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
-  const [paymentToast, setPaymentToast] = useState(null);
+  const [transactions, setTransactions] = useState([]);
+  const [isLoadingTransactions, setIsLoadingTransactions] = useState(true);
+  const [transactionsError, setTransactionsError] = useState(null);
   const processedReferenceRef = useRef(null);
 
-  useEffect(() => {
-    if (!paymentToast || paymentToast.type === "loading") {
-      return undefined;
+  const loadTopupTransactions = useCallback(async () => {
+    setIsLoadingTransactions(true);
+    setTransactionsError(null);
+
+    try {
+      const rows = await getMyTopupTransactions();
+      setTransactions(rows);
+    } catch (transactionError) {
+      setTransactions([]);
+      setTransactionsError(transactionError.message ?? "Unable to load wallet transactions.");
+    } finally {
+      setIsLoadingTransactions(false);
     }
+  }, []);
 
-    const timeoutId = window.setTimeout(() => {
-      setPaymentToast(null);
-    }, 6000);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [paymentToast]);
+  useEffect(() => {
+    loadTopupTransactions();
+  }, [loadTopupTransactions]);
 
   useEffect(() => {
     const reference = searchParams.get("reference") || searchParams.get("trxref");
@@ -238,12 +299,8 @@ export default function StudentProfile() {
     let isMounted = true;
 
     async function verifyPayment() {
+      const toastId = toast.loading("Verifying transaction...");
       setIsVerifyingPayment(true);
-      setPaymentToast({
-        type: "loading",
-        title: "Verifying transaction...",
-        message: "Confirming your Paystack payment and updating Meal Credits.",
-      });
 
       try {
         await verifyPaystackTopup({ reference });
@@ -251,6 +308,7 @@ export default function StudentProfile() {
         if (!isMounted) return;
 
         await refetch();
+        await loadTopupTransactions();
 
         if (!isMounted) return;
 
@@ -258,19 +316,11 @@ export default function StudentProfile() {
         nextParams.delete("reference");
         nextParams.delete("trxref");
         setSearchParams(nextParams, { replace: true });
-        setPaymentToast({
-          type: "success",
-          title: "Wallet topped up",
-          message: "Your Meal Credits balance has been refreshed.",
-        });
+        toast.success("Wallet topped up successfully!", { id: toastId });
       } catch (verifyError) {
         if (!isMounted) return;
 
-        setPaymentToast({
-          type: "error",
-          title: "Payment verification failed",
-          message: verifyError.message ?? "We could not confirm this transaction. Please try again.",
-        });
+        toast.error("Verification failed. Please contact support.", { id: toastId });
       } finally {
         if (isMounted) {
           setIsVerifyingPayment(false);
@@ -283,7 +333,7 @@ export default function StudentProfile() {
     return () => {
       isMounted = false;
     };
-  }, [refetch, searchParams, setSearchParams]);
+  }, [loadTopupTransactions, refetch, searchParams, setSearchParams]);
 
   async function handleLogOut() {
     await supabase.auth.signOut();
@@ -317,11 +367,7 @@ export default function StudentProfile() {
       window.location.href = authorizationUrl;
     } catch (topUpRequestError) {
       setTopUpError(topUpRequestError.message ?? "Unable to start Paystack checkout.");
-      setPaymentToast({
-        type: "error",
-        title: "Top-up could not start",
-        message: topUpRequestError.message ?? "Please try again.",
-      });
+      toast.error(topUpRequestError.message ?? "Top-up could not start. Please try again.");
     } finally {
       setIsInitializingTopUp(false);
     }
@@ -329,17 +375,13 @@ export default function StudentProfile() {
 
   if (isLoading) {
     return (
-      <>
-        <PaymentToast toast={paymentToast} onDismiss={() => setPaymentToast(null)} />
-        <ProfileSkeleton />
-      </>
+      <ProfileSkeleton />
     );
   }
 
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 text-zinc-950 dark:bg-zinc-950 dark:text-white">
-        <PaymentToast toast={paymentToast} onDismiss={() => setPaymentToast(null)} />
         <div className="w-full max-w-sm rounded-[2rem] border border-red-100 bg-white p-6 text-center shadow-sm dark:border-red-900/50 dark:bg-zinc-900">
           <p className="text-lg font-black">Profile unavailable</p>
           <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">{error}</p>
@@ -357,7 +399,6 @@ export default function StudentProfile() {
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-950 dark:bg-zinc-950 dark:text-white">
-      <PaymentToast toast={paymentToast} onDismiss={() => setPaymentToast(null)} />
       {isTopUpOpen ? (
         <TopUpModal
           amount={topUpAmount}
@@ -406,6 +447,13 @@ export default function StudentProfile() {
             Top Up Wallet
           </button>
         </section>
+
+        <TransactionLedger
+          error={transactionsError}
+          isLoading={isLoadingTransactions}
+          transactions={transactions}
+          onRetry={loadTopupTransactions}
+        />
 
         <section className="rounded-[2rem] border border-transparent bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <div className="mb-4 flex items-center justify-between">

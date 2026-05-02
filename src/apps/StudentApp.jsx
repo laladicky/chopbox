@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
+import { Toaster } from "sonner";
 import SharedLayout from "@/components/layout/SharedLayout";
 
 const Auth = lazy(() => import("@/components/student/Auth"));
@@ -37,6 +38,7 @@ function CheckoutRoute() {
 export default function StudentApp() {
   return (
     <BrowserRouter>
+      <Toaster richColors position="top-center" theme="system" />
       <Suspense fallback={<StudentRouteFallback />}>
         <Routes>
           <Route path="/auth" element={<Auth />} />
