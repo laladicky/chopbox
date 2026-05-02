@@ -1,6 +1,7 @@
 import { Bell, Home, Moon, Settings, Sun, UserRound, WalletCards } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
+import NotificationPopover from "@/components/student/NotificationPopover";
 import useStudentDashboardData from "@/hooks/useStudentDashboardData";
 
 const navItems = [
@@ -68,19 +69,6 @@ function ThemeToggle() {
   );
 }
 
-function NotificationBell() {
-  return (
-    <button
-      type="button"
-      aria-label="Notifications"
-      className="relative flex size-10 items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-100 text-zinc-700 transition hover:bg-zinc-200 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
-    >
-      <Bell className="size-4" />
-      <span className="absolute right-2 top-2 size-2.5 rounded-full bg-red-500 ring-2 ring-zinc-100 dark:ring-zinc-900" />
-    </button>
-  );
-}
-
 function settingsSubNavClassName({ isActive }) {
   return [
     "flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold transition",
@@ -91,7 +79,8 @@ function settingsSubNavClassName({ isActive }) {
 }
 
 function StudentLayoutShell() {
-  const { profile } = useStudentDashboardData();
+  const { profile, actionItems, refetch } = useStudentDashboardData();
+  const unreadNotificationsCount = actionItems?.unreadNotificationsCount ?? 0;
   const displayName = profile?.full_name || profile?.username || "ChopBox Student";
   const username = profile?.username ? `@${profile.username}` : "@student";
   const location = [profile?.campus, profile?.hall_residence].filter(Boolean).join(" / ");
@@ -167,7 +156,10 @@ function StudentLayoutShell() {
           <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-4 dark:border-zinc-800">
             <span className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-400">Theme</span>
             <div className="flex items-center gap-2">
-              <NotificationBell />
+              <NotificationPopover
+                unreadCount={unreadNotificationsCount}
+                onNotificationsChanged={refetch}
+              />
               <ThemeToggle />
             </div>
           </div>
@@ -181,7 +173,10 @@ function StudentLayoutShell() {
           </a>
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <NotificationBell />
+            <NotificationPopover
+              unreadCount={unreadNotificationsCount}
+              onNotificationsChanged={refetch}
+            />
             {profile?.avatar_url ? (
               <img
                 src={profile.avatar_url}
