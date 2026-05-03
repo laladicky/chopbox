@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
-import { getVendorOrders, updateOrderStatus } from "@/services/api";
+import { cancelOrder, getVendorOrders, updateOrderStatus } from "@/services/api";
 
 const ACTIVE_KDS_STATUSES = new Set([
   "placed",
@@ -213,6 +213,32 @@ export default function useKDSOrders(vendorProfileId) {
     }
   }, [orders, refreshOrders]);
 
+  const cancelKitchenOrder = useCallback(async (order, reason) => {
+    const orderId = order?.id;
+    const previousOrders = orders;
+
+    if (!orderId) {
+      return { success: false, error: "Order id is required." };
+    }
+
+    setUpdatingOrderId(orderId);
+
+    try {
+      setOrders((currentOrders) => currentOrders.filter((currentOrder) => currentOrder.id !== orderId));
+      await cancelOrder(orderId, reason);
+      await refreshOrders();
+
+      return { success: true };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not cancel order.";
+      setOrders(previousOrders);
+      toast.error(message);
+      return { success: false, error: message };
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  }, [orders, refreshOrders]);
+
   return {
     orders,
     isLoading,
@@ -220,5 +246,6 @@ export default function useKDSOrders(vendorProfileId) {
     updatingOrderId,
     refreshOrders,
     advanceOrderStatus,
+    cancelKitchenOrder,
   };
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, CheckCircle2, Clock3, Flame, RefreshCw } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Flame, RefreshCw, X } from "lucide-react";
 import useKDSOrders from "@/hooks/useKDSOrders";
 
 const columns = [
@@ -36,6 +36,14 @@ const columns = [
     accent: "border-lime-400 text-lime-300",
     button: "bg-lime-400 text-zinc-950 hover:bg-lime-300",
   },
+];
+
+const cancelReasons = [
+  "Rider Never Arrived",
+  "Out of Stock",
+  "Kitchen Closed",
+  "Student Requested Cancellation",
+  "Other",
 ];
 
 function useClockTick() {
@@ -117,6 +125,7 @@ function OrderTicket({
   isUpdating,
   now,
   onAdvance,
+  onCancel,
 }) {
   const items = orderItems(order);
   const canAdvance = Boolean(nextStatus);
@@ -181,8 +190,118 @@ function OrderTicket({
             </>
           )}
         </button>
+        <button
+          type="button"
+          disabled={isUpdating}
+          onClick={() => onCancel(order)}
+          className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-red-300 bg-red-50 px-4 text-xs font-black uppercase tracking-[0.14em] text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <AlertTriangle className="size-3.5" />
+          Cancel / Report Issue
+        </button>
       </div>
     </article>
+  );
+}
+
+function CancelOrderModal({
+  order,
+  reason,
+  customReason,
+  isCancelling,
+  onReasonChange,
+  onCustomReasonChange,
+  onClose,
+  onConfirm,
+}) {
+  if (!order) return null;
+
+  const displayCode = orderDisplayCode(order);
+  const requiresCustomReason = reason === "Other";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 px-4 py-4 backdrop-blur-sm sm:items-center">
+      <div className="w-full max-w-lg rounded-3xl border border-red-500/20 bg-zinc-950 p-5 text-zinc-50 shadow-2xl shadow-black/50">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.28em] text-red-300">
+              Secure cancellation
+            </p>
+            <h3 className="mt-2 text-2xl font-black tracking-tight">
+              Cancel #{displayCode}?
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isCancelling}
+            className="flex size-10 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white disabled:opacity-60"
+            aria-label="Close cancellation dialog"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
+
+        <p className="mt-3 text-sm leading-6 text-zinc-400">
+          This uses the secure order transition backend so reserved Meal Credits can be released by the database flow.
+        </p>
+
+        <div className="mt-5 space-y-4">
+          <label className="block">
+            <span className="mb-2 block text-xs font-black uppercase tracking-[0.2em] text-zinc-500">
+              Reason
+            </span>
+            <select
+              value={reason}
+              disabled={isCancelling}
+              onChange={(event) => onReasonChange(event.target.value)}
+              className="h-12 w-full rounded-2xl border border-zinc-800 bg-zinc-900 px-4 text-sm font-semibold text-zinc-100 outline-none transition-colors focus:border-red-300"
+            >
+              {cancelReasons.map((cancelReason) => (
+                <option key={cancelReason} value={cancelReason}>
+                  {cancelReason}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {requiresCustomReason ? (
+            <label className="block">
+              <span className="mb-2 block text-xs font-black uppercase tracking-[0.2em] text-zinc-500">
+                Details
+              </span>
+              <textarea
+                value={customReason}
+                disabled={isCancelling}
+                onChange={(event) => onCustomReasonChange(event.target.value)}
+                placeholder="Tell operations what happened..."
+                className="min-h-28 w-full resize-none rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm leading-6 text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-red-300"
+              />
+            </label>
+          ) : null}
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isCancelling}
+            className="h-12 rounded-2xl border border-zinc-800 bg-zinc-900 text-sm font-black uppercase tracking-[0.16em] text-zinc-200 transition-colors hover:bg-zinc-800 disabled:opacity-60"
+          >
+            Keep Ticket
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={isCancelling || (requiresCustomReason && !customReason.trim())}
+            className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-red-500 text-sm font-black uppercase tracking-[0.16em] text-white transition-colors hover:bg-red-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
+          >
+            {isCancelling ? <RefreshCw className="size-4 animate-spin" /> : <AlertTriangle className="size-4" />}
+            Confirm Cancel
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -190,6 +309,10 @@ export default function KitchenDisplay() {
   const outletContext = useOutletContext();
   const vendorProfileId = outletContext?.vendor?.profile_id ?? outletContext?.vendor?.id;
   const now = useClockTick();
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelReason, setCancelReason] = useState(cancelReasons[0]);
+  const [customCancelReason, setCustomCancelReason] = useState("");
+  const [isCancelling, setIsCancelling] = useState(false);
   const {
     orders,
     isLoading,
@@ -197,6 +320,7 @@ export default function KitchenDisplay() {
     updatingOrderId,
     refreshOrders,
     advanceOrderStatus,
+    cancelKitchenOrder,
   } = useKDSOrders(vendorProfileId);
 
   const ordersByColumn = useMemo(() => (
@@ -217,6 +341,42 @@ export default function KitchenDisplay() {
     if (result.success) {
       const label = nextStatus === "preparing" ? "moved to Preparing" : "marked Ready for Pickup";
       toast.success(`${orderDisplayCode(order)} ${label}.`);
+    }
+  };
+
+  const openCancelModal = (order) => {
+    setCancelTarget(order);
+    setCancelReason(cancelReasons[0]);
+    setCustomCancelReason("");
+  };
+
+  const closeCancelModal = () => {
+    if (isCancelling) return;
+
+    setCancelTarget(null);
+    setCancelReason(cancelReasons[0]);
+    setCustomCancelReason("");
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget) return;
+
+    const resolvedReason = cancelReason === "Other" ? customCancelReason.trim() : cancelReason;
+
+    if (!resolvedReason) {
+      toast.error("Please provide a cancellation reason.");
+      return;
+    }
+
+    setIsCancelling(true);
+
+    const result = await cancelKitchenOrder(cancelTarget, resolvedReason);
+
+    setIsCancelling(false);
+
+    if (result.success) {
+      toast.success(`${orderDisplayCode(cancelTarget)} cancelled and sent through the refund release flow.`);
+      closeCancelModal();
     }
   };
 
@@ -305,6 +465,7 @@ export default function KitchenDisplay() {
                       isUpdating={updatingOrderId === order.id}
                       now={now}
                       onAdvance={handleAdvance}
+                      onCancel={openCancelModal}
                     />
                   );
                 })}
@@ -313,6 +474,16 @@ export default function KitchenDisplay() {
           );
         })}
       </div>
+      <CancelOrderModal
+        order={cancelTarget}
+        reason={cancelReason}
+        customReason={customCancelReason}
+        isCancelling={isCancelling}
+        onReasonChange={setCancelReason}
+        onCustomReasonChange={setCustomCancelReason}
+        onClose={closeCancelModal}
+        onConfirm={handleConfirmCancel}
+      />
     </section>
   );
 }

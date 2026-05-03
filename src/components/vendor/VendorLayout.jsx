@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { getVendorProfile, signOut, updateVendorState } from "@/services/api";
+import { getVendorProfile, signOut, updateVendorCapacity, updateVendorState } from "@/services/api";
 
 function DigitalClock() {
   const [now, setNow] = useState(() => new Date());
@@ -93,6 +93,29 @@ function StoreStatusToggle({ isOpen, isSaving, onToggle }) {
   );
 }
 
+function OrderCapControl({ value, isSaving, onChange }) {
+  return (
+    <label className="flex min-h-11 items-center gap-2 rounded-2xl border border-zinc-800 bg-zinc-900 px-2.5 py-2 text-zinc-100 sm:min-h-14 sm:px-3">
+      <span className="hidden text-[0.65rem] font-black uppercase tracking-[0.2em] text-zinc-500 lg:block">
+        Order Cap
+      </span>
+      <select
+        value={value}
+        disabled={isSaving}
+        onChange={onChange}
+        aria-label="Order cap"
+        className="h-8 rounded-xl border border-zinc-800 bg-zinc-950 px-2 text-xs font-black uppercase tracking-[0.14em] text-zinc-100 outline-none transition-colors focus:border-lime-300 disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 sm:text-sm"
+      >
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="10">10</option>
+        <option value="15">15</option>
+        <option value="unlimited">Unlimited</option>
+      </select>
+    </label>
+  );
+}
+
 function VendorTab({ to, end = false, children }) {
   return (
     <NavLink
@@ -115,6 +138,8 @@ export default function VendorLayout() {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingCapacity, setIsSavingCapacity] = useState(false);
+  const [orderCap, setOrderCap] = useState("5");
   const [error, setError] = useState(null);
 
   const vendorName = useMemo(() => (
@@ -133,6 +158,7 @@ export default function VendorLayout() {
 
         setProfile(nextProfile);
         setIsOpen(nextProfile.is_open !== false);
+        setOrderCap(Number(nextProfile.max_active_orders ?? 6) >= 999 ? "unlimited" : String(nextProfile.max_active_orders ?? 6));
       } catch (err) {
         if (!isMounted) return;
         setError(err instanceof Error ? err.message : "Unable to load vendor profile.");
@@ -171,6 +197,30 @@ export default function VendorLayout() {
     }
   };
 
+  const handleCapacityChange = async (event) => {
+    if (isSavingCapacity || !profile?.is_approved) return;
+
+    const nextValue = event.target.value;
+    const previousValue = orderCap;
+    const nextLimit = nextValue === "unlimited" ? 999 : Number(nextValue);
+
+    setOrderCap(nextValue);
+    setIsSavingCapacity(true);
+
+    try {
+      const result = await updateVendorCapacity(nextLimit);
+      const savedLimit = Number(result?.data?.max_active_orders ?? result?.max_active_orders ?? nextLimit);
+      setOrderCap(savedLimit >= 999 ? "unlimited" : String(savedLimit));
+      setProfile((current) => current ? { ...current, max_active_orders: savedLimit } : current);
+      toast.success("Order cap updated.");
+    } catch (err) {
+      setOrderCap(previousValue);
+      toast.error(err instanceof Error ? err.message : "Could not update order cap.");
+    } finally {
+      setIsSavingCapacity(false);
+    }
+  };
+
   const handleLogout = async () => {
     try {
       await signOut();
@@ -183,7 +233,7 @@ export default function VendorLayout() {
 
   if (isLoading) {
     return (
-      <div className="dark flex min-h-screen items-center justify-center bg-zinc-950 px-4 text-zinc-50">
+      <div className="flex min-h-screen items-center justify-center bg-zinc-950 px-4 text-zinc-50">
         <div className="flex flex-col items-center gap-4 text-center">
           <div className="size-12 animate-spin rounded-full border-4 border-zinc-800 border-t-lime-300" />
           <p className="font-mono text-sm uppercase tracking-[0.28em] text-zinc-400">
@@ -196,7 +246,7 @@ export default function VendorLayout() {
 
   if (error) {
     return (
-      <div className="dark flex min-h-screen items-center justify-center bg-zinc-950 px-4 text-zinc-50">
+      <div className="flex min-h-screen items-center justify-center bg-zinc-950 px-4 text-zinc-50">
         <div className="max-w-md rounded-3xl border border-red-500/30 bg-red-950/20 p-6 text-center shadow-2xl shadow-black/40">
           <p className="text-xs font-black uppercase tracking-[0.28em] text-red-300">Access blocked</p>
           <h1 className="mt-3 text-2xl font-black tracking-tight">Vendor session required</h1>
@@ -210,7 +260,7 @@ export default function VendorLayout() {
   }
 
   return (
-    <div className="dark min-h-screen bg-zinc-950 text-zinc-50">
+    <div className="min-h-screen bg-zinc-950 text-zinc-50">
       <header className="sticky top-0 z-40 border-b border-zinc-800 bg-zinc-950/95 shadow-2xl shadow-black/30 backdrop-blur-xl">
         <div className="flex min-h-20 items-center justify-between gap-3 px-3 py-3 sm:px-4 md:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-4">
@@ -227,13 +277,18 @@ export default function VendorLayout() {
           </div>
 
           <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-3">
-            <div className="rounded-full border border-zinc-800 bg-zinc-900 text-zinc-100">
+            <div className="rounded-full border border-zinc-800 bg-zinc-900 text-zinc-100 [&_button]:text-zinc-100 [&_button:hover]:text-white">
               <ThemeToggle />
             </div>
             <StoreStatusToggle
               isOpen={isOpen}
               isSaving={isSaving}
               onToggle={handleToggleStore}
+            />
+            <OrderCapControl
+              value={orderCap}
+              isSaving={isSavingCapacity || !profile?.is_approved}
+              onChange={handleCapacityChange}
             />
             <button
               type="button"
@@ -254,7 +309,7 @@ export default function VendorLayout() {
                   <ChevronDown className="absolute mr-[-2rem] mt-8 size-3 rounded-full bg-zinc-950 text-zinc-400" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="dark border-zinc-800 bg-zinc-900 text-zinc-50">
+              <DropdownMenuContent align="end" className="border-zinc-800 bg-zinc-900 text-zinc-50">
                 <DropdownMenuLabel>
                   <span className="block truncate font-semibold text-zinc-100">{vendorName}</span>
                   <span className="block truncate text-xs text-zinc-400">{profile?.status ?? "vendor"}</span>

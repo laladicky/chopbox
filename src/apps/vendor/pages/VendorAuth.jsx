@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import usePageTitle from "@/hooks/usePageTitle";
 import { supabase } from "@/lib/supabase";
+import { getVendorProfile } from "@/services/api";
 
 function vendorOnboardingRedirectUrl() {
   return new URL("/onboarding/kitchen-details", window.location.origin).toString();
@@ -37,6 +38,15 @@ export default function VendorAuth() {
       ...current,
       [name]: value,
     }));
+  }
+
+  async function routeVendorAfterAuth() {
+    try {
+      const profile = await getVendorProfile();
+      navigate(profile.vendor_record_exists ? "/" : "/onboarding/kitchen-details", { replace: true });
+    } catch {
+      navigate("/onboarding/kitchen-details", { replace: true });
+    }
   }
 
   async function handleSubmit(event) {
@@ -69,7 +79,7 @@ export default function VendorAuth() {
 
     if (!isLogin) {
       if (data.session) {
-        navigate("/onboarding/kitchen-details");
+        await routeVendorAfterAuth();
         return;
       }
 
@@ -77,7 +87,7 @@ export default function VendorAuth() {
       return;
     }
 
-    navigate("/onboarding/kitchen-details");
+    await routeVendorAfterAuth();
   }
 
   return (

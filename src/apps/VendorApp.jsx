@@ -1,8 +1,9 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import SharedLayout from "@/components/layout/SharedLayout";
 import { ThemeProvider } from "@/components/theme-provider";
+import { getVendorProfile } from "@/services/api";
 
 const KitchenDetailsWizard = lazy(() => import("@/apps/vendor/pages/KitchenDetailsWizard"));
 const KitchenDisplay = lazy(() => import("@/components/vendor/KitchenDisplay"));
@@ -31,6 +32,53 @@ function VendorRouteFallback() {
       </div>
     </div>
   );
+}
+
+function VendorOnboardingGate({ children }) {
+  const [state, setState] = useState({
+    isLoading: true,
+    shouldRedirect: false,
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function checkVendorRecord() {
+      try {
+        const profile = await getVendorProfile();
+
+        if (!isMounted) return;
+
+        setState({
+          isLoading: false,
+          shouldRedirect: Boolean(profile.vendor_record_exists),
+        });
+      } catch {
+        if (!isMounted) return;
+
+        setState({
+          isLoading: false,
+          shouldRedirect: false,
+        });
+      }
+    }
+
+    checkVendorRecord();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  if (state.isLoading) {
+    return <VendorRouteFallback />;
+  }
+
+  if (state.shouldRedirect) {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
 }
 
 export default function VendorApp() {
@@ -65,9 +113,11 @@ export default function VendorApp() {
             <Route
               path="/onboarding/kitchen-details"
               element={(
-                <SharedLayout>
-                  <KitchenDetailsWizard />
-                </SharedLayout>
+                <VendorOnboardingGate>
+                  <SharedLayout>
+                    <KitchenDetailsWizard />
+                  </SharedLayout>
+                </VendorOnboardingGate>
               )}
             />
             <Route

@@ -438,6 +438,7 @@ export async function getMyProfile() {
 
       return {
         ...data,
+        vendor_record_exists: Boolean(vendorStatus),
         vendor_is_approved: Boolean(vendorStatus?.is_approved),
         vendor_is_open: vendorStatus?.is_open !== false,
         vendor_approved_at: vendorStatus?.approved_at ?? null,
@@ -494,6 +495,7 @@ export async function getVendorProfile() {
     phone: profile.phone ?? null,
     campus: profile.campus ?? null,
     hall_residence: profile.hall_residence ?? null,
+    vendor_record_exists: Boolean(profile.vendor_record_exists),
     is_approved: profile.vendor_is_approved,
     is_open: profile.vendor_is_open,
     approved_at: profile.vendor_approved_at,
@@ -2089,6 +2091,30 @@ export async function updateOrderStatus(orderId, newStatus) {
   });
 }
 
+export async function cancelOrder(orderId, reason) {
+  const normalizedOrderId = String(orderId ?? "").trim();
+  const normalizedReason = String(reason ?? "").trim();
+
+  if (!normalizedOrderId) {
+    throw new Error("Order id is required.");
+  }
+
+  if (!normalizedReason) {
+    throw new Error("Cancellation reason is required.");
+  }
+
+  return transitionOrder({
+    order_id: normalizedOrderId,
+    next_status: "cancelled",
+    reason: normalizedReason,
+    note: normalizedReason,
+    metadata: {
+      source: "vendor_kds_cancel",
+      reason: normalizedReason,
+    },
+  });
+}
+
 export async function assignRider(payload) {
   return invokeFunction("assign-rider", payload);
 }
@@ -2111,6 +2137,22 @@ export async function setVendorOpenState(payload) {
 
 export async function updateVendorState(isOpen) {
   return setVendorOpenState({ is_open: Boolean(isOpen) });
+}
+
+export async function setVendorCapacity(payload) {
+  return invokeFunction("vendor-set-capacity", payload);
+}
+
+export async function updateVendorCapacity(newLimit) {
+  const normalizedLimit = newLimit === "unlimited" || newLimit === null
+    ? 999
+    : Number(newLimit);
+
+  if (!Number.isFinite(normalizedLimit) || normalizedLimit <= 0) {
+    throw new Error("Order cap must be a positive number.");
+  }
+
+  return setVendorCapacity({ max_active_orders: normalizedLimit });
 }
 
 export async function confirmDelivery(payload) {
