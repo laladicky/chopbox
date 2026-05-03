@@ -13,6 +13,17 @@ import usePageTitle from "@/hooks/usePageTitle";
 import useStudentDashboardData from "@/hooks/useStudentDashboardData";
 import { supabase } from "@/lib/supabase";
 
+function isRestrictedProfileError(value) {
+  const message = String(value?.message ?? value ?? "").toLowerCase();
+
+  return message.includes("profiles_username_format_check")
+    || message.includes("banned")
+    || message.includes("profan")
+    || message.includes("reserved")
+    || message.includes("restricted")
+    || message.includes("not allowed");
+}
+
 function SettingsRow({
   children,
   description,
@@ -164,6 +175,11 @@ export default function ProfileEdit() {
       await refreshLayoutData?.();
       setIsEditing(false);
     } catch (saveError) {
+      if (isRestrictedProfileError(saveError)) {
+        toast.error("That name or handle is not allowed. Please choose another.");
+        return;
+      }
+
       toast.error(saveError.message ?? "Could not save profile details.");
     } finally {
       setIsSaving(false);
