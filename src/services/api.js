@@ -1776,6 +1776,35 @@ export async function getDropoffLocations() {
   }, CONNECTION_ISSUE_MESSAGE);
 }
 
+function normalizeMenuAddons(value) {
+  const source = Array.isArray(value) ? value : [];
+
+  return source
+    .map((addon, index) => {
+      const name = String(addon?.name ?? "").trim();
+      const priceMc = Number(addon?.price_mc ?? addon?.price ?? 0);
+
+      if (!name && (!Number.isFinite(priceMc) || priceMc <= 0)) {
+        return null;
+      }
+
+      if (!name) {
+        throw new Error("Each add-on needs a name.");
+      }
+
+      if (!Number.isFinite(priceMc) || priceMc < 0) {
+        throw new Error("Add-on prices must be 0 MC or greater.");
+      }
+
+      return {
+        id: String(addon?.id ?? `addon-${Date.now()}-${index}`),
+        name,
+        price_mc: priceMc,
+      };
+    })
+    .filter(Boolean);
+}
+
 export async function getVendorMenuItems(vendorProfileId) {
   return withRequestTimeout(async () => {
     const normalizedVendorId = String(vendorProfileId ?? "").trim();
@@ -1786,7 +1815,7 @@ export async function getVendorMenuItems(vendorProfileId) {
 
     const { data, error } = await supabase
       .from("vendor_menu_items")
-      .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active, created_at, updated_at")
+      .select("id, vendor_profile_id, name, description, price_mc, addons, image_url, is_active, created_at, updated_at")
       .eq("vendor_profile_id", normalizedVendorId)
       .order("name", { ascending: true });
 
@@ -1821,10 +1850,11 @@ export async function createVendorMenuItem(payload) {
       name: itemName,
       description: String(payload.description ?? "").trim() || null,
       price_mc: priceMc,
+      addons: normalizeMenuAddons(payload.addons),
       image_url: normalizeAvatarUrl(payload.image_url),
       is_active: payload.is_active !== false,
     })
-    .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active, created_at, updated_at")
+    .select("id, vendor_profile_id, name, description, price_mc, addons, image_url, is_active, created_at, updated_at")
     .single();
 
   if (error) {
@@ -1868,6 +1898,10 @@ export async function updateVendorMenuItem(itemId, values) {
     payload.image_url = normalizeAvatarUrl(values.image_url);
   }
 
+  if (Object.prototype.hasOwnProperty.call(values, "addons")) {
+    payload.addons = normalizeMenuAddons(values.addons);
+  }
+
   if (Object.prototype.hasOwnProperty.call(values, "is_active")) {
     payload.is_active = Boolean(values.is_active);
   }
@@ -1878,7 +1912,7 @@ export async function updateVendorMenuItem(itemId, values) {
     .from("vendor_menu_items")
     .update(payload)
     .eq("id", normalizedItemId)
-    .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active, created_at, updated_at")
+    .select("id, vendor_profile_id, name, description, price_mc, addons, image_url, is_active, created_at, updated_at")
     .single();
 
   if (error) {

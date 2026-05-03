@@ -17,9 +17,28 @@ const INITIAL_FORM_STATE = {
   name: "",
   description: "",
   price_mc: "",
+  addons: [],
   image_url: "",
   is_active: true,
 };
+
+function createBlankAddon() {
+  return {
+    id: `addon-${Date.now()}`,
+    name: "",
+    price_mc: "",
+  };
+}
+
+function normalizeAddonsForForm(value) {
+  return Array.isArray(value)
+    ? value.map((addon, index) => ({
+      id: String(addon?.id ?? `addon-${Date.now()}-${index}`),
+      name: addon?.name ?? "",
+      price_mc: addon?.price_mc ?? addon?.price ?? "",
+    }))
+    : [];
+}
 
 function formatMc(value) {
   return Number(value ?? 0).toLocaleString(undefined, {
@@ -68,7 +87,7 @@ export default function MenuManager() {
   const [error, setError] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
-  const [formData, setFormData] = useState(INITIAL_FORM_STATE);
+  const [formData, setFormData] = useState(() => ({ ...INITIAL_FORM_STATE }));
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
 
   const sortedItems = useMemo(() => (
@@ -107,7 +126,7 @@ export default function MenuManager() {
 
   function resetForm() {
     setEditingItem(null);
-    setFormData(INITIAL_FORM_STATE);
+    setFormData({ ...INITIAL_FORM_STATE, addons: [] });
     setImagePreviewUrl("");
     setIsUploadingImage(false);
   }
@@ -123,6 +142,7 @@ export default function MenuManager() {
       name: item.name ?? "",
       description: item.description ?? "",
       price_mc: item.price_mc ?? "",
+      addons: normalizeAddonsForForm(item.addons),
       image_url: item.image_url ?? "",
       is_active: item.is_active !== false,
     });
@@ -139,6 +159,29 @@ export default function MenuManager() {
     setFormData((current) => ({
       ...current,
       [field]: value,
+    }));
+  }
+
+  function addAddonRow() {
+    setFormData((current) => ({
+      ...current,
+      addons: [...current.addons, createBlankAddon()],
+    }));
+  }
+
+  function updateAddonRow(addonId, field, value) {
+    setFormData((current) => ({
+      ...current,
+      addons: current.addons.map((addon) => (
+        addon.id === addonId ? { ...addon, [field]: value } : addon
+      )),
+    }));
+  }
+
+  function removeAddonRow(addonId) {
+    setFormData((current) => ({
+      ...current,
+      addons: current.addons.filter((addon) => addon.id !== addonId),
     }));
   }
 
@@ -180,6 +223,11 @@ export default function MenuManager() {
       name: formData.name,
       description: formData.description,
       price_mc: Number(formData.price_mc),
+      addons: formData.addons.map((addon) => ({
+        id: addon.id,
+        name: addon.name,
+        price_mc: Number(addon.price_mc),
+      })),
       image_url: formData.image_url,
       is_active: formData.is_active,
     };
@@ -310,6 +358,23 @@ export default function MenuManager() {
                     <p className="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-zinc-400">
                       {item.description || "No description added yet."}
                     </p>
+                    {item.addons?.length ? (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {item.addons.slice(0, 3).map((addon) => (
+                          <span
+                            key={addon.id ?? addon.name}
+                            className="rounded-full border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-[11px] font-bold text-zinc-300"
+                          >
+                            + {addon.name} {formatMc(addon.price_mc)} MC
+                          </span>
+                        ))}
+                        {item.addons.length > 3 ? (
+                          <span className="rounded-full border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-[11px] font-bold text-zinc-500">
+                            +{item.addons.length - 3} more
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                   <div className="rounded-2xl bg-zinc-950 px-3 py-2 text-right shadow-inner shadow-black/30">
                     <p className="text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">MC</p>
@@ -347,7 +412,7 @@ export default function MenuManager() {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 px-3 py-4 backdrop-blur-sm sm:items-center">
           <form
             onSubmit={handleSubmit}
-            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl shadow-black/60 sm:p-6"
+            className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl shadow-black/60 sm:p-6"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -469,6 +534,80 @@ export default function MenuManager() {
                     />
                   </span>
                 </button>
+              </div>
+            </div>
+
+            <div className="mt-6 rounded-3xl border border-zinc-800 bg-zinc-900/70 p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-[0.22em] text-lime-300">
+                    Extras & Add-ons
+                  </p>
+                  <p className="mt-1 text-sm leading-5 text-zinc-500">
+                    Build modular sides for dishes like Waakye, rice bowls, and protein combos.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={addAddonRow}
+                  className="h-10 rounded-full border-lime-300/30 bg-zinc-950 px-4 font-black text-lime-300 hover:bg-lime-300 hover:text-zinc-950"
+                >
+                  <Plus className="size-4" />
+                  Add Extra
+                </Button>
+              </div>
+
+              <div className="mt-4 space-y-3">
+                {formData.addons.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-zinc-700 bg-zinc-950 p-4 text-sm text-zinc-500">
+                    No extras yet. Add options like Boiled Egg, Gari, Wele, Avocado, or extra chicken.
+                  </div>
+                ) : (
+                  formData.addons.map((addon, index) => (
+                    <div
+                      key={addon.id}
+                      className="grid gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-3 sm:grid-cols-[1fr_9rem_auto] sm:items-end"
+                    >
+                      <div className="space-y-2">
+                        <Label htmlFor={`addon-name-${addon.id}`} className="text-zinc-400">
+                          Add-on Name
+                        </Label>
+                        <Input
+                          id={`addon-name-${addon.id}`}
+                          value={addon.name}
+                          onChange={(event) => updateAddonRow(addon.id, "name", event.target.value)}
+                          placeholder={index === 0 ? "Boiled Egg" : "Extra side"}
+                          className="h-11 border-zinc-800 bg-zinc-900 text-zinc-100 placeholder:text-zinc-600"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor={`addon-price-${addon.id}`} className="text-zinc-400">
+                          Price (MC)
+                        </Label>
+                        <Input
+                          id={`addon-price-${addon.id}`}
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={addon.price_mc}
+                          onChange={(event) => updateAddonRow(addon.id, "price_mc", event.target.value)}
+                          placeholder="1.5"
+                          className="h-11 border-zinc-800 bg-zinc-900 text-zinc-100 placeholder:text-zinc-600"
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => removeAddonRow(addon.id)}
+                        className="h-11 rounded-full px-3 text-red-300 hover:bg-red-950/40 hover:text-red-200"
+                        aria-label="Remove add-on"
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
