@@ -475,6 +475,35 @@ export async function getMyProfile() {
   }, CONNECTION_ISSUE_MESSAGE);
 }
 
+export async function getVendorProfile() {
+  const profile = await getMyProfile();
+
+  if (profile.role !== "vendor") {
+    throw new Error("Vendor profile required.");
+  }
+
+  return {
+    id: profile.id,
+    profile_id: profile.id,
+    user_id: profile.id,
+    role: profile.role,
+    business_name: profile.business_name ?? profile.full_name,
+    business_description: profile.business_description ?? null,
+    logo_url: profile.avatar_url ?? null,
+    avatar_url: profile.avatar_url ?? null,
+    phone: profile.phone ?? null,
+    campus: profile.campus ?? null,
+    hall_residence: profile.hall_residence ?? null,
+    is_approved: profile.vendor_is_approved,
+    is_open: profile.vendor_is_open,
+    approved_at: profile.vendor_approved_at,
+    rejected_at: profile.vendor_rejected_at,
+    review_note: profile.vendor_review_note,
+    max_active_orders: profile.vendor_max_active_orders,
+    status: profile.vendor_status,
+  };
+}
+
 export async function completeOnboarding(values) {
   const userId = await requireCurrentUserId();
   const payload = {
@@ -1756,6 +1785,10 @@ export async function setRiderOnlineState(payload) {
 
 export async function setVendorOpenState(payload) {
   return invokeFunction("vendor-set-open-state", payload);
+}
+
+export async function updateVendorState(isOpen) {
+  return setVendorOpenState({ is_open: Boolean(isOpen) });
 }
 
 export async function confirmDelivery(payload) {
