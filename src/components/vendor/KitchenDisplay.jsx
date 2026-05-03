@@ -1,132 +1,178 @@
-import { useState } from "react";
-import { ArrowRight, CheckCircle2, Clock3, Flame } from "lucide-react";
-
-const mockOrders = [
-  {
-    id: "CBX-000025",
-    status: "pending",
-    elapsed: "03m",
-    customer: "Ayensu Zone",
-    items: [
-      { quantity: 2, name: "Banku & Tilapia" },
-      { quantity: 1, name: "Extra Shito" },
-    ],
-    note: "Low pepper. Pickup runner waiting.",
-  },
-  {
-    id: "CBX-000026",
-    status: "pending",
-    elapsed: "05m",
-    customer: "Science Block",
-    items: [
-      { quantity: 1, name: "Jollof Rice & Chicken" },
-      { quantity: 1, name: "Sobolo" },
-    ],
-    note: "Batch with north-side orders.",
-  },
-  {
-    id: "CBX-000021",
-    status: "preparing",
-    elapsed: "14m",
-    customer: "Amamoma Gate",
-    items: [
-      { quantity: 3, name: "Waakye Complete" },
-      { quantity: 2, name: "Boiled Egg" },
-    ],
-    note: "No gari on one pack.",
-  },
-  {
-    id: "CBX-000019",
-    status: "preparing",
-    elapsed: "18m",
-    customer: "Old Site",
-    items: [
-      { quantity: 4, name: "Fried Rice" },
-      { quantity: 4, name: "Chicken Wings" },
-    ],
-    note: "Rider batch target: 12:45.",
-  },
-  {
-    id: "CBX-000017",
-    status: "ready",
-    elapsed: "27m",
-    customer: "Ayensu Zone",
-    items: [
-      { quantity: 2, name: "Plain Rice & Stew" },
-      { quantity: 1, name: "Plantain Side" },
-    ],
-    note: "Sealed and labeled.",
-  },
-];
+import { useEffect, useMemo, useState } from "react";
+import { useOutletContext } from "react-router-dom";
+import { toast } from "sonner";
+import { ArrowRight, CheckCircle2, Clock3, Flame, RefreshCw } from "lucide-react";
+import useKDSOrders from "@/hooks/useKDSOrders";
 
 const columns = [
   {
     key: "pending",
+    statuses: ["placed", "accepted"],
     title: "Pending",
     eyebrow: "New",
     icon: Clock3,
-    action: "Accept Order",
     accent: "border-orange-400 text-orange-300",
     button: "bg-orange-500 text-white hover:bg-orange-400",
   },
   {
     key: "preparing",
+    statuses: ["preparing"],
     title: "Preparing",
     eyebrow: "In Kitchen",
     icon: Flame,
-    action: "Mark Ready",
+    action: "Mark as Ready",
+    nextStatus: "ready_for_pickup",
     accent: "border-sky-400 text-sky-300",
     button: "bg-sky-500 text-white hover:bg-sky-400",
   },
   {
     key: "ready",
+    statuses: ["ready_for_pickup", "rider_assigned"],
     title: "Ready",
     eyebrow: "For Pickup",
     icon: CheckCircle2,
-    action: "Hand Off",
+    action: "Awaiting Rider",
+    nextStatus: null,
     accent: "border-lime-400 text-lime-300",
     button: "bg-lime-400 text-zinc-950 hover:bg-lime-300",
   },
 ];
 
-function OrderTicket({ order, action, buttonClass }) {
+function useClockTick() {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  return now;
+}
+
+function elapsedLabel(fromTimestamp, now) {
+  const startedAt = new Date(fromTimestamp ?? 0).getTime();
+
+  if (!startedAt) return "00m";
+
+  const elapsedSeconds = Math.max(0, Math.floor((now - startedAt) / 1000));
+  const hours = Math.floor(elapsedSeconds / 3600);
+  const minutes = Math.floor((elapsedSeconds % 3600) / 60);
+
+  if (hours > 0) {
+    return `${hours}h ${String(minutes).padStart(2, "0")}m`;
+  }
+
+  return `${String(minutes).padStart(2, "0")}m`;
+}
+
+function orderDisplayCode(order) {
+  return order?.order_code || `CBX-${String(order?.id ?? "").slice(0, 8).toUpperCase()}`;
+}
+
+function orderTimestamp(order) {
+  if (order?.status === "ready_for_pickup" || order?.status === "rider_assigned") {
+    return order.ready_at ?? order.accepted_at ?? order.placed_at ?? order.created_at;
+  }
+
+  if (order?.status === "preparing") {
+    return order.accepted_at ?? order.placed_at ?? order.created_at;
+  }
+
+  return order?.placed_at ?? order?.created_at;
+}
+
+function orderItems(order) {
+  return Array.isArray(order?.order_items) ? order.order_items : [];
+}
+
+function customerLine(order) {
+  const studentName = order?.student_profile?.full_name || order?.student_username || "Student";
+  const location = order?.dropoff_location_name || order?.dropoff_display_address || order?.delivery_location || "Campus drop-off";
+
+  return `${studentName} • ${location}`;
+}
+
+function pendingAction(order) {
+  if (order.status === "accepted") {
+    return {
+      label: "Start Preparing",
+      nextStatus: "preparing",
+    };
+  }
+
+  return {
+    label: "Accept Order",
+    nextStatus: "preparing",
+  };
+}
+
+function OrderTicket({
+  order,
+  action,
+  nextStatus,
+  buttonClass,
+  isUpdating,
+  now,
+  onAdvance,
+}) {
+  const items = orderItems(order);
+  const canAdvance = Boolean(nextStatus);
+  const displayCode = orderDisplayCode(order);
+
   return (
     <article className="relative overflow-hidden rounded-sm border border-zinc-300 bg-yellow-50 text-zinc-950 shadow-xl shadow-black/30 transition-transform duration-200 hover:-translate-y-0.5">
       <div className="absolute inset-x-0 top-0 h-1 bg-[repeating-linear-gradient(90deg,#18181b_0,#18181b_8px,transparent_8px,transparent_16px)] opacity-20" />
       <div className="border-b border-dashed border-zinc-400 px-4 pb-3 pt-5">
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="font-mono text-2xl font-black tracking-tight">#{order.id}</p>
-            <p className="mt-1 text-xs font-bold uppercase tracking-[0.2em] text-zinc-500">
-              {order.customer}
+          <div className="min-w-0">
+            <p className="truncate font-mono text-2xl font-black tracking-tight">#{displayCode}</p>
+            <p className="mt-1 line-clamp-2 text-xs font-bold uppercase tracking-[0.16em] text-zinc-500">
+              {customerLine(order)}
             </p>
           </div>
           <div className="rounded-full bg-zinc-950 px-3 py-1 font-mono text-xs font-black text-yellow-50">
-            {order.elapsed}
+            {elapsedLabel(orderTimestamp(order), now)}
           </div>
         </div>
       </div>
 
       <div className="space-y-3 px-4 py-4 font-mono">
-        {order.items.map((item) => (
-          <div key={`${order.id}-${item.name}`} className="flex items-baseline gap-3">
-            <span className="min-w-8 text-xl font-black">{item.quantity}x</span>
-            <span className="text-base font-bold leading-tight">{item.name}</span>
+        {items.length > 0 ? items.map((item) => (
+          <div key={`${order.id}-${item.id ?? item.item_name}`} className="flex items-baseline gap-3">
+            <span className="min-w-8 text-xl font-black">{Number(item.quantity ?? 1)}x</span>
+            <span className="text-base font-bold leading-tight">{item.item_name}</span>
           </div>
-        ))}
+        )) : (
+          <div className="rounded-xl border border-dashed border-zinc-300 p-3 text-sm font-bold text-zinc-500">
+            Order items loading...
+          </div>
+        )}
       </div>
 
       <div className="border-t border-dashed border-zinc-400 px-4 py-3">
         <p className="min-h-10 text-xs font-semibold leading-5 text-zinc-600">
-          {order.note}
+          {order.dropoff_room_note ? `Room note: ${order.dropoff_room_note}` : "No kitchen notes attached."}
         </p>
         <button
           type="button"
-          onClick={order.onAdvance}
-          className={`mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-black uppercase tracking-[0.16em] transition-colors ${buttonClass}`}
+          disabled={!canAdvance || isUpdating}
+          onClick={() => onAdvance(order, nextStatus)}
+          className={`mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-black uppercase tracking-[0.16em] transition-colors disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:text-zinc-500 ${buttonClass}`}
         >
-          {action}
-          <ArrowRight className="size-4" />
+          {isUpdating ? (
+            <>
+              <RefreshCw className="size-4 animate-spin" />
+              Updating
+            </>
+          ) : (
+            <>
+              {action}
+              {canAdvance ? <ArrowRight className="size-4" /> : null}
+            </>
+          )}
         </button>
       </div>
     </article>
@@ -134,15 +180,37 @@ function OrderTicket({ order, action, buttonClass }) {
 }
 
 export default function KitchenDisplay() {
-  const [orders, setOrders] = useState(mockOrders);
+  const outletContext = useOutletContext();
+  const vendorProfileId = outletContext?.vendor?.profile_id ?? outletContext?.vendor?.id;
+  const now = useClockTick();
+  const {
+    orders,
+    isLoading,
+    error,
+    updatingOrderId,
+    refreshOrders,
+    advanceOrderStatus,
+  } = useKDSOrders(vendorProfileId);
 
-  const handleAdvanceOrder = (orderId) => {
-    setOrders((currentOrders) => currentOrders.flatMap((order) => {
-      if (order.id !== orderId) return [order];
-      if (order.status === "pending") return [{ ...order, status: "preparing" }];
-      if (order.status === "preparing") return [{ ...order, status: "ready" }];
-      return [];
-    }));
+  const ordersByColumn = useMemo(() => (
+    columns.reduce((groups, column) => {
+      groups[column.key] = orders.filter((order) => column.statuses.includes(order.status));
+      return groups;
+    }, {})
+  ), [orders]);
+
+  const handleAdvance = async (order, nextStatus) => {
+    if (!nextStatus) {
+      toast.info("This order is ready. Rider pickup owns the next database transition.");
+      return;
+    }
+
+    const result = await advanceOrderStatus(order, nextStatus);
+
+    if (result.success) {
+      const label = nextStatus === "preparing" ? "moved to Preparing" : "marked Ready for Pickup";
+      toast.success(`${orderDisplayCode(order)} ${label}.`);
+    }
   };
 
   return (
@@ -156,14 +224,30 @@ export default function KitchenDisplay() {
             Kitchen Display System
           </h2>
         </div>
-        <p className="max-w-xl text-sm leading-6 text-zinc-400">
-          Mock order tickets are in place for the board shell. The store status control above is wired to the live vendor state.
-        </p>
+        <div className="flex flex-col gap-3 md:items-end">
+          <p className="max-w-xl text-sm leading-6 text-zinc-400">
+            Live orders sync from Supabase Realtime. Ready tickets remain visible until rider pickup moves them forward.
+          </p>
+          <button
+            type="button"
+            onClick={refreshOrders}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-zinc-800 bg-zinc-900 px-4 text-xs font-black uppercase tracking-[0.18em] text-zinc-300 transition-colors hover:bg-zinc-800"
+          >
+            <RefreshCw className="size-3.5" />
+            Refresh
+          </button>
+        </div>
       </div>
+
+      {error ? (
+        <div className="mb-5 rounded-3xl border border-red-500/30 bg-red-950/20 p-4 text-sm font-semibold text-red-200">
+          {error}
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {columns.map((column) => {
-          const columnOrders = orders.filter((order) => order.status === column.key);
+          const columnOrders = ordersByColumn[column.key] ?? [];
           const ColumnIcon = column.icon;
 
           return (
@@ -176,8 +260,9 @@ export default function KitchenDisplay() {
                   <p className="text-[0.65rem] font-black uppercase tracking-[0.28em] opacity-70">
                     {column.eyebrow}
                   </p>
-                  <h3 className="mt-1 text-2xl font-black tracking-tight text-white">
+                  <h3 className="mt-1 flex items-baseline gap-2 text-2xl font-black tracking-tight text-white">
                     {column.title}
+                    <span className="font-mono text-sm text-zinc-500">{columnOrders.length}</span>
                   </h3>
                 </div>
                 <div className="flex size-11 items-center justify-center rounded-full bg-white/10">
@@ -186,17 +271,36 @@ export default function KitchenDisplay() {
               </div>
 
               <div className="space-y-4">
-                {columnOrders.map((order) => (
-                  <OrderTicket
-                    key={order.id}
-                    order={{
-                      ...order,
-                      onAdvance: () => handleAdvanceOrder(order.id),
-                    }}
-                    action={column.action}
-                    buttonClass={column.button}
-                  />
-                ))}
+                {isLoading ? (
+                  Array.from({ length: 3 }).map((_, index) => (
+                    <div key={index} className="h-44 animate-pulse rounded-sm bg-zinc-800" />
+                  ))
+                ) : null}
+
+                {!isLoading && columnOrders.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/50 p-6 text-center text-sm font-semibold text-zinc-500">
+                    No orders in this lane.
+                  </div>
+                ) : null}
+
+                {!isLoading && columnOrders.map((order) => {
+                  const pending = column.key === "pending" ? pendingAction(order) : null;
+                  const action = pending?.label ?? column.action;
+                  const nextStatus = pending?.nextStatus ?? column.nextStatus;
+
+                  return (
+                    <OrderTicket
+                      key={order.id}
+                      order={order}
+                      action={action}
+                      nextStatus={nextStatus}
+                      buttonClass={column.button}
+                      isUpdating={updatingOrderId === order.id}
+                      now={now}
+                      onAdvance={handleAdvance}
+                    />
+                  );
+                })}
               </div>
             </section>
           );

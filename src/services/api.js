@@ -859,6 +859,131 @@ export async function getMyOrders({ limit = 20 } = {}) {
   }, CONNECTION_ISSUE_MESSAGE);
 }
 
+export async function getVendorOrders(vendorProfileId) {
+  return withRequestTimeout(async () => {
+    const normalizedVendorProfileId = String(vendorProfileId ?? "").trim();
+
+    if (!normalizedVendorProfileId) {
+      throw new Error("Vendor profile id is required.");
+    }
+
+    const activeStatusesToExclude = "(delivered,cancelled,rejected,refunded,delivery_failed)";
+    const richSelect = `
+      id,
+      order_code,
+      student_profile_id,
+      vendor_profile_id,
+      rider_profile_id,
+      rider_username,
+      student_username,
+      status,
+      subtotal_mc,
+      delivery_fee_mc,
+      total_amount_mc,
+      delivery_location,
+      dropoff_location_id,
+      dropoff_location_code,
+      dropoff_location_name,
+      dropoff_lat,
+      dropoff_lng,
+      dropoff_zone,
+      dropoff_room_note,
+      dropoff_display_address,
+      scheduled_for,
+      placed_at,
+      accepted_at,
+      ready_at,
+      picked_up_at,
+      delivered_at,
+      cancelled_at,
+      rejected_at,
+      created_at,
+      updated_at,
+      student_profile:profiles!orders_student_profile_id_fkey (
+        id,
+        full_name,
+        username,
+        phone,
+        avatar_url,
+        campus,
+        hall_residence
+      ),
+      order_items (
+        id,
+        menu_item_id,
+        item_name,
+        quantity,
+        unit_price_mc,
+        line_total_mc,
+        menu_item:vendor_menu_items (
+          id,
+          name,
+          image_url
+        )
+      )
+    `;
+    const fallbackSelect = `
+      id,
+      order_code,
+      student_profile_id,
+      vendor_profile_id,
+      rider_profile_id,
+      rider_username,
+      student_username,
+      status,
+      subtotal_mc,
+      delivery_fee_mc,
+      total_amount_mc,
+      delivery_location,
+      dropoff_location_id,
+      dropoff_location_code,
+      dropoff_location_name,
+      dropoff_zone,
+      dropoff_room_note,
+      dropoff_display_address,
+      scheduled_for,
+      placed_at,
+      accepted_at,
+      ready_at,
+      picked_up_at,
+      delivered_at,
+      cancelled_at,
+      rejected_at,
+      created_at,
+      updated_at,
+      order_items (
+        id,
+        menu_item_id,
+        item_name,
+        quantity,
+        unit_price_mc,
+        line_total_mc
+      )
+    `;
+
+    const runQuery = (select) => supabase
+      .from("orders")
+      .select(select)
+      .eq("vendor_profile_id", normalizedVendorProfileId)
+      .not("status", "in", activeStatusesToExclude)
+      .order("placed_at", { ascending: true });
+
+    const { data, error } = await runQuery(richSelect);
+
+    if (!error) {
+      return data ?? [];
+    }
+
+    const { data: fallbackData, error: fallbackError } = await runQuery(fallbackSelect);
+
+    if (fallbackError) {
+      throw new Error(fallbackError.message);
+    }
+
+    return fallbackData ?? [];
+  }, CONNECTION_ISSUE_MESSAGE);
+}
+
 export async function getMyNotifications() {
   return withRequestTimeout(async () => {
     const userId = await requireCurrentUserId();
@@ -1765,6 +1890,37 @@ export async function placeOrder(payload) {
 
 export async function transitionOrder(payload) {
   return invokeFunction("order-transition", payload);
+}
+
+export async function updateOrderStatus(orderId, newStatus) {
+  const normalizedOrderId = String(orderId ?? "").trim();
+  const normalizedStatus = String(newStatus ?? "").trim();
+  const statusAliases = {
+    pending: "placed",
+    ready: "ready_for_pickup",
+    completed: "delivered",
+  };
+  const nextStatus = statusAliases[normalizedStatus] ?? normalizedStatus;
+
+  if (!normalizedOrderId) {
+    throw new Error("Order id is required.");
+  }
+
+  if (!nextStatus) {
+    throw new Error("Order status is required.");
+  }
+
+  if (nextStatus === "delivered") {
+    throw new Error("Vendor KDS cannot complete delivery. Rider pickup and student delivery confirmation own that transition.");
+  }
+
+  return transitionOrder({
+    order_id: normalizedOrderId,
+    next_status: nextStatus,
+    metadata: {
+      source: "vendor_kds",
+    },
+  });
 }
 
 export async function assignRider(payload) {
