@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Menu } from "lucide-react";
+import { Menu, X } from "lucide-react";
 
 export default function Navbar() {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const hostname = window.location.hostname;
   const isProd = hostname.endsWith("chopbox.club");
   const isVendor = hostname.includes("vendor");
@@ -49,11 +51,29 @@ export default function Navbar() {
             size="icon"
             className="flex md:hidden"
             aria-label="Open navigation menu"
+            aria-expanded={isMobileMenuOpen}
+            onClick={() => setIsMobileMenuOpen((isOpen) => !isOpen)}
           >
-            <Menu className="size-5" />
+            {isMobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </Button>
         </div>
       </nav>
+
+      {isMobileMenuOpen ? (
+        <div className="absolute left-0 top-full w-full border-b border-border bg-white text-zinc-950 shadow-2xl shadow-zinc-950/10 backdrop-blur-xl dark:bg-zinc-950 dark:text-zinc-50 dark:shadow-black/40 md:hidden">
+          <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 py-8 text-lg font-semibold">
+            <Button asChild variant={isStudent ? "default" : "ghost"} size="lg" className="w-full max-w-xs">
+              <a href={studentAuthHref} onClick={() => setIsMobileMenuOpen(false)}>For Students</a>
+            </Button>
+            <Button asChild variant={isVendor ? "default" : "ghost"} size="lg" className="w-full max-w-xs">
+              <a href={vendorHref} onClick={() => setIsMobileMenuOpen(false)}>Vendors</a>
+            </Button>
+            <Button asChild variant={isRider ? "default" : "ghost"} size="lg" className="w-full max-w-xs">
+              <a href={riderHref} onClick={() => setIsMobileMenuOpen(false)}>Riders</a>
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </header>
   );
 }
