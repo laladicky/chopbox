@@ -1778,10 +1778,16 @@ export async function getDropoffLocations() {
 
 export async function getVendorMenuItems(vendorProfileId) {
   return withRequestTimeout(async () => {
+    const normalizedVendorId = String(vendorProfileId ?? "").trim();
+
+    if (!normalizedVendorId) {
+      throw new Error("Vendor profile id is required.");
+    }
+
     const { data, error } = await supabase
       .from("vendor_menu_items")
-      .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active")
-      .eq("vendor_profile_id", vendorProfileId)
+      .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active, created_at, updated_at")
+      .eq("vendor_profile_id", normalizedVendorId)
       .order("name", { ascending: true });
 
     if (error) {
@@ -1793,17 +1799,32 @@ export async function getVendorMenuItems(vendorProfileId) {
 }
 
 export async function createVendorMenuItem(payload) {
+  const itemName = String(payload?.name ?? "").trim();
+  const priceMc = Number(payload?.price_mc ?? payload?.price ?? 0);
+
+  if (!payload?.vendor_profile_id) {
+    throw new Error("Vendor profile id is required.");
+  }
+
+  if (!itemName) {
+    throw new Error("Item name is required.");
+  }
+
+  if (!Number.isFinite(priceMc) || priceMc <= 0) {
+    throw new Error("Price must be greater than 0 MC.");
+  }
+
   const { data, error } = await supabase
     .from("vendor_menu_items")
     .insert({
       vendor_profile_id: payload.vendor_profile_id,
-      name: payload.name,
-      description: payload.description,
-      price_mc: payload.price_mc,
+      name: itemName,
+      description: String(payload.description ?? "").trim() || null,
+      price_mc: priceMc,
       image_url: normalizeAvatarUrl(payload.image_url),
-      is_active: true,
+      is_active: payload.is_active !== false,
     })
-    .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active")
+    .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active, created_at, updated_at")
     .single();
 
   if (error) {
@@ -1814,17 +1835,50 @@ export async function createVendorMenuItem(payload) {
 }
 
 export async function updateVendorMenuItem(itemId, values) {
-  const payload = { ...values };
+  const normalizedItemId = String(itemId ?? "").trim();
+  const payload = {};
+
+  if (!normalizedItemId) {
+    throw new Error("Menu item id is required.");
+  }
+
+  if (Object.prototype.hasOwnProperty.call(values, "name")) {
+    payload.name = String(values.name ?? "").trim();
+
+    if (!payload.name) {
+      throw new Error("Item name is required.");
+    }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(values, "description")) {
+    payload.description = String(values.description ?? "").trim() || null;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(values, "price_mc") || Object.prototype.hasOwnProperty.call(values, "price")) {
+    const priceMc = Number(values.price_mc ?? values.price ?? 0);
+
+    if (!Number.isFinite(priceMc) || priceMc <= 0) {
+      throw new Error("Price must be greater than 0 MC.");
+    }
+
+    payload.price_mc = priceMc;
+  }
 
   if (Object.prototype.hasOwnProperty.call(values, "image_url")) {
     payload.image_url = normalizeAvatarUrl(values.image_url);
   }
 
+  if (Object.prototype.hasOwnProperty.call(values, "is_active")) {
+    payload.is_active = Boolean(values.is_active);
+  }
+
+  payload.updated_at = new Date().toISOString();
+
   const { data, error } = await supabase
     .from("vendor_menu_items")
     .update(payload)
-    .eq("id", itemId)
-    .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active")
+    .eq("id", normalizedItemId)
+    .select("id, vendor_profile_id, name, description, price_mc, image_url, is_active, created_at, updated_at")
     .single();
 
   if (error) {
@@ -1832,6 +1886,80 @@ export async function updateVendorMenuItem(itemId, values) {
   }
 
   return data;
+}
+
+export async function getVendorMenu(vendorProfileId) {
+  return getVendorMenuItems(vendorProfileId);
+}
+
+export async function addMenuItem(itemData) {
+  return createVendorMenuItem(itemData);
+}
+
+export async function updateMenuItem(itemId, itemData) {
+  return updateVendorMenuItem(itemId, itemData);
+}
+
+export async function deleteMenuItem(itemId) {
+  const normalizedItemId = String(itemId ?? "").trim();
+
+  if (!normalizedItemId) {
+    throw new Error("Menu item id is required.");
+  }
+
+  const { error } = await supabase
+    .from("vendor_menu_items")
+    .delete()
+    .eq("id", normalizedItemId);
+
+  if (!error) {
+    return { id: normalizedItemId, deleted: true };
+  }
+
+  return updateVendorMenuItem(normalizedItemId, { is_active: false });
+}
+
+export async function uploadMenuImage(file) {
+  const userId = await requireCurrentUserId();
+
+  if (!file) {
+    throw new Error("Choose an image to upload.");
+  }
+
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Menu item images must be JPG, PNG, or WebP.");
+  }
+
+  if (file.size > MENU_ITEM_IMAGE_FILE_SIZE_LIMIT_BYTES) {
+    throw new Error("Menu item images must be 5MB or smaller.");
+  }
+
+  const extension = avatarExtension(file);
+  const filePath = `${userId}/draft/menu-image-${Date.now()}.${extension}`;
+  const { error: uploadError } = await supabase.storage
+    .from("menu-item-images")
+    .upload(filePath, file, {
+      cacheControl: "3600",
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw new Error(uploadError.message);
+  }
+
+  const { data } = supabase.storage
+    .from("menu-item-images")
+    .getPublicUrl(filePath);
+
+  if (!data?.publicUrl) {
+    throw new Error("Menu item image uploaded, but its public URL could not be created.");
+  }
+
+  return {
+    path: filePath,
+    publicUrl: data.publicUrl,
+  };
 }
 
 export async function getRiderAvailableJobs() {

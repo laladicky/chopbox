@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ChevronDown, LogOut, Power, RefreshCw } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -65,22 +66,22 @@ function StoreStatusToggle({ isOpen, isSaving, onToggle }) {
       aria-pressed={isOpen}
       disabled={isSaving}
       onClick={onToggle}
-      className={`group flex min-h-14 items-center gap-3 rounded-full border px-3 py-2 pr-5 text-left shadow-2xl transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-70 ${
+      className={`group flex min-h-11 items-center gap-2 rounded-full border px-2 py-1.5 text-left shadow-2xl transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-70 sm:min-h-14 sm:gap-3 sm:px-3 sm:py-2 sm:pr-5 ${
         isOpen
           ? "border-lime-400/50 bg-lime-400 text-zinc-950 shadow-lime-950/30"
           : "border-red-400/40 bg-red-500 text-white shadow-red-950/30"
       }`}
     >
-      <span className={`relative flex h-10 w-20 items-center rounded-full border p-1 transition-colors ${
+      <span className={`relative flex h-8 w-14 items-center rounded-full border p-1 transition-colors sm:h-10 sm:w-20 ${
         isOpen ? "border-zinc-950/10 bg-zinc-950/15" : "border-white/20 bg-black/20"
       }`}>
-        <span className={`flex size-8 items-center justify-center rounded-full bg-white shadow-lg transition-transform duration-300 ${
-          isOpen ? "translate-x-10 text-lime-600" : "translate-x-0 text-red-600"
+        <span className={`flex size-6 items-center justify-center rounded-full bg-white shadow-lg transition-transform duration-300 sm:size-8 ${
+          isOpen ? "translate-x-6 text-lime-600 sm:translate-x-10" : "translate-x-0 text-red-600"
         }`}>
           {isSaving ? <RefreshCw className="size-4 animate-spin" /> : <Power className="size-4" />}
         </span>
       </span>
-      <span className="leading-tight">
+      <span className="hidden leading-tight sm:block">
         <span className="block text-xs font-black uppercase tracking-[0.22em] opacity-70">
           Store Status
         </span>
@@ -89,6 +90,22 @@ function StoreStatusToggle({ isOpen, isSaving, onToggle }) {
         </span>
       </span>
     </button>
+  );
+}
+
+function VendorTab({ to, end = false, children }) {
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      className={({ isActive }) => `whitespace-nowrap rounded-full px-4 py-2 text-sm font-black uppercase tracking-[0.16em] transition-colors ${
+        isActive
+          ? "bg-lime-300 text-zinc-950 shadow-lg shadow-lime-950/30"
+          : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+      }`}
+    >
+      {children}
+    </NavLink>
   );
 }
 
@@ -195,7 +212,7 @@ export default function VendorLayout() {
   return (
     <div className="dark min-h-screen bg-zinc-950 text-zinc-50">
       <header className="sticky top-0 z-40 border-b border-zinc-800 bg-zinc-950/95 shadow-2xl shadow-black/30 backdrop-blur-xl">
-        <div className="flex min-h-20 flex-col gap-4 px-4 py-4 md:flex-row md:items-center md:justify-between md:px-6">
+        <div className="flex min-h-20 items-center justify-between gap-3 px-3 py-3 sm:px-4 md:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-4">
             <VendorAvatar profile={profile} size="lg" />
             <div className="min-w-0">
@@ -209,20 +226,28 @@ export default function VendorLayout() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 md:justify-end">
-            <div className="sm:hidden">
-              <DigitalClock />
+          <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-3">
+            <div className="rounded-full border border-zinc-800 bg-zinc-900 text-zinc-100">
+              <ThemeToggle />
             </div>
             <StoreStatusToggle
               isOpen={isOpen}
               isSaving={isSaving}
               onToggle={handleToggleStore}
             />
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex size-11 items-center justify-center rounded-full border border-red-400/30 bg-red-500/10 text-red-200 transition-colors hover:bg-red-500 hover:text-white sm:size-12"
+              aria-label="Log out"
+            >
+              <LogOut className="size-5" />
+            </button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="relative flex size-12 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-zinc-100 transition-colors hover:bg-zinc-800"
+                  className="relative hidden size-12 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-zinc-100 transition-colors hover:bg-zinc-800 sm:flex"
                   aria-label="Vendor account menu"
                 >
                   <VendorAvatar profile={profile} />
@@ -243,6 +268,12 @@ export default function VendorLayout() {
             </DropdownMenu>
           </div>
         </div>
+        <nav className="border-t border-zinc-900 px-3 py-2 sm:px-4 md:px-6">
+          <div className="flex gap-2 overflow-x-auto">
+            <VendorTab to="/" end>KDS Board</VendorTab>
+            <VendorTab to="/menu">Menu Manager</VendorTab>
+          </div>
+        </nav>
       </header>
 
       {!profile?.is_approved ? (
@@ -257,7 +288,7 @@ export default function VendorLayout() {
           </div>
         </main>
       ) : (
-        <main className="min-h-[calc(100vh-5rem)] px-4 py-5 md:px-6">
+        <main className="min-h-[calc(100vh-8rem)] px-4 py-5 md:px-6">
           <Outlet context={{ vendor: profile, isOpen }} />
         </main>
       )}

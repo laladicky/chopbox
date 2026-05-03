@@ -2,9 +2,11 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import SharedLayout from "@/components/layout/SharedLayout";
+import { ThemeProvider } from "@/components/theme-provider";
 
 const KitchenDetailsWizard = lazy(() => import("@/apps/vendor/pages/KitchenDetailsWizard"));
 const KitchenDisplay = lazy(() => import("@/components/vendor/KitchenDisplay"));
+const MenuManager = lazy(() => import("@/components/vendor/MenuManager"));
 const ProtectedRoute = lazy(() => import("@/components/student/ProtectedRoute"));
 const VendorApplicationSuccess = lazy(() => import("@/apps/vendor/pages/VendorApplicationSuccess"));
 const VendorAuth = lazy(() => import("@/apps/vendor/pages/VendorAuth"));
@@ -33,49 +35,52 @@ function VendorRouteFallback() {
 
 export default function VendorApp() {
   return (
-    <BrowserRouter>
-      <Toaster richColors position="top-center" theme="dark" />
-      <Suspense fallback={<VendorRouteFallback />}>
-        <Routes>
-          <Route element={<ProtectedRoute />}>
-            <Route element={<VendorLayout />}>
-              <Route path="/" element={<KitchenDisplay />} />
+    <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+      <BrowserRouter>
+        <Toaster richColors position="top-center" theme="dark" />
+        <Suspense fallback={<VendorRouteFallback />}>
+          <Routes>
+            <Route element={<ProtectedRoute />}>
+              <Route element={<VendorLayout />}>
+                <Route path="/" element={<KitchenDisplay />} />
+                <Route path="/menu" element={<MenuManager />} />
+              </Route>
             </Route>
-          </Route>
-          <Route
-            path="/landing"
-            element={(
-              <SharedLayout>
-                <VendorLanding />
-              </SharedLayout>
-            )}
-          />
-          <Route
-            path="/auth"
-            element={(
-              <SharedLayout>
-                <VendorAuth />
-              </SharedLayout>
-            )}
-          />
-          <Route
-            path="/onboarding/kitchen-details"
-            element={(
-              <SharedLayout>
-                <KitchenDetailsWizard />
-              </SharedLayout>
-            )}
-          />
-          <Route
-            path="/onboarding/success"
-            element={(
-              <SharedLayout>
-                <VendorApplicationSuccess />
-              </SharedLayout>
-            )}
-          />
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
+            <Route
+              path="/landing"
+              element={(
+                <SharedLayout>
+                  <VendorLanding />
+                </SharedLayout>
+              )}
+            />
+            <Route
+              path="/auth"
+              element={(
+                <SharedLayout>
+                  <VendorAuth />
+                </SharedLayout>
+              )}
+            />
+            <Route
+              path="/onboarding/kitchen-details"
+              element={(
+                <SharedLayout>
+                  <KitchenDetailsWizard />
+                </SharedLayout>
+              )}
+            />
+            <Route
+              path="/onboarding/success"
+              element={(
+                <SharedLayout>
+                  <VendorApplicationSuccess />
+                </SharedLayout>
+              )}
+            />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }
