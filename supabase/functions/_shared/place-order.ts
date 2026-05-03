@@ -3,6 +3,9 @@ type PlaceOrderPayload = {
   p_items: Array<{
     menu_item_id: string;
     quantity: number;
+    selected_addons: Array<{
+      id: string;
+    }>;
   }>;
   p_delivery_fee_mc: number;
   p_scheduled_for: string | null;
@@ -108,14 +111,30 @@ function requireItems(value: unknown) {
 
     const record = item as Record<string, unknown>;
     const quantity = record.quantity;
+    const rawSelectedAddons = record.selected_addons ?? [];
 
     if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity <= 0) {
       throw new Error(`items[${index}].quantity must be a positive integer`);
     }
 
+    if (!Array.isArray(rawSelectedAddons)) {
+      throw new Error(`items[${index}].selected_addons must be an array`);
+    }
+
     return {
       menu_item_id: requireUuid(record.menu_item_id, `items[${index}].menu_item_id`),
       quantity,
+      selected_addons: rawSelectedAddons.map((addon, addonIndex) => {
+        if (typeof addon !== "object" || addon == null || Array.isArray(addon)) {
+          throw new Error(`items[${index}].selected_addons[${addonIndex}] must be an object`);
+        }
+
+        const addonRecord = addon as Record<string, unknown>;
+
+        return {
+          id: requireUuid(addonRecord.id, `items[${index}].selected_addons[${addonIndex}].id`),
+        };
+      }),
     };
   });
 }

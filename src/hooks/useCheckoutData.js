@@ -56,6 +56,9 @@ export function useCheckoutData(vendorProfileId) {
           items: items.map((item) => ({
             menu_item_id: item.menu_item_id,
             quantity: item.quantity,
+            selected_addons: Array.isArray(item.selected_addons)
+              ? item.selected_addons.map((addon) => ({ id: addon.id }))
+              : [],
           })),
           delivery_fee_mc: Number(deliveryFeeMc),
           scheduled_for: scheduledFor || null,

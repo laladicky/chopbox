@@ -267,6 +267,11 @@ export function OrderDetailModal({ order, onClose }) {
           <div key={item.id ?? item.menu_item_id} className="flex justify-between gap-4 rounded-2xl border border-zinc-100 p-4 dark:border-zinc-800">
             <div className="min-w-0">
               <p className="truncate text-sm font-black">{item.item_name || item.menu_item?.name || "Food item"}</p>
+              {item.selected_addons?.length ? (
+                <p className="mt-1 truncate text-xs font-semibold text-orange-600 dark:text-orange-300">
+                  + {item.selected_addons.map((addon) => addon.name).join(", + ")}
+                </p>
+              ) : null}
               <p className="mt-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
                 Qty {item.quantity ?? 1} x {formatMc(item.unit_price_mc)} MC
               </p>

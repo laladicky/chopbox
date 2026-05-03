@@ -141,9 +141,16 @@ function OrderTicket({
 
       <div className="space-y-3 px-4 py-4 font-mono">
         {items.length > 0 ? items.map((item) => (
-          <div key={`${order.id}-${item.id ?? item.item_name}`} className="flex items-baseline gap-3">
+          <div key={`${order.id}-${item.id ?? item.item_name}`} className="flex items-start gap-3">
             <span className="min-w-8 text-xl font-black">{Number(item.quantity ?? 1)}x</span>
-            <span className="text-base font-bold leading-tight">{item.item_name}</span>
+            <span className="min-w-0">
+              <span className="block text-base font-bold leading-tight">{item.item_name}</span>
+              {item.selected_addons?.length ? (
+                <span className="mt-1 block text-xs font-bold leading-5 text-zinc-500">
+                  + {item.selected_addons.map((addon) => addon.name).join(", + ")}
+                </span>
+              ) : null}
+            </span>
           </div>
         )) : (
           <div className="rounded-xl border border-dashed border-zinc-300 p-3 text-sm font-bold text-zinc-500">

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, MapPin, Minus, Plus, ReceiptText, Wallet } from "lucide-react";
 import { useCheckoutData } from "@/hooks/useCheckoutData";
 import useStudentDashboardData from "@/hooks/useStudentDashboardData";
+import ItemBuilderModal from "@/components/student/ItemBuilderModal";
 import {
   formatDropoffSelectionPreview,
   formatDropoffZone,
@@ -10,6 +11,22 @@ import {
 function formatMc(value) {
   const amount = Number(value || 0);
   return amount % 1 === 0 ? amount.toFixed(0) : amount.toFixed(2);
+}
+
+function selectedAddonSignature(addons = []) {
+  return addons
+    .map((addon) => String(addon.id ?? addon.name ?? ""))
+    .filter(Boolean)
+    .sort()
+    .join("|");
+}
+
+function cartLineKey(itemId, selectedAddons = []) {
+  return `${itemId}:${selectedAddonSignature(selectedAddons)}`;
+}
+
+function hasAddons(item) {
+  return Array.isArray(item?.addons) && item.addons.length > 0;
 }
 
 export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen" }) {
@@ -28,7 +45,8 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
     error: walletError,
   } = useStudentDashboardData();
 
-  const [quantities, setQuantities] = useState({});
+  const [cartLines, setCartLines] = useState([]);
+  const [builderItem, setBuilderItem] = useState(null);
   const [dropoffLocationId, setDropoffLocationId] = useState("");
   const [dropoffRoomNote, setDropoffRoomNote] = useState("");
   const [note, setNote] = useState("");
@@ -38,28 +56,21 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
     [dropoffLocationId, dropoffLocations]
   );
 
-  const ticketItems = useMemo(() => {
-    return menuItems
-      .map((item) => {
-        const quantity = quantities[item.id] || 0;
-        const unitPrice = Number(item.price_mc || 0);
-
-        return {
-          id: item.id,
-          name: item.name,
-          quantity,
-          unitPrice,
-          lineTotal: unitPrice * quantity,
-        };
-      })
-      .filter((item) => item.quantity > 0);
-  }, [menuItems, quantities]);
+  const ticketItems = useMemo(() => (
+    cartLines
+      .map((line) => ({
+        ...line,
+        lineTotal: Number(line.unitPrice || 0) * Number(line.quantity || 0),
+      }))
+      .filter((line) => line.quantity > 0)
+  ), [cartLines]);
 
   const selectedItems = useMemo(
     () =>
       ticketItems.map((item) => ({
-        menu_item_id: item.id,
+        menu_item_id: item.menu_item_id,
         quantity: item.quantity,
+        selected_addons: item.selected_addons ?? [],
       })),
     [ticketItems]
   );
@@ -78,11 +89,59 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
     && availableBalance >= finalTotal
     && !isSubmitting;
 
-  const updateQuantity = (itemId, nextQuantity) => {
-    setQuantities((current) => ({
-      ...current,
-      [itemId]: Math.max(0, nextQuantity),
-    }));
+  const upsertCartLine = ({ item, selectedAddons = [], unitPrice = Number(item.price_mc || 0) }) => {
+    const key = cartLineKey(item.id, selectedAddons);
+
+    setCartLines((current) => {
+      const existingLine = current.find((line) => line.key === key);
+
+      if (existingLine) {
+        return current.map((line) => (
+          line.key === key ? { ...line, quantity: line.quantity + 1 } : line
+        ));
+      }
+
+      return [
+        ...current,
+        {
+          key,
+          menu_item_id: item.id,
+          name: item.name,
+          image_url: item.image_url ?? null,
+          selected_addons: selectedAddons,
+          quantity: 1,
+          unitPrice,
+        },
+      ];
+    });
+  };
+
+  const updateCartLineQuantity = (lineKey, nextQuantity) => {
+    setCartLines((current) => {
+      const normalizedQuantity = Math.max(0, nextQuantity);
+
+      if (normalizedQuantity === 0) {
+        return current.filter((line) => line.key !== lineKey);
+      }
+
+      return current.map((line) => (
+        line.key === lineKey ? { ...line, quantity: normalizedQuantity } : line
+      ));
+    });
+  };
+
+  const handleMenuItemTap = (item) => {
+    if (hasAddons(item)) {
+      setBuilderItem(item);
+      return;
+    }
+
+    upsertCartLine({ item });
+  };
+
+  const handleBuilderAddToCart = ({ item, selectedAddons, unitPrice }) => {
+    upsertCartLine({ item, selectedAddons, unitPrice });
+    setBuilderItem(null);
   };
 
   const handleSubmit = async (event) => {
@@ -180,33 +239,61 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
           <div className="space-y-4 p-5">
             <div className="space-y-3">
               {menuItems.map((item) => {
-                const quantity = quantities[item.id] || 0;
+                const plainLineKey = cartLineKey(item.id, []);
+                const plainLine = cartLines.find((line) => line.key === plainLineKey);
+                const plainQuantity = plainLine?.quantity ?? 0;
+                const itemQuantity = cartLines
+                  .filter((line) => line.menu_item_id === item.id)
+                  .reduce((sum, line) => sum + line.quantity, 0);
+                const itemHasAddons = hasAddons(item);
 
                 return (
-                  <div key={item.id} className="flex items-center justify-between gap-4">
-                    <div className="min-w-0">
+                  <div key={item.id} className="flex items-center justify-between gap-4 rounded-2xl p-1 transition hover:bg-zinc-50">
+                    <button
+                      type="button"
+                      onClick={() => handleMenuItemTap(item)}
+                      className="min-w-0 flex-1 text-left"
+                    >
                       <p className="truncate text-sm font-bold text-zinc-950">{item.name}</p>
-                      <p className="text-xs font-semibold text-zinc-500">{formatMc(item.price_mc)} MC each</p>
-                    </div>
+                      <p className="text-xs font-semibold text-zinc-500">
+                        {formatMc(item.price_mc)} MC base
+                        {itemHasAddons ? ` • ${item.addons.length} extras` : ""}
+                      </p>
+                      {itemQuantity > 0 ? (
+                        <p className="mt-1 text-xs font-black text-orange-600">
+                          {itemQuantity} on ticket
+                        </p>
+                      ) : null}
+                    </button>
 
-                    <div className="flex shrink-0 items-center gap-2 rounded-2xl bg-zinc-100 p-1">
+                    {itemHasAddons ? (
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.id, quantity - 1)}
-                        className="flex size-9 items-center justify-center rounded-xl bg-white text-zinc-700 shadow-sm disabled:opacity-40"
-                        disabled={quantity === 0}
+                        onClick={() => setBuilderItem(item)}
+                        className="flex h-11 shrink-0 items-center justify-center rounded-2xl bg-orange-500 px-4 text-sm font-black text-white shadow-sm"
                       >
-                        <Minus className="size-4" />
+                        Customize
                       </button>
-                      <span className="w-6 text-center text-sm font-black">{quantity}</span>
-                      <button
-                        type="button"
-                        onClick={() => updateQuantity(item.id, quantity + 1)}
-                        className="flex size-9 items-center justify-center rounded-xl bg-zinc-950 text-white shadow-sm"
-                      >
-                        <Plus className="size-4" />
-                      </button>
-                    </div>
+                    ) : (
+                      <div className="flex shrink-0 items-center gap-2 rounded-2xl bg-zinc-100 p-1">
+                        <button
+                          type="button"
+                          onClick={() => updateCartLineQuantity(plainLineKey, plainQuantity - 1)}
+                          className="flex size-9 items-center justify-center rounded-xl bg-white text-zinc-700 shadow-sm disabled:opacity-40"
+                          disabled={plainQuantity === 0}
+                        >
+                          <Minus className="size-4" />
+                        </button>
+                        <span className="w-6 text-center text-sm font-black">{plainQuantity}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleMenuItemTap(item)}
+                          className="flex size-9 items-center justify-center rounded-xl bg-zinc-950 text-white shadow-sm"
+                        >
+                          <Plus className="size-4" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -216,9 +303,16 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
               {ticketItems.length > 0 ? (
                 <div className="space-y-2">
                   {ticketItems.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between text-sm">
-                      <span className="text-zinc-500">
-                        {item.quantity}x {item.name}
+                    <div key={item.key} className="flex items-start justify-between gap-4 text-sm">
+                      <span className="min-w-0 text-zinc-500">
+                        <span className="block">
+                          {item.quantity}x {item.name}
+                        </span>
+                        {item.selected_addons?.length ? (
+                          <span className="mt-1 block truncate text-xs font-semibold text-zinc-400">
+                            + {item.selected_addons.map((addon) => addon.name).join(", + ")}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="font-bold text-zinc-950">{formatMc(item.lineTotal)} MC</span>
                     </div>
@@ -348,6 +442,14 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
           )}
         </div>
       </div>
+
+      {builderItem ? (
+        <ItemBuilderModal
+          item={builderItem}
+          onClose={() => setBuilderItem(null)}
+          onAddToCart={handleBuilderAddToCart}
+        />
+      ) : null}
     </form>
   );
 }

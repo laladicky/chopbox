@@ -774,6 +774,7 @@ export async function getMyOrders({ limit = 20 } = {}) {
         id,
         menu_item_id,
         item_name,
+        selected_addons,
         quantity,
         unit_price_mc,
         line_total_mc,
@@ -823,6 +824,7 @@ export async function getMyOrders({ limit = 20 } = {}) {
         id,
         menu_item_id,
         item_name,
+        selected_addons,
         quantity,
         unit_price_mc,
         line_total_mc
@@ -912,6 +914,7 @@ export async function getVendorOrders(vendorProfileId) {
         id,
         menu_item_id,
         item_name,
+        selected_addons,
         quantity,
         unit_price_mc,
         line_total_mc,
@@ -955,6 +958,7 @@ export async function getVendorOrders(vendorProfileId) {
         id,
         menu_item_id,
         item_name,
+        selected_addons,
         quantity,
         unit_price_mc,
         line_total_mc
