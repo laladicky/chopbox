@@ -66,17 +66,10 @@ export default function AdminLayout() {
       <div className="flex min-h-screen">
         <aside className="hidden w-[18.5rem] shrink-0 border-r border-zinc-200/80 bg-zinc-950 text-white lg:flex lg:flex-col">
           <div className="px-6 pb-7 pt-6">
-            <div className="flex items-center gap-3">
-              <div className="grid size-11 place-items-center rounded-2xl bg-orange-400 text-sm font-black text-zinc-950 shadow-lg shadow-orange-500/20">
-                CB
-              </div>
-              <div>
-                <p className="text-xl font-black tracking-tight">ChopBox</p>
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-zinc-500">
-                  God Mode
-                </p>
-              </div>
-            </div>
+            <p className="text-2xl font-black tracking-tight">ChopBox</p>
+            <p className="mt-1 text-xs font-semibold uppercase tracking-[0.24em] text-zinc-500">
+              God Mode
+            </p>
           </div>
 
           <nav className="flex flex-1 flex-col gap-2 px-4">

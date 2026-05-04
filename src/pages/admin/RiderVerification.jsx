@@ -8,6 +8,10 @@ function riderName(rider) {
   return rider.profiles?.full_name || rider.profiles?.username || "Unnamed rider";
 }
 
+function riderPhone(rider) {
+  return rider.profiles?.phone_number || rider.profiles?.phone || "No phone on profile";
+}
+
 export default function RiderVerification() {
   usePageTitle("ChopBox Admin | Rider Verification");
 
@@ -21,7 +25,7 @@ export default function RiderVerification() {
     try {
       const { data, error } = await supabase
         .from("riders")
-        .select("profile_id, is_verified, vehicle_type, primary_campus_zone, created_at, profiles:profile_id(id, full_name, username, phone)")
+        .select("profile_id, is_verified, created_at, profiles:profile_id(id, full_name, username, phone_number, phone)")
         .eq("is_verified", false)
         .order("created_at", { ascending: true });
 
@@ -113,9 +117,7 @@ export default function RiderVerification() {
 
               <h3 className="mt-6 text-2xl font-black tracking-tight">{riderName(rider)}</h3>
               <div className="mt-3 space-y-1 text-sm text-zinc-500">
-                <p>{rider.vehicle_type || "Vehicle not set"}</p>
-                <p>{rider.primary_campus_zone || "Zone not set"}</p>
-                <p>{rider.profiles?.phone || "No phone on profile"}</p>
+                <p>{riderPhone(rider)}</p>
               </div>
 
               <button
