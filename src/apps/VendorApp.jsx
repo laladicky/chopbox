@@ -7,6 +7,7 @@ import { getVendorProfile } from "@/services/api";
 
 const KitchenDetailsWizard = lazy(() => import("@/apps/vendor/pages/KitchenDetailsWizard"));
 const KitchenDisplay = lazy(() => import("@/components/vendor/KitchenDisplay"));
+const KitchenSettings = lazy(() => import("@/components/vendor/KitchenSettings"));
 const MenuManager = lazy(() => import("@/components/vendor/MenuManager"));
 const ProtectedRoute = lazy(() => import("@/components/student/ProtectedRoute"));
 const VendorApplicationSuccess = lazy(() => import("@/apps/vendor/pages/VendorApplicationSuccess"));
@@ -16,17 +17,14 @@ const VendorLayout = lazy(() => import("@/components/vendor/VendorLayout"));
 
 function VendorRouteFallback() {
   return (
-    <div className="dark flex min-h-screen items-center justify-center bg-zinc-950 px-4 text-zinc-50">
-      <div className="flex w-full max-w-xs flex-col items-center gap-5 text-center">
-        <div className="flex size-14 items-center justify-center rounded-2xl border border-lime-300/30 bg-zinc-900 font-mono text-lg font-black text-lime-300 shadow-2xl shadow-black/40">
-          KDS
-        </div>
-        <div className="w-full space-y-3">
-          <p className="font-mono text-sm uppercase tracking-[0.3em] text-zinc-400">
-            Initializing KDS...
+    <div className="flex min-h-screen items-center justify-center bg-white px-4 text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50">
+      <div className="flex flex-col items-center gap-5">
+        <div className="space-y-2 text-center">
+          <p className="text-4xl font-extrabold tracking-tight text-orange-500">
+            ChopBox
           </p>
-          <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
-            <div className="h-full w-1/2 animate-pulse rounded-full bg-lime-300" />
+          <div className="mx-auto h-2 w-40 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-zinc-950 dark:bg-lime-300" />
           </div>
         </div>
       </div>
@@ -85,13 +83,14 @@ export default function VendorApp() {
   return (
     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
       <BrowserRouter>
-        <Toaster richColors position="top-center" theme="dark" />
+        <Toaster richColors position="top-center" theme="system" />
         <Suspense fallback={<VendorRouteFallback />}>
           <Routes>
             <Route element={<ProtectedRoute />}>
               <Route element={<VendorLayout />}>
                 <Route path="/" element={<KitchenDisplay />} />
                 <Route path="/menu" element={<MenuManager />} />
+                <Route path="/settings" element={<KitchenSettings />} />
               </Route>
             </Route>
             <Route
