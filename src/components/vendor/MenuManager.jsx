@@ -278,11 +278,11 @@ export default function MenuManager() {
     <section className="mx-auto w-full max-w-7xl space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.28em] text-lime-300">Menu control</p>
-          <h2 className="mt-2 text-3xl font-black tracking-tight text-white md:text-4xl">
+          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Menu control</p>
+          <h2 className="mt-2 text-3xl font-black tracking-tight text-zinc-900 dark:text-white md:text-4xl">
             Menu Manager
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
             Keep your live menu tight: upload item photos, set prices in Meal Credits, and mark dishes sold out before the queue gets messy.
           </p>
         </div>
@@ -292,7 +292,7 @@ export default function MenuManager() {
             variant="outline"
             onClick={loadMenu}
             disabled={isLoading}
-            className="h-11 rounded-full border-zinc-700 bg-zinc-900 px-4 text-zinc-100 hover:bg-zinc-800"
+            className="h-11 rounded-full border-zinc-200 bg-white px-4 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
           >
             <RefreshCw className={`size-4 ${isLoading ? "animate-spin" : ""}`} />
             Refresh
@@ -309,7 +309,7 @@ export default function MenuManager() {
       </div>
 
       {error ? (
-        <div className="rounded-3xl border border-red-500/30 bg-red-950/20 p-5 text-sm text-red-100">
+        <div className="rounded-3xl border border-red-200 bg-red-50 p-5 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-950/20 dark:text-red-100">
           {error}
         </div>
       ) : null}
@@ -317,16 +317,16 @@ export default function MenuManager() {
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className="h-80 animate-pulse rounded-3xl border border-zinc-800 bg-zinc-900" />
+            <div key={index} className="h-80 animate-pulse rounded-3xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900" />
           ))}
         </div>
       ) : sortedItems.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-zinc-700 bg-zinc-900/60 p-10 text-center">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-zinc-800 text-lime-300">
+        <div className="rounded-3xl border border-dashed border-zinc-200 bg-white/70 p-10 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-zinc-100 text-orange-500 dark:bg-zinc-800 dark:text-lime-300">
             <ImagePlus className="size-7" />
           </div>
-          <h3 className="mt-5 text-xl font-black text-white">No menu items yet</h3>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-400">
+          <h3 className="mt-5 text-xl font-black text-zinc-900 dark:text-white">No menu items yet</h3>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-500 dark:text-zinc-400">
             Add your first dish so students can see what is available before they order.
           </p>
           <Button
@@ -343,7 +343,7 @@ export default function MenuManager() {
           {sortedItems.map((item) => (
             <article
               key={item.id}
-              className="group overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900 shadow-2xl shadow-black/20 transition-all duration-300 hover:-translate-y-1 hover:border-lime-300/30 hover:shadow-lime-950/20"
+              className="group overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-orange-300 hover:shadow-xl hover:shadow-zinc-950/10 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-2xl dark:shadow-black/20 dark:hover:border-lime-300/30 dark:hover:shadow-lime-950/20"
             >
               <div className="relative aspect-[16/10] overflow-hidden bg-zinc-950">
                 <MenuImage item={item} />
@@ -354,8 +354,8 @@ export default function MenuManager() {
               <div className="space-y-4 p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <h3 className="truncate text-xl font-black tracking-tight text-white">{item.name}</h3>
-                    <p className="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-zinc-400">
+                    <h3 className="truncate text-xl font-black tracking-tight text-zinc-900 dark:text-white">{item.name}</h3>
+                    <p className="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-zinc-500 dark:text-zinc-400">
                       {item.description || "No description added yet."}
                     </p>
                     {item.addons?.length ? (
@@ -363,22 +363,22 @@ export default function MenuManager() {
                         {item.addons.slice(0, 3).map((addon) => (
                           <span
                             key={addon.id ?? addon.name}
-                            className="rounded-full border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-[11px] font-bold text-zinc-300"
+                            className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-bold text-zinc-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300"
                           >
                             + {addon.name} {formatMc(addon.price_mc)} MC
                           </span>
                         ))}
                         {item.addons.length > 3 ? (
-                          <span className="rounded-full border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-[11px] font-bold text-zinc-500">
+                          <span className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-bold text-zinc-500 dark:border-zinc-700 dark:bg-zinc-950">
                             +{item.addons.length - 3} more
                           </span>
                         ) : null}
                       </div>
                     ) : null}
                   </div>
-                  <div className="rounded-2xl bg-zinc-950 px-3 py-2 text-right shadow-inner shadow-black/30">
+                  <div className="rounded-2xl bg-zinc-100 px-3 py-2 text-right shadow-inner shadow-zinc-950/5 dark:bg-zinc-950 dark:shadow-black/30">
                     <p className="text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">MC</p>
-                    <p className="text-lg font-black text-lime-300">{formatMc(item.price_mc)}</p>
+                    <p className="text-lg font-black text-orange-600 dark:text-lime-300">{formatMc(item.price_mc)}</p>
                   </div>
                 </div>
 
@@ -387,7 +387,7 @@ export default function MenuManager() {
                     type="button"
                     variant="outline"
                     onClick={() => openEditModal(item)}
-                    className="h-10 flex-1 rounded-full border-zinc-700 bg-zinc-950 text-zinc-100 hover:bg-zinc-800"
+                    className="h-10 flex-1 rounded-full border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-800"
                   >
                     <Pencil className="size-4" />
                     Edit
@@ -412,21 +412,21 @@ export default function MenuManager() {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 px-3 py-4 backdrop-blur-sm sm:items-center">
           <form
             onSubmit={handleSubmit}
-            className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl shadow-black/60 sm:p-6"
+            className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-2xl shadow-zinc-950/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:shadow-black/60 sm:p-6"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.24em] text-lime-300">
+                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   {editingItem ? "Edit item" : "New item"}
                 </p>
-                <h3 className="mt-2 text-2xl font-black tracking-tight text-white">
+                <h3 className="mt-2 text-2xl font-black tracking-tight text-zinc-900 dark:text-white">
                   {editingItem ? "Update Menu Item" : "Add Menu Item"}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={closeModal}
-                className="flex size-10 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
+                className="flex size-10 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
                 aria-label="Close menu item form"
               >
                 <X className="size-5" />
@@ -435,8 +435,8 @@ export default function MenuManager() {
 
             <div className="mt-6 grid gap-5 md:grid-cols-[0.9fr_1.1fr]">
               <div className="space-y-3">
-                <Label htmlFor="menu-image" className="text-zinc-300">Item Image</Label>
-                <div className="overflow-hidden rounded-3xl border border-dashed border-zinc-700 bg-zinc-900">
+                <Label htmlFor="menu-image" className="text-zinc-700 dark:text-zinc-300">Item Image</Label>
+                <div className="overflow-hidden rounded-3xl border border-dashed border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
                   <div className="aspect-[4/3]">
                     {imagePreviewUrl ? (
                       <img
@@ -451,20 +451,20 @@ export default function MenuManager() {
                       </div>
                     )}
                   </div>
-                  <div className="border-t border-zinc-800 p-3">
+                  <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
                     <Input
                       id="menu-image"
                       type="file"
                       accept="image/*"
                       onChange={handleImageChange}
                       disabled={isUploadingImage || isSaving}
-                      className="border-zinc-800 bg-zinc-950 text-zinc-100 file:mr-3 file:rounded-full file:border-0 file:bg-lime-300 file:px-3 file:py-1 file:text-sm file:font-black file:text-zinc-950"
+                      className="border-zinc-200 bg-white text-zinc-900 file:mr-3 file:rounded-full file:border-0 file:bg-orange-500 file:px-3 file:py-1 file:text-sm file:font-black file:text-white dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:file:bg-lime-300 dark:file:text-zinc-950"
                     />
                     <p className="mt-2 text-xs leading-5 text-zinc-500">
                       JPG, PNG, or WebP. Max 5MB.
                     </p>
                     {isUploadingImage ? (
-                      <p className="mt-2 flex items-center gap-2 text-xs font-semibold text-lime-300">
+                      <p className="mt-2 flex items-center gap-2 text-xs font-semibold text-orange-600 dark:text-lime-300">
                         <RefreshCw className="size-3 animate-spin" />
                         Uploading image...
                       </p>
@@ -475,31 +475,31 @@ export default function MenuManager() {
 
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="menu-name" className="text-zinc-300">Item Name</Label>
+                  <Label htmlFor="menu-name" className="text-zinc-700 dark:text-zinc-300">Item Name</Label>
                   <Input
                     id="menu-name"
                     value={formData.name}
                     onChange={(event) => updateFormField("name", event.target.value)}
                     placeholder="Jollof Rice & Chicken"
                     required
-                    className="h-12 border-zinc-800 bg-zinc-900 text-zinc-100 placeholder:text-zinc-600"
+                    className="h-12 border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-600"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="menu-description" className="text-zinc-300">Description</Label>
+                  <Label htmlFor="menu-description" className="text-zinc-700 dark:text-zinc-300">Description</Label>
                   <textarea
                     id="menu-description"
                     value={formData.description}
                     onChange={(event) => updateFormField("description", event.target.value)}
                     rows={4}
                     placeholder="Short kitchen note, portion details, spice level..."
-                    className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-900 px-3 py-3 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-lime-300/70 focus:ring-2 focus:ring-lime-300/20"
+                    className="w-full resize-none rounded-md border border-zinc-200 bg-white px-3 py-3 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-200 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:focus:border-lime-300/70 dark:focus:ring-lime-300/20"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="menu-price" className="text-zinc-300">Price (MC)</Label>
+                  <Label htmlFor="menu-price" className="text-zinc-700 dark:text-zinc-300">Price (MC)</Label>
                   <Input
                     id="menu-price"
                     type="number"
@@ -509,7 +509,7 @@ export default function MenuManager() {
                     onChange={(event) => updateFormField("price_mc", event.target.value)}
                     placeholder="35"
                     required
-                    className="h-12 border-zinc-800 bg-zinc-900 text-zinc-100 placeholder:text-zinc-600"
+                    className="h-12 border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-600"
                   />
                 </div>
 
@@ -517,11 +517,11 @@ export default function MenuManager() {
                   type="button"
                   aria-pressed={formData.is_active}
                   onClick={() => updateFormField("is_active", !formData.is_active)}
-                  className="flex w-full items-center justify-between rounded-2xl border border-zinc-800 bg-zinc-900 p-4 text-left transition-colors hover:border-lime-300/40"
+                  className="flex w-full items-center justify-between rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-left transition-colors hover:border-orange-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-lime-300/40"
                 >
                   <span>
-                    <span className="block font-black text-zinc-100">Is Available</span>
-                    <span className="text-sm text-zinc-500">
+                    <span className="block font-black text-zinc-900 dark:text-zinc-100">Is Available</span>
+                    <span className="text-sm text-zinc-500 dark:text-zinc-500">
                       Sold out items stay visible to you, but students cannot order them.
                     </span>
                   </span>
@@ -537,13 +537,13 @@ export default function MenuManager() {
               </div>
             </div>
 
-            <div className="mt-6 rounded-3xl border border-zinc-800 bg-zinc-900/70 p-4">
+            <div className="mt-6 rounded-3xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/70">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-xs font-black uppercase tracking-[0.22em] text-lime-300">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                     Extras & Add-ons
                   </p>
-                  <p className="mt-1 text-sm leading-5 text-zinc-500">
+                  <p className="mt-1 text-sm leading-5 text-zinc-500 dark:text-zinc-500">
                     Build modular sides for dishes like Waakye, rice bowls, and protein combos.
                   </p>
                 </div>
@@ -551,7 +551,7 @@ export default function MenuManager() {
                   type="button"
                   variant="outline"
                   onClick={addAddonRow}
-                  className="h-10 rounded-full border-lime-300/30 bg-zinc-950 px-4 font-black text-lime-300 hover:bg-lime-300 hover:text-zinc-950"
+                  className="h-10 rounded-full border-zinc-200 bg-white px-4 font-black text-zinc-700 hover:bg-zinc-100 dark:border-lime-300/30 dark:bg-zinc-950 dark:text-lime-300 dark:hover:bg-lime-300 dark:hover:text-zinc-950"
                 >
                   <Plus className="size-4" />
                   Add Extra
@@ -560,17 +560,17 @@ export default function MenuManager() {
 
               <div className="mt-4 space-y-3">
                 {formData.addons.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-zinc-700 bg-zinc-950 p-4 text-sm text-zinc-500">
+                  <div className="rounded-2xl border border-dashed border-zinc-200 bg-white p-4 text-sm text-zinc-500 dark:border-zinc-700 dark:bg-zinc-950">
                     No extras yet. Add options like Boiled Egg, Gari, Wele, Avocado, or extra chicken.
                   </div>
                 ) : (
                   formData.addons.map((addon, index) => (
                     <div
                       key={addon.id}
-                      className="grid gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-3 sm:grid-cols-[1fr_9rem_auto] sm:items-end"
+                      className="grid gap-3 rounded-2xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950 sm:grid-cols-[1fr_9rem_auto] sm:items-end"
                     >
                       <div className="space-y-2">
-                        <Label htmlFor={`addon-name-${addon.id}`} className="text-zinc-400">
+                        <Label htmlFor={`addon-name-${addon.id}`} className="text-zinc-600 dark:text-zinc-400">
                           Add-on Name
                         </Label>
                         <Input
@@ -578,11 +578,11 @@ export default function MenuManager() {
                           value={addon.name}
                           onChange={(event) => updateAddonRow(addon.id, "name", event.target.value)}
                           placeholder={index === 0 ? "Boiled Egg" : "Extra side"}
-                          className="h-11 border-zinc-800 bg-zinc-900 text-zinc-100 placeholder:text-zinc-600"
+                          className="h-11 border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-600"
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor={`addon-price-${addon.id}`} className="text-zinc-400">
+                        <Label htmlFor={`addon-price-${addon.id}`} className="text-zinc-600 dark:text-zinc-400">
                           Price (MC)
                         </Label>
                         <Input
@@ -593,7 +593,7 @@ export default function MenuManager() {
                           value={addon.price_mc}
                           onChange={(event) => updateAddonRow(addon.id, "price_mc", event.target.value)}
                           placeholder="1.5"
-                          className="h-11 border-zinc-800 bg-zinc-900 text-zinc-100 placeholder:text-zinc-600"
+                          className="h-11 border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-600"
                         />
                       </div>
                       <Button
@@ -617,7 +617,7 @@ export default function MenuManager() {
                 variant="ghost"
                 onClick={closeModal}
                 disabled={isSaving}
-                className="h-11 rounded-full px-5 text-zinc-300 hover:bg-zinc-900 hover:text-white"
+                className="h-11 rounded-full px-5 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-white"
               >
                 Cancel
               </Button>
