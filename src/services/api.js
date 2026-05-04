@@ -756,6 +756,8 @@ export async function getMyOrders({ limit = 20 } = {}) {
       cancelled_at,
       rejected_at,
       created_at,
+      delivery_pin_plaintext,
+      delivery_pin_expires_at,
       vendor_profile:profiles!orders_vendor_profile_id_fkey (
         id,
         full_name,
@@ -814,6 +816,8 @@ export async function getMyOrders({ limit = 20 } = {}) {
       cancelled_at,
       rejected_at,
       created_at,
+      delivery_pin_plaintext,
+      delivery_pin_expires_at,
       vendor_profile:profiles!orders_vendor_profile_id_fkey (
         id,
         full_name,

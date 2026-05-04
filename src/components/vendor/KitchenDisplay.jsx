@@ -175,6 +175,16 @@ function OrderTicket({
         <p className="min-h-10 text-xs font-semibold leading-5 text-zinc-600">
           {order.dropoff_room_note ? `Room note: ${order.dropoff_room_note}` : "No kitchen notes attached."}
         </p>
+        {["ready_for_pickup", "rider_assigned"].includes(order.status) ? (
+          <div className="mt-3 rounded-xl bg-zinc-100 px-3 py-2 text-center ring-1 ring-zinc-300 dark:bg-zinc-800 dark:ring-zinc-700">
+            <p className="text-[0.65rem] font-black uppercase tracking-[0.18em] text-zinc-500 dark:text-zinc-400">
+              Pickup Code
+            </p>
+            <p className="mt-1 font-mono text-lg font-bold tracking-tight text-zinc-900 dark:text-white">
+              {displayCode}
+            </p>
+          </div>
+        ) : null}
         <button
           type="button"
           disabled={!canAdvance || isUpdating}

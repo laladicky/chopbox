@@ -150,6 +150,11 @@ export function isOrderCompleted(order) {
   return order?.status === "delivered";
 }
 
+function shouldShowDeliveryPin(order) {
+  return Boolean(order?.delivery_pin_plaintext)
+    && ["rider_assigned", "picked_up", "in_transit"].includes(order?.status);
+}
+
 function ModalShell({ children, onClose }) {
   return (
     <div className="fixed inset-0 z-[80] flex items-end bg-zinc-950/60 px-3 pb-3 pt-16 backdrop-blur-sm md:items-center md:justify-center md:p-6">
@@ -261,6 +266,20 @@ export function OrderDetailModal({ order, onClose }) {
           {formatStatus(order.status)}
         </span>
       </div>
+
+      {shouldShowDeliveryPin(order) ? (
+        <div className="mt-5 rounded-[1.5rem] border border-orange-200 bg-orange-50 p-5 text-center shadow-sm dark:border-orange-500/30 dark:bg-orange-950/30">
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-orange-700 dark:text-orange-300">
+            Give this PIN to your rider
+          </p>
+          <p className="mt-3 font-mono text-4xl font-black tracking-[0.18em] text-zinc-950 dark:text-white">
+            {order.delivery_pin_plaintext}
+          </p>
+          <p className="mt-3 text-xs font-semibold leading-5 text-orange-800/80 dark:text-orange-200/80">
+            Share this only when the rider arrives with your order.
+          </p>
+        </div>
+      ) : null}
 
       <div className="mt-5 space-y-3">
         {items.length > 0 ? items.map((item) => (
