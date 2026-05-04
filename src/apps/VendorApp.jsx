@@ -10,6 +10,7 @@ const KitchenDisplay = lazy(() => import("@/components/vendor/KitchenDisplay"));
 const KitchenSettings = lazy(() => import("@/components/vendor/KitchenSettings"));
 const MenuManager = lazy(() => import("@/components/vendor/MenuManager"));
 const ProtectedRoute = lazy(() => import("@/components/student/ProtectedRoute"));
+const VendorWallet = lazy(() => import("@/components/vendor/VendorWallet"));
 const VendorApplicationSuccess = lazy(() => import("@/apps/vendor/pages/VendorApplicationSuccess"));
 const VendorAuth = lazy(() => import("@/apps/vendor/pages/VendorAuth"));
 const VendorLanding = lazy(() => import("@/apps/vendor/pages/VendorLanding"));
@@ -90,6 +91,7 @@ export default function VendorApp() {
               <Route element={<VendorLayout />}>
                 <Route path="/" element={<KitchenDisplay />} />
                 <Route path="/menu" element={<MenuManager />} />
+                <Route path="/wallet" element={<VendorWallet />} />
                 <Route path="/settings" element={<KitchenSettings />} />
               </Route>
             </Route>

@@ -231,6 +231,7 @@ export default function VendorLayout() {
             <nav className="flex gap-2 overflow-x-auto pb-1 md:pb-0">
               <VendorTab to="/" end>KDS Board</VendorTab>
               <VendorTab to="/menu">Menu Manager</VendorTab>
+              <VendorTab to="/wallet">Wallet</VendorTab>
               <VendorTab to="/settings">Settings</VendorTab>
             </nav>
 

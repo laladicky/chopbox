@@ -8,6 +8,7 @@ import { getRiderProfile, getSession } from "@/services/api";
 
 const DeliveryFeed = lazy(() => import("@/components/rider/DeliveryFeed"));
 const PendingApproval = lazy(() => import("@/components/rider/PendingApproval"));
+const RiderWallet = lazy(() => import("@/components/rider/RiderWallet"));
 const RiderAuth = lazy(() => import("@/apps/rider/pages/RiderAuth"));
 const RiderOnboarding = lazy(() => import("@/apps/rider/pages/RiderOnboarding"));
 
@@ -135,6 +136,14 @@ export default function RiderApp() {
               element={(
                 <RiderOnboardingGate>
                   <DeliveryFeed />
+                </RiderOnboardingGate>
+              )}
+            />
+            <Route
+              path="/wallet"
+              element={(
+                <RiderOnboardingGate>
+                  <RiderWallet />
                 </RiderOnboardingGate>
               )}
             />

@@ -1,4 +1,5 @@
-import { Bike, Clock3, MapPin, PackageSearch, RefreshCw, Route, ShieldCheck } from "lucide-react";
+import { Bike, Clock3, MapPin, PackageSearch, RefreshCw, Route, ShieldCheck, Wallet } from "lucide-react";
+import { Link } from "react-router-dom";
 import ActiveRoute from "@/components/rider/ActiveRoute";
 import useAvailableDeliveries from "@/hooks/useAvailableDeliveries";
 import usePageTitle from "@/hooks/usePageTitle";
@@ -149,15 +150,24 @@ export default function DeliveryFeed() {
                 Claim verified pickup-ready orders. Batch-compatible jobs are prioritized automatically by the logistics backend.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => refresh({ quiet: true })}
-              disabled={isRefreshing}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-white px-5 text-sm font-black uppercase tracking-[0.16em] text-zinc-950 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <RefreshCw className={`size-4 ${isRefreshing ? "animate-spin" : ""}`} />
-              Refresh
-            </button>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Link
+                to="/wallet"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-white/15 px-5 text-sm font-black uppercase tracking-[0.16em] text-white transition hover:bg-white/10"
+              >
+                <Wallet className="size-4" />
+                Wallet
+              </Link>
+              <button
+                type="button"
+                onClick={() => refresh({ quiet: true })}
+                disabled={isRefreshing}
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-white px-5 text-sm font-black uppercase tracking-[0.16em] text-zinc-950 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <RefreshCw className={`size-4 ${isRefreshing ? "animate-spin" : ""}`} />
+                Refresh
+              </button>
+            </div>
           </div>
         </header>
 
