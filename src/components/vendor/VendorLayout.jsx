@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ChevronDown, LogOut, Power, RefreshCw } from "lucide-react";
+import { ChevronDown, LogOut, RefreshCw } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,40 +38,37 @@ function VendorAvatar({ profile, size = "md" }) {
 
 function StoreStatusToggle({ isOpen, isSaving, onToggle }) {
   return (
-    <button
-      type="button"
-      aria-pressed={isOpen}
-      disabled={isSaving}
-      onClick={onToggle}
-      className={`group flex min-h-11 w-full items-center justify-between gap-3 rounded-full border px-2 py-1.5 text-left shadow-lg transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-70 sm:min-h-14 sm:w-auto sm:justify-start sm:px-3 sm:py-2 sm:pr-5 ${
-        isOpen
-          ? "border-lime-400/60 bg-lime-400 text-zinc-950 shadow-lime-950/20"
-          : "border-red-400/50 bg-red-500 text-white shadow-red-950/20"
-      }`}
-    >
-      <span className="hidden min-w-0 leading-tight sm:block">
-        <span className="block text-xs font-black uppercase tracking-[0.22em] opacity-70">
-          Store Status
-        </span>
-        <span className="block text-lg font-black tracking-tight">
-          {isOpen ? "OPEN" : "CLOSED"}
-        </span>
-      </span>
-      <span className={`relative flex h-8 w-14 shrink-0 items-center rounded-full border p-1 transition-colors sm:h-10 sm:w-20 ${
-        isOpen ? "border-zinc-950/10 bg-zinc-950/15" : "border-white/20 bg-black/20"
-      }`}
-      >
-        <span className={`flex size-6 items-center justify-center rounded-full bg-white shadow-lg transition-transform duration-300 sm:size-8 ${
-          isOpen ? "translate-x-6 text-lime-600 sm:translate-x-10" : "translate-x-0 text-red-600"
+    <div className="flex w-full items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-3 py-2 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 sm:w-auto">
+      <span
+        className={`text-sm font-black uppercase tracking-[0.18em] ${
+          isOpen
+            ? "text-emerald-600 dark:text-emerald-400"
+            : "text-zinc-500 dark:text-zinc-500"
         }`}
+      >
+        {isOpen ? "OPEN" : "CLOSED"}
+      </span>
+      <button
+        type="button"
+        aria-pressed={isOpen}
+        disabled={isSaving}
+        onClick={onToggle}
+        className={`relative h-7 w-12 rounded-full border transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${
+          isOpen
+            ? "border-emerald-500 bg-emerald-500"
+            : "border-zinc-300 bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800"
+        }`}
+        aria-label={isOpen ? "Close kitchen" : "Open kitchen"}
+      >
+        <span
+          className={`absolute left-0.5 top-0.5 flex size-6 items-center justify-center rounded-full bg-white text-zinc-500 shadow-sm transition-transform duration-300 ${
+            isOpen ? "translate-x-5" : "translate-x-0"
+          }`}
         >
-          {isSaving ? <RefreshCw className="size-4 animate-spin" /> : <Power className="size-4" />}
+          {isSaving ? <RefreshCw className="size-3 animate-spin" /> : null}
         </span>
-      </span>
-      <span className="text-sm font-black uppercase tracking-[0.16em] sm:hidden">
-        {isOpen ? "Open" : "Closed"}
-      </span>
-    </button>
+      </button>
+    </div>
   );
 }
 

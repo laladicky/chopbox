@@ -11,7 +11,8 @@ const columns = [
     title: "Pending",
     eyebrow: "New",
     icon: Clock3,
-    accent: "border-orange-400 text-orange-300",
+    dot: "bg-orange-500",
+    iconColor: "text-orange-500 dark:text-orange-400",
     button: "bg-orange-500 text-white hover:bg-orange-400",
   },
   {
@@ -22,7 +23,8 @@ const columns = [
     icon: Flame,
     action: "Mark as Ready",
     nextStatus: "ready_for_pickup",
-    accent: "border-sky-400 text-sky-300",
+    dot: "bg-sky-500",
+    iconColor: "text-sky-500 dark:text-sky-400",
     button: "bg-sky-500 text-white hover:bg-sky-400",
   },
   {
@@ -33,7 +35,8 @@ const columns = [
     icon: CheckCircle2,
     action: "Awaiting Rider",
     nextStatus: null,
-    accent: "border-lime-400 text-lime-300",
+    dot: "bg-emerald-500",
+    iconColor: "text-emerald-500 dark:text-emerald-400",
     button: "bg-lime-400 text-zinc-950 hover:bg-lime-300",
   },
 ];
@@ -382,23 +385,23 @@ export default function KitchenDisplay() {
 
   return (
     <section className="mx-auto max-w-[1800px]">
-      <div className="mb-5 flex flex-col gap-3 border-b border-zinc-800 pb-5 md:flex-row md:items-end md:justify-between">
+      <div className="mb-5 flex flex-col gap-3 border-b border-zinc-200 pb-5 dark:border-zinc-800 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-xs font-black uppercase tracking-[0.32em] text-zinc-500">
             Live Kitchen Queue
           </p>
-          <h2 className="mt-2 text-3xl font-black tracking-tight text-white md:text-5xl">
+          <h2 className="mt-2 text-3xl font-black tracking-tight text-zinc-900 dark:text-white md:text-5xl">
             Kitchen Display System
           </h2>
         </div>
         <div className="flex flex-col gap-3 md:items-end">
-          <p className="max-w-xl text-sm leading-6 text-zinc-400">
+          <p className="max-w-xl text-sm leading-6 text-zinc-500 dark:text-zinc-400">
             Live orders sync from Supabase Realtime. Ready tickets remain visible until rider pickup moves them forward.
           </p>
           <button
             type="button"
             onClick={refreshOrders}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-zinc-800 bg-zinc-900 px-4 text-xs font-black uppercase tracking-[0.18em] text-zinc-300 transition-colors hover:bg-zinc-800"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-4 text-xs font-black uppercase tracking-[0.18em] text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
             <RefreshCw className="size-3.5" />
             Refresh
@@ -407,7 +410,7 @@ export default function KitchenDisplay() {
       </div>
 
       {error ? (
-        <div className="mb-5 rounded-3xl border border-red-500/30 bg-red-950/20 p-4 text-sm font-semibold text-red-200">
+        <div className="mb-5 rounded-3xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700 dark:border-red-500/30 dark:bg-red-950/20 dark:text-red-200">
           {error}
         </div>
       ) : null}
@@ -420,32 +423,35 @@ export default function KitchenDisplay() {
           return (
             <section
               key={column.key}
-              className="min-h-[32rem] rounded-3xl border border-zinc-800 bg-zinc-900/70 p-3 shadow-2xl shadow-black/20 md:p-4"
+              className="min-h-[32rem] rounded-3xl border border-zinc-200 bg-zinc-50/50 p-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/30 md:p-4"
             >
-              <div className={`mb-4 flex items-center justify-between rounded-2xl border bg-zinc-950 px-4 py-3 ${column.accent}`}>
-                <div>
-                  <p className="text-[0.65rem] font-black uppercase tracking-[0.28em] opacity-70">
-                    {column.eyebrow}
-                  </p>
-                  <h3 className="mt-1 flex items-baseline gap-2 text-2xl font-black tracking-tight text-white">
+              <div className="mb-4 flex items-center justify-between px-1 py-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className={`size-2.5 rounded-full ${column.dot}`} />
+                    <p className="text-[0.65rem] font-black uppercase tracking-[0.28em] text-zinc-500 dark:text-zinc-400">
+                      {column.eyebrow}
+                    </p>
+                  </div>
+                  <h3 className="mt-1 flex items-baseline gap-2 text-2xl font-black tracking-tight text-zinc-900 dark:text-white">
                     {column.title}
-                    <span className="font-mono text-sm text-zinc-500">{columnOrders.length}</span>
+                    <span className="font-mono text-sm text-zinc-500 dark:text-zinc-500">{columnOrders.length}</span>
                   </h3>
                 </div>
-                <div className="flex size-11 items-center justify-center rounded-full bg-white/10">
-                  <ColumnIcon className="size-5" />
+                <div className="flex size-10 items-center justify-center rounded-full bg-white text-zinc-500 shadow-sm dark:bg-zinc-950/70 dark:text-zinc-400">
+                  <ColumnIcon className={`size-5 ${column.iconColor}`} />
                 </div>
               </div>
 
               <div className="space-y-4">
                 {isLoading ? (
                   Array.from({ length: 3 }).map((_, index) => (
-                    <div key={index} className="h-44 animate-pulse rounded-sm bg-zinc-800" />
+                    <div key={index} className="h-44 animate-pulse rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/70" />
                   ))
                 ) : null}
 
                 {!isLoading && columnOrders.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/50 p-6 text-center text-sm font-semibold text-zinc-500">
+                  <div className="rounded-2xl border border-dashed border-zinc-200 bg-white/60 p-6 text-center text-sm font-semibold text-zinc-400 dark:border-zinc-800 dark:bg-zinc-950/20 dark:text-zinc-500">
                     No orders in this lane.
                   </div>
                 ) : null}
