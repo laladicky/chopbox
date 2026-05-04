@@ -11,12 +11,15 @@ const capacityOptions = [
   { label: "6 active orders", value: "6" },
   { label: "10 active orders", value: "10" },
   { label: "15 active orders", value: "15" },
+  { label: "20 active orders", value: "20" },
   { label: "Unlimited", value: "unlimited" },
 ];
 
+const VENDOR_CAPACITY_MAX = 25;
+
 function normalizeCapacity(value) {
   const numericValue = Number(value ?? 6);
-  return numericValue >= 999 ? "unlimited" : String(numericValue);
+  return numericValue >= VENDOR_CAPACITY_MAX ? "unlimited" : String(numericValue);
 }
 
 export default function KitchenSettings() {
@@ -82,7 +85,7 @@ export default function KitchenSettings() {
   const handleSave = async () => {
     if (!hasChanges || isSaving) return;
 
-    const nextLimit = capacity === "unlimited" ? 999 : Number(capacity);
+    const nextLimit = capacity === "unlimited" ? VENDOR_CAPACITY_MAX : Number(capacity);
 
     setIsSaving(true);
 

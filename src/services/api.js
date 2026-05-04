@@ -2145,7 +2145,7 @@ export async function setVendorCapacity(payload) {
 
 export async function updateVendorCapacity(newLimit) {
   const normalizedLimit = newLimit === "unlimited" || newLimit === null
-    ? 999
+    ? 25
     : Number(newLimit);
 
   if (!Number.isFinite(normalizedLimit) || normalizedLimit <= 0) {

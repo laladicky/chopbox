@@ -2,7 +2,7 @@ import { requirePost, jsonResponse, readJson } from "../_shared/http.ts";
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createServiceRoleClient } from "../_shared/service-role.ts";
 
-const ALLOWED_CAPS = new Set([5, 6, 10, 15, 999]);
+const ALLOWED_CAPS = new Set([5, 6, 10, 15, 20, 25]);
 
 function parsePayload(body: unknown) {
   const payload = body as Record<string, unknown>;
@@ -12,7 +12,7 @@ function parsePayload(body: unknown) {
     : Number(String(rawLimit ?? "").trim());
 
   if (!Number.isFinite(nextLimit) || !ALLOWED_CAPS.has(nextLimit)) {
-    throw new Error("max_active_orders must be one of 5, 6, 10, 15, or 999");
+    throw new Error("max_active_orders must be one of 5, 6, 10, 15, 20, or 25");
   }
 
   return {
