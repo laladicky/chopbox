@@ -58,3 +58,82 @@ export async function verifyPaystackTransaction(reference: string) {
 
   return body;
 }
+
+function normalizeMomoBankCode(momo_network: string) {
+  const network = momo_network.trim().toUpperCase();
+
+  if (network === "MTN") return "MTN";
+  if (network === "VOD" || network === "VODAFONE") return "VOD";
+  if (network === "ATL" || network === "AIRTELTIGO" || network === "AIRTEL TIGO") return "ATL";
+
+  throw new Error("Unsupported mobile money network");
+}
+
+export async function createTransferRecipient(
+  name: string,
+  momo_number: string,
+  momo_network: string,
+) {
+  const response = await fetch(`${PAYSTACK_BASE_URL}/transferrecipient`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${getPaystackSecretKey()}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      type: "mobile_money",
+      name,
+      account_number: momo_number,
+      bank_code: normalizeMomoBankCode(momo_network),
+      currency: "GHS",
+    }),
+  });
+
+  const body = await response.json();
+
+  if (!response.ok || body?.status !== true) {
+    throw new Error(body?.message ?? "Failed to create Paystack transfer recipient");
+  }
+
+  const recipientCode = body?.data?.recipient_code;
+
+  if (typeof recipientCode !== "string" || recipientCode.trim() === "") {
+    throw new Error("Paystack did not return a recipient_code");
+  }
+
+  return recipientCode;
+}
+
+export async function initiateTransfer(
+  amount_ghs: number,
+  recipient_code: string,
+  reference: string,
+) {
+  if (!Number.isFinite(amount_ghs) || amount_ghs <= 0) {
+    throw new Error("amount_ghs must be a positive number");
+  }
+
+  const response = await fetch(`${PAYSTACK_BASE_URL}/transfer`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${getPaystackSecretKey()}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      source: "balance",
+      amount: Math.round(amount_ghs * 100),
+      recipient: recipient_code,
+      reference,
+      reason: "ChopBox payout",
+      currency: "GHS",
+    }),
+  });
+
+  const body = await response.json();
+
+  if (!response.ok || body?.status !== true) {
+    throw new Error(body?.message ?? "Failed to initiate Paystack transfer");
+  }
+
+  return body;
+}
