@@ -76,7 +76,7 @@ const ORDER_ISSUE_SELECT = `
   )
 `;
 
-const MY_PROFILE_SELECT = "id, role, full_name, username, avatar_url, notification_preferences, phone, campus, hall_residence, business_name, business_description, onboarding_completed_at, terms_accepted_at, terms_version";
+const MY_PROFILE_SELECT = "id, role, full_name, username, avatar_url, notification_preferences, phone, campus, hall_residence, business_name, business_description, vehicle_type, primary_campus_zone, onboarding_completed_at, terms_accepted_at, terms_version";
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 const AVATAR_FILE_SIZE_LIMIT_BYTES = 5 * 1024 * 1024;
 const MENU_ITEM_IMAGE_FILE_SIZE_LIMIT_BYTES = 5 * 1024 * 1024;
@@ -462,6 +462,7 @@ export async function getMyProfile() {
 
       return {
         ...data,
+        rider_record_exists: Boolean(riderStatus),
         rider_is_verified: Boolean(riderStatus?.is_verified),
         rider_is_online: Boolean(riderStatus?.is_online),
         rider_verified_at: riderStatus?.verified_at ?? null,
@@ -2004,6 +2005,103 @@ export async function uploadMenuImage(file) {
 
 export async function getRiderAvailableJobs() {
   return invokeFunction("rider-available-jobs", {});
+}
+
+export async function getRiderProfile() {
+  const profile = await getMyProfile();
+
+  if (profile.role !== "rider") {
+    throw new Error("Rider profile required.");
+  }
+
+  return {
+    id: profile.id,
+    profile_id: profile.id,
+    role: profile.role,
+    full_name: profile.full_name ?? null,
+    username: profile.username ?? null,
+    avatar_url: profile.avatar_url ?? null,
+    phone: profile.phone ?? null,
+    campus: profile.campus ?? null,
+    primary_campus_zone: profile.primary_campus_zone ?? profile.campus ?? null,
+    vehicle_type: profile.vehicle_type ?? null,
+    onboarding_completed_at: profile.onboarding_completed_at ?? null,
+    rider_record_exists: Boolean(profile.rider_record_exists),
+    is_verified: Boolean(profile.rider_is_verified),
+    is_online: Boolean(profile.rider_is_online),
+    verified_at: profile.rider_verified_at,
+    rejected_at: profile.rider_rejected_at,
+    review_note: profile.rider_review_note,
+    max_active_orders: profile.rider_max_active_orders,
+    status: profile.rider_status,
+  };
+}
+
+export async function completeRiderOnboarding(values) {
+  return withRequestTimeout(async () => {
+    const userId = await requireCurrentUserId();
+    const vehicleType = String(values?.vehicle_type ?? "").trim();
+    const primaryCampusZone = String(values?.primary_campus_zone ?? values?.campus ?? "").trim();
+    const phone = normalizePhone(values?.phone);
+
+    if (!phone) {
+      throw new Error("Phone number is required.");
+    }
+
+    if (!["bicycle", "motorbike", "on_foot"].includes(vehicleType)) {
+      throw new Error("Choose a valid vehicle type.");
+    }
+
+    if (!primaryCampusZone) {
+      throw new Error("Primary campus zone is required.");
+    }
+
+    const now = new Date().toISOString();
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .update({
+        phone,
+        campus: primaryCampusZone,
+        primary_campus_zone: primaryCampusZone,
+        vehicle_type: vehicleType,
+        onboarding_completed_at: now,
+        updated_at: now,
+      })
+      .eq("id", userId)
+      .select(MY_PROFILE_SELECT)
+      .single();
+
+    if (profileError) {
+      throw new Error(profileError.message);
+    }
+
+    const { data: riderRow, error: riderSelectError } = await supabase
+      .from("riders")
+      .select("profile_id")
+      .eq("profile_id", userId)
+      .maybeSingle();
+
+    if (riderSelectError) {
+      throw new Error(riderSelectError.message);
+    }
+
+    if (!riderRow) {
+      const { error: riderInsertError } = await supabase
+        .from("riders")
+        .insert({
+          profile_id: userId,
+          is_verified: false,
+          is_online: false,
+          max_active_orders: 2,
+        });
+
+      if (riderInsertError) {
+        throw new Error(riderInsertError.message);
+      }
+    }
+
+    return profile;
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 export async function getMyRiderEarnings() {
