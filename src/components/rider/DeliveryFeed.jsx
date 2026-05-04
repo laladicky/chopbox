@@ -1,0 +1,237 @@
+import { Bike, Clock3, MapPin, PackageSearch, RefreshCw, Route, ShieldCheck } from "lucide-react";
+import ActiveRoute from "@/components/rider/ActiveRoute";
+import useAvailableDeliveries from "@/hooks/useAvailableDeliveries";
+import usePageTitle from "@/hooks/usePageTitle";
+
+function vendorName(job) {
+  return job?.vendor_profile?.business_name
+    || job?.vendor_profile?.full_name
+    || "Campus kitchen";
+}
+
+function orderCode(job) {
+  return job?.order_code || `CBX-${String(job?.id ?? "").slice(0, 8).toUpperCase()}`;
+}
+
+function itemSummary(job) {
+  const items = Array.isArray(job?.order_items) ? job.order_items : [];
+
+  if (items.length === 0) {
+    return "Order items loading";
+  }
+
+  return items
+    .map((item) => `${Number(item.quantity ?? 1)}x ${item.item_name}`)
+    .join(" • ");
+}
+
+function dropoffLabel(job) {
+  return job?.dropoff_location_name
+    || job?.dropoff_display_address
+    || job?.delivery_location
+    || "Campus drop-off";
+}
+
+function readyLabel(job) {
+  const readyAt = new Date(job?.ready_at ?? job?.placed_at ?? 0);
+
+  if (Number.isNaN(readyAt.getTime())) {
+    return "Ready now";
+  }
+
+  return readyAt.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function JobCard({ job, isClaiming, onAccept }) {
+  return (
+    <article className="group rounded-[2rem] border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-950/5 transition duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl hover:shadow-orange-500/10 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20 dark:hover:border-orange-500/30">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-orange-500">
+            #{orderCode(job)}
+          </p>
+          <h3 className="mt-2 truncate text-xl font-black tracking-tight text-zinc-950 dark:text-white">
+            {vendorName(job)}
+          </h3>
+          <p className="mt-2 line-clamp-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+            {itemSummary(job)}
+          </p>
+        </div>
+        <div className="rounded-2xl bg-zinc-950 px-3 py-2 text-right text-white dark:bg-white dark:text-zinc-950">
+          <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] opacity-60">Earn</p>
+          <p className="text-sm font-black">{Number(job?.delivery_fee_mc ?? 0).toFixed(2)} MC</p>
+        </div>
+      </div>
+
+      <div className="mt-5 grid gap-2 sm:grid-cols-3">
+        <div className="rounded-2xl bg-zinc-50 px-3 py-3 dark:bg-zinc-950/60">
+          <div className="flex items-center gap-2 text-xs font-bold text-zinc-500 dark:text-zinc-400">
+            <MapPin className="size-3.5" />
+            Drop-off
+          </div>
+          <p className="mt-1 truncate text-sm font-black text-zinc-900 dark:text-white">{dropoffLabel(job)}</p>
+        </div>
+        <div className="rounded-2xl bg-zinc-50 px-3 py-3 dark:bg-zinc-950/60">
+          <div className="flex items-center gap-2 text-xs font-bold text-zinc-500 dark:text-zinc-400">
+            <Route className="size-3.5" />
+            Distance
+          </div>
+          <p className="mt-1 text-sm font-black text-zinc-900 dark:text-white">{Number(job?.distance_km ?? 0).toFixed(1)} km</p>
+        </div>
+        <div className="rounded-2xl bg-zinc-50 px-3 py-3 dark:bg-zinc-950/60">
+          <div className="flex items-center gap-2 text-xs font-bold text-zinc-500 dark:text-zinc-400">
+            <Clock3 className="size-3.5" />
+            Ready
+          </div>
+          <p className="mt-1 text-sm font-black text-zinc-900 dark:text-white">{readyLabel(job)}</p>
+        </div>
+      </div>
+
+      {job?.batch_mode === "add_to_run" ? (
+        <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-200">
+          Batch-compatible with {job.batched_with_order_code ? `#${job.batched_with_order_code}` : "your current run"}.
+        </div>
+      ) : null}
+
+      <button
+        type="button"
+        disabled={isClaiming}
+        onClick={() => onAccept(job.id)}
+        className="mt-5 flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 text-sm font-black uppercase tracking-[0.16em] text-white transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 dark:disabled:bg-zinc-800"
+      >
+        {isClaiming ? <RefreshCw className="size-4 animate-spin" /> : <Bike className="size-4" />}
+        {isClaiming ? "Claiming" : "Accept Delivery"}
+      </button>
+    </article>
+  );
+}
+
+export default function DeliveryFeed() {
+  usePageTitle("ChopBox Rider | Dispatch");
+
+  const {
+    jobs,
+    activeOrder,
+    isLoading,
+    isRefreshing,
+    error,
+    claimingOrderId,
+    refresh,
+    acceptDelivery,
+  } = useAvailableDeliveries();
+
+  if (activeOrder) {
+    return (
+      <ActiveRoute
+        order={activeOrder}
+        onRefresh={refresh}
+        onCompleted={() => refresh({ quiet: true })}
+      />
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-zinc-50 text-zinc-950 dark:bg-zinc-950 dark:text-white">
+      <section className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8">
+        <header className="rounded-[2rem] bg-zinc-950 p-5 text-white shadow-2xl shadow-zinc-950/20 dark:border dark:border-zinc-800">
+          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="text-xs font-black uppercase tracking-[0.28em] text-orange-300">
+                ChopBox Rider
+              </p>
+              <h1 className="mt-3 text-4xl font-black tracking-tight md:text-6xl">
+                Available Jobs
+              </h1>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400 md:text-base">
+                Claim verified pickup-ready orders. Batch-compatible jobs are prioritized automatically by the logistics backend.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => refresh({ quiet: true })}
+              disabled={isRefreshing}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-white px-5 text-sm font-black uppercase tracking-[0.16em] text-zinc-950 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <RefreshCw className={`size-4 ${isRefreshing ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+          </div>
+        </header>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-3xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex items-center gap-3">
+              <div className="flex size-11 items-center justify-center rounded-2xl bg-orange-100 text-orange-600 dark:bg-orange-950/40 dark:text-orange-300">
+                <PackageSearch className="size-5" />
+              </div>
+              <div>
+                <p className="text-2xl font-black">{jobs.length}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-500">Open jobs</p>
+              </div>
+            </div>
+          </div>
+          <div className="rounded-3xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex items-center gap-3">
+              <div className="flex size-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <ShieldCheck className="size-5" />
+              </div>
+              <div>
+                <p className="text-2xl font-black">Live</p>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-500">Realtime sync</p>
+              </div>
+            </div>
+          </div>
+          <div className="rounded-3xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex items-center gap-3">
+              <div className="flex size-11 items-center justify-center rounded-2xl bg-sky-100 text-sky-600 dark:bg-sky-950/40 dark:text-sky-300">
+                <Route className="size-5" />
+              </div>
+              <div>
+                <p className="text-2xl font-black">Batch</p>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-500">Smart routing</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {error ? (
+          <div className="rounded-3xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-200">
+            {error}
+          </div>
+        ) : null}
+
+        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+          {isLoading ? (
+            Array.from({ length: 6 }).map((_, index) => (
+              <div key={index} className="h-72 animate-pulse rounded-[2rem] bg-zinc-200 dark:bg-zinc-900" />
+            ))
+          ) : null}
+
+          {!isLoading && jobs.map((job) => (
+            <JobCard
+              key={job.id}
+              job={job}
+              isClaiming={claimingOrderId === job.id}
+              onAccept={acceptDelivery}
+            />
+          ))}
+        </div>
+
+        {!isLoading && jobs.length === 0 ? (
+          <div className="flex min-h-80 flex-col items-center justify-center rounded-[2rem] border border-dashed border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex size-16 items-center justify-center rounded-3xl bg-zinc-100 text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
+              <PackageSearch className="size-8" />
+            </div>
+            <h2 className="mt-5 text-2xl font-black tracking-tight">No pickup-ready jobs yet</h2>
+            <p className="mt-2 max-w-md text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+              New jobs appear here when vendors mark orders ready for pickup. Keep this page open for realtime updates.
+            </p>
+          </div>
+        ) : null}
+      </section>
+    </main>
+  );
+}
