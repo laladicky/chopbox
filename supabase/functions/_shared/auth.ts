@@ -78,7 +78,7 @@ export async function requireAdminUser(user: Record<string, unknown>) {
     throw new Error(error.message);
   }
 
-  if (!data || data.role !== "admin") {
+  if (!data || !["admin", "super_admin"].includes(String(data.role))) {
     throw new Error("Admin access required");
   }
 
