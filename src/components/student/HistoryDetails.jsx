@@ -151,7 +151,7 @@ export function isOrderCompleted(order) {
 }
 
 function shouldShowDeliveryPin(order) {
-  return Boolean(order?.delivery_pin_plaintext)
+  return Boolean(order?.delivery_pin?.pin)
     && ["rider_assigned", "picked_up", "in_transit"].includes(order?.status);
 }
 
@@ -273,7 +273,7 @@ export function OrderDetailModal({ order, onClose }) {
             Give this PIN to your rider
           </p>
           <p className="mt-3 font-mono text-4xl font-black tracking-[0.18em] text-zinc-950 dark:text-white">
-            {order.delivery_pin_plaintext}
+            {order.delivery_pin.pin}
           </p>
           <p className="mt-3 text-xs font-semibold leading-5 text-orange-800/80 dark:text-orange-200/80">
             Share this only when the rider arrives with your order.

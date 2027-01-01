@@ -756,7 +756,7 @@ export async function getMyOrders({ limit = 20 } = {}) {
       cancelled_at,
       rejected_at,
       created_at,
-      delivery_pin_plaintext,
+      delivery_pin:order_delivery_pins (pin),
       delivery_pin_expires_at,
       vendor_profile:profiles!orders_vendor_profile_id_fkey (
         id,
@@ -816,7 +816,7 @@ export async function getMyOrders({ limit = 20 } = {}) {
       cancelled_at,
       rejected_at,
       created_at,
-      delivery_pin_plaintext,
+      delivery_pin:order_delivery_pins (pin),
       delivery_pin_expires_at,
       vendor_profile:profiles!orders_vendor_profile_id_fkey (
         id,
@@ -1195,7 +1195,6 @@ export async function getOrdersForRole() {
       delivered_at,
       cancelled_at,
       rejected_at,
-      delivery_pin_plaintext,
       delivery_pin_expires_at,
       needs_admin_attention,
       admin_attention_note,
