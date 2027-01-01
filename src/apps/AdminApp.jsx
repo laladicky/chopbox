@@ -5,6 +5,7 @@ import AdminLayout from "@/components/admin/AdminLayout";
 import { ThemeProvider } from "@/components/theme-provider";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import AdminLogin from "@/pages/admin/AdminLogin";
+import Insights from "@/pages/admin/Insights";
 import RiderList from "@/pages/admin/RiderList";
 import RiderVerification from "@/pages/admin/RiderVerification";
 import StaffManagement from "@/pages/admin/StaffManagement";
@@ -23,6 +24,7 @@ export default function AdminApp() {
           <Route element={<AdminGuard />}>
             <Route element={<AdminLayout />}>
               <Route path="/admin/dashboard" element={<AdminDashboard />} />
+              <Route path="/admin/insights" element={<Insights />} />
               <Route path="/admin/vendor-list" element={<VendorList />} />
               <Route path="/admin/rider-list" element={<RiderList />} />
               <Route path="/admin/vendors" element={<VendorApprovals />} />

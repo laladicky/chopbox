@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate, useOutletContext } from "react-router-dom
 import {
   BadgeCheck,
   Bike,
+  ChartColumn,
   ChefHat,
   LayoutDashboard,
   LogOut,
@@ -18,6 +19,11 @@ const baseNavItems = [
     label: "Dashboard",
     to: "/admin/dashboard",
     icon: LayoutDashboard,
+  },
+  {
+    label: "Insights",
+    to: "/admin/insights",
+    icon: ChartColumn,
   },
   {
     label: "Vendors",

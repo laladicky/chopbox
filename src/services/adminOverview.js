@@ -18,7 +18,7 @@ function assertOk(result, label) {
 }
 
 // The API returns at most 1,000 rows per request, so page until everything is read.
-async function fetchAll(label, buildQuery) {
+export async function fetchAll(label, buildQuery) {
   const rows = [];
 
   for (let from = 0; ; from += PAGE_SIZE) {
