@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
-import { claimRiderJob, getRiderAvailableJobs } from "@/services/api";
+import { claimRiderJob, getRiderAvailableJobs, getRiderProfile, setRiderOnlineState } from "@/services/api";
 
 const ACTIVE_RIDER_STATUSES = ["rider_assigned", "picked_up", "in_transit"];
 
@@ -78,8 +78,12 @@ export default function useAvailableDeliveries() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [claimingOrderId, setClaimingOrderId] = useState(null);
+  const [isOnline, setIsOnline] = useState(null);
+  const [isChangingOnline, setIsChangingOnline] = useState(false);
   const riderProfileIdRef = useRef(null);
   const refreshRef = useRef(null);
+  // Bumped when the rider flips the switch, so an older refresh cannot undo it.
+  const onlineVersionRef = useRef(0);
 
   const loadActiveOrder = useCallback(async () => {
     const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -111,12 +115,32 @@ export default function useAvailableDeliveries() {
   }, []);
 
   const loadJobs = useCallback(async () => {
+    const onlineVersion = onlineVersionRef.current;
     const rows = await getRiderAvailableJobs();
+
+    if (onlineVersion !== onlineVersionRef.current) {
+      return [];
+    }
+
     setJobs(Array.isArray(rows) ? rows : []);
     return Array.isArray(rows) ? rows : [];
   }, []);
 
+  const loadOnlineState = useCallback(async () => {
+    const onlineVersion = onlineVersionRef.current;
+    const profile = await getRiderProfile();
+
+    if (onlineVersion !== onlineVersionRef.current) {
+      return null;
+    }
+
+    setIsOnline(profile.is_online);
+    return profile.is_online;
+  }, []);
+
   const refresh = useCallback(async ({ quiet = false } = {}) => {
+    const onlineVersion = onlineVersionRef.current;
+
     try {
       if (quiet) {
         setIsRefreshing(true);
@@ -125,16 +149,33 @@ export default function useAvailableDeliveries() {
       }
       setError(null);
 
-      const nextActiveOrder = await loadActiveOrder();
+      const [nextActiveOrder, nextIsOnline] = await Promise.all([
+        loadActiveOrder(),
+        loadOnlineState(),
+      ]);
 
       if (nextActiveOrder) {
         setJobs([]);
         return { activeOrder: nextActiveOrder, jobs: [] };
       }
 
+      if (nextIsOnline === null) {
+        return { activeOrder: null, jobs: [] };
+      }
+
+      if (!nextIsOnline) {
+        setJobs([]);
+        return { activeOrder: null, jobs: [] };
+      }
+
       const nextJobs = await loadJobs();
       return { activeOrder: null, jobs: nextJobs };
     } catch (err) {
+      // The rider flipped the switch mid-refresh, so this failure is out of date.
+      if (onlineVersion !== onlineVersionRef.current) {
+        return { activeOrder: null, jobs: [] };
+      }
+
       const message = err instanceof Error ? err.message : "Could not load rider deliveries.";
       setError(message);
       throw err;
@@ -142,7 +183,7 @@ export default function useAvailableDeliveries() {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, [loadActiveOrder, loadJobs]);
+  }, [loadActiveOrder, loadJobs, loadOnlineState]);
 
   useEffect(() => {
     refreshRef.current = refresh;
@@ -254,7 +295,37 @@ export default function useAvailableDeliveries() {
     }
   }, [refresh]);
 
+  const changeOnlineState = useCallback(async (nextIsOnline) => {
+    setIsChangingOnline(true);
+
+    try {
+      await setRiderOnlineState({ is_online: nextIsOnline });
+      onlineVersionRef.current += 1;
+      setIsOnline(nextIsOnline);
+      setError(null);
+
+      if (!nextIsOnline) {
+        setJobs([]);
+      }
+
+      toast.success(nextIsOnline ? "You're online. New pickups will show here." : "You're offline. You won't get new pickups.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not change your online status.");
+      return;
+    } finally {
+      setIsChangingOnline(false);
+    }
+
+    if (nextIsOnline) {
+      // A failed refresh already shows its own error on the page.
+      await refresh({ quiet: true }).catch(() => null);
+    }
+  }, [refresh]);
+
   return {
+    isOnline,
+    isChangingOnline,
+    changeOnlineState,
     jobs,
     activeOrder,
     isLoading,

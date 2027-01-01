@@ -1,4 +1,4 @@
-import { Bike, Clock3, MapPin, PackageSearch, RefreshCw, Route, ShieldCheck, Wallet } from "lucide-react";
+import { Bike, Clock3, MapPin, PackageSearch, Power, RefreshCw, Route, ShieldCheck, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 import ActiveRoute from "@/components/rider/ActiveRoute";
 import useAvailableDeliveries from "@/hooks/useAvailableDeliveries";
@@ -110,6 +110,50 @@ function JobCard({ job, isClaiming, onAccept }) {
   );
 }
 
+function OnlineSwitch({ isOnline, isChanging, onChange }) {
+  const isKnown = isOnline !== null;
+
+  return (
+    <div
+      className={`flex items-center justify-between gap-4 rounded-[2rem] border p-4 sm:px-5 ${
+        isOnline
+          ? "border-emerald-200 bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-950/30"
+          : "border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+      }`}
+    >
+      <div className="min-w-0">
+        <p className="text-lg font-black">
+          {isKnown ? (isOnline ? "You're online" : "You're offline") : "Checking your status"}
+        </p>
+        <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
+          {isOnline
+            ? "You can see and accept pickups."
+            : "Go online to see and accept pickups."}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={Boolean(isOnline)}
+        aria-label="Online for pickups"
+        disabled={!isKnown || isChanging}
+        onClick={() => onChange(!isOnline)}
+        className={`relative h-10 w-18 shrink-0 rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:opacity-60 ${
+          isOnline ? "bg-emerald-500" : "bg-zinc-300 dark:bg-zinc-700"
+        }`}
+      >
+        <span
+          className={`absolute left-1 top-1 flex size-8 items-center justify-center rounded-full bg-white text-zinc-700 shadow transition-transform ${
+            isOnline ? "translate-x-8" : ""
+          }`}
+        >
+          {isChanging ? <RefreshCw className="size-4 animate-spin" /> : <Power className="size-4" />}
+        </span>
+      </button>
+    </div>
+  );
+}
+
 export default function DeliveryFeed() {
   usePageTitle("ChopBox Rider | Dispatch");
 
@@ -122,6 +166,9 @@ export default function DeliveryFeed() {
     claimingOrderId,
     refresh,
     acceptDelivery,
+    isOnline,
+    isChangingOnline,
+    changeOnlineState,
   } = useAvailableDeliveries();
 
   if (activeOrder) {
@@ -170,6 +217,12 @@ export default function DeliveryFeed() {
             </div>
           </div>
         </header>
+
+        <OnlineSwitch
+          isOnline={isOnline}
+          isChanging={isChangingOnline}
+          onChange={changeOnlineState}
+        />
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-3xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
@@ -235,9 +288,13 @@ export default function DeliveryFeed() {
             <div className="flex size-16 items-center justify-center rounded-3xl bg-zinc-100 text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
               <PackageSearch className="size-8" />
             </div>
-            <h2 className="mt-5 text-2xl font-black tracking-tight">No pickup-ready jobs yet</h2>
+            <h2 className="mt-5 text-2xl font-black tracking-tight">
+              {isOnline === false ? "Go online to see pickups" : "No pickup-ready jobs yet"}
+            </h2>
             <p className="mt-2 max-w-md text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-              New jobs appear here when vendors mark orders ready for pickup. Keep this page open for realtime updates.
+              {isOnline === false
+                ? "You're offline, so pickups are hidden. Turn on the switch above when you're ready to deliver."
+                : "New jobs appear here when vendors mark orders ready for pickup. Keep this page open for realtime updates."}
             </p>
           </div>
         ) : null}
