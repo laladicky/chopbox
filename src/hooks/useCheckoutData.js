@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  getDeliveryFeeMc,
   getDropoffLocations,
   getVendorMenuItems,
   placeOrder,
@@ -9,6 +10,7 @@ import { getSuspendedVendorIds } from "@/services/suspensions";
 export function useCheckoutData(vendorProfileId) {
   const [menuItems, setMenuItems] = useState([]);
   const [dropoffLocations, setDropoffLocations] = useState([]);
+  const [deliveryFeeMc, setDeliveryFeeMc] = useState(null);
   const [isVendorSuspended, setIsVendorSuspended] = useState(false);
   const [isLoading, setIsLoading] = useState(Boolean(vendorProfileId));
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -23,14 +25,16 @@ export function useCheckoutData(vendorProfileId) {
       setError(null);
 
       try {
-        const [items, locations, suspendedIds] = await Promise.all([
+        const [items, locations, suspendedIds, feeMc] = await Promise.all([
           getVendorMenuItems(vendorProfileId),
           getDropoffLocations(),
           getSuspendedVendorIds(),
+          getDeliveryFeeMc(),
         ]);
 
         setMenuItems((items || []).filter((item) => item.is_active !== false));
         setDropoffLocations(locations || []);
+        setDeliveryFeeMc(feeMc);
         setIsVendorSuspended(suspendedIds.has(vendorProfileId));
       } catch (err) {
         setError(err.message || "Unable to load checkout data.");
@@ -45,7 +49,6 @@ export function useCheckoutData(vendorProfileId) {
   const submitOrder = useCallback(
     async ({
       items,
-      deliveryFeeMc = 0,
       scheduledFor = null,
       dropoffLocationId,
       dropoffRoomNote = "",
@@ -85,12 +88,13 @@ export function useCheckoutData(vendorProfileId) {
         setIsSubmitting(false);
       }
     },
-    [vendorProfileId]
+    [vendorProfileId, deliveryFeeMc]
   );
 
   return {
     menuItems,
     dropoffLocations,
+    deliveryFeeMc,
     isVendorSuspended,
     isLoading,
     isSubmitting,

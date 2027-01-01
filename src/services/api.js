@@ -1604,9 +1604,8 @@ export async function getAdminOpsSnapshot() {
     const uniqueTodayStudents = new Set(todayOrders.map((order) => order.student_profile_id).filter(Boolean)).size;
     const totalPlatformFeesToday = todayOrders.reduce((sum, order) => sum + Number(order.platform_fee_amount ?? 0), 0);
     const riderCostToday = todayDeliveredOrders.reduce((sum, order) => sum + Number(order.rider_earning_amount ?? 0), 0);
-    const netMarginToday = todayDeliveredOrders.reduce((sum, order) => (
-      sum + Number(order.platform_fee_amount ?? 0) - Number(order.rider_earning_amount ?? 0)
-    ), 0);
+    // Riders are paid from the student's delivery fee, not from the commission.
+    const netMarginToday = todayDeliveredOrders.reduce((sum, order) => sum + Number(order.platform_fee_amount ?? 0), 0);
     const totalWalletAvailable = (walletAccountsResult.data ?? []).reduce((sum, row) => sum + Number(row.available_balance_mc ?? 0), 0);
     const totalWalletReserved = (walletAccountsResult.data ?? []).reduce((sum, row) => sum + Number(row.reserved_balance_mc ?? 0), 0);
     const trendKeys = Array.from({ length: 7 }, (_, index) => {
@@ -1768,6 +1767,18 @@ export async function getVendorApplicationStatus(values) {
     application_code: applicationCode,
     email,
   });
+}
+
+export async function getDeliveryFeeMc() {
+  return withRequestTimeout(async () => {
+    const { data, error } = await supabase.rpc("get_delivery_fee_mc");
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return Number(data);
+  }, CONNECTION_ISSUE_MESSAGE);
 }
 
 export async function getDropoffLocations() {
@@ -2122,7 +2133,8 @@ export async function getMyRiderEarnings() {
         created_at,
         payout_request_items (
           id,
-          payout_request_id
+          payout_request_id,
+          amount_mc
         )
       `)
       .eq("rider_profile_id", userId)

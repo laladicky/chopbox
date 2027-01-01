@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, ArrowLeft, Banknote, Bike, Loader2, ReceiptText, Wallet } from "lucide-react";
+import { AlertCircle, ArrowLeft, Banknote, Bike, Clock3, Loader2, ReceiptText } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
   requestRiderPayout,
 } from "@/services/api";
 import usePageTitle from "@/hooks/usePageTitle";
+import { summarizeRiderEarnings } from "@/lib/riderEarnings";
 
 const STATUS_STYLES = {
   available: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:ring-emerald-500/30",
@@ -26,6 +27,13 @@ const STATUS_STYLES = {
   settled: "bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700",
   paid: "bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700",
   rejected: "bg-red-50 text-red-700 ring-red-200 dark:bg-red-950/30 dark:text-red-300 dark:ring-red-500/30",
+};
+
+const STATUS_LABELS = {
+  available: "Ready",
+  pending: "On hold",
+  on_hold: "On hold",
+  settled: "Paid out",
 };
 
 function formatMc(value) {
@@ -50,31 +58,23 @@ function StatusBadge({ status }) {
 
   return (
     <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[0.7rem] font-black uppercase tracking-[0.12em] ring-1 ${STATUS_STYLES[normalizedStatus] ?? STATUS_STYLES.pending}`}>
-      {normalizedStatus.replace(/_/g, " ")}
+      {STATUS_LABELS[normalizedStatus] ?? normalizedStatus.replace(/_/g, " ")}
     </span>
   );
 }
 
-function BalancePanel({ icon: Icon, label, value, helper, dark = false }) {
+function StatTile({ icon: Icon, label, value, helper }) {
   return (
-    <Card className={`${dark ? "border-zinc-950 bg-zinc-950 text-white dark:border-zinc-800 dark:bg-zinc-900" : "border-zinc-200 bg-white text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white"} rounded-[1.75rem] py-0 shadow-xl shadow-zinc-950/5`}>
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className={`text-xs font-black uppercase tracking-[0.2em] ${dark ? "text-zinc-400" : "text-zinc-500 dark:text-zinc-400"}`}>
-              {label}
-            </p>
-            <p className="mt-3 text-3xl font-black tracking-tight">{value}</p>
-            <p className={`mt-2 text-sm leading-5 ${dark ? "text-zinc-400" : "text-zinc-500 dark:text-zinc-400"}`}>
-              {helper}
-            </p>
-          </div>
-          <div className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${dark ? "bg-white/10 text-orange-300" : "bg-orange-50 text-orange-600 dark:bg-orange-950/30 dark:text-orange-300"}`}>
-            <Icon className="size-5" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="flex items-center gap-4 rounded-[1.75rem] border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-orange-600 dark:bg-orange-950/30 dark:text-orange-300">
+        <Icon className="size-5" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">{label}</p>
+        <p className="mt-0.5 text-2xl font-black tracking-tight">{value}</p>
+        <p className="mt-0.5 text-sm leading-5 text-zinc-500 dark:text-zinc-400">{helper}</p>
+      </div>
+    </div>
   );
 }
 
@@ -87,7 +87,7 @@ function CashOutModal({ amount, available, isSubmitting, onAmountChange, onClose
             <p className="text-xs font-black uppercase tracking-[0.22em] text-orange-500">Rider cash out</p>
             <h2 className="mt-2 text-2xl font-black tracking-tight text-zinc-950 dark:text-white">Withdraw earnings</h2>
             <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-              Available rider earnings can be requested immediately after completed deliveries.
+              Choose how much of your ready earnings to cash out.
             </p>
           </div>
           <button
@@ -163,23 +163,9 @@ export default function RiderWallet() {
     loadData();
   }, []);
 
-  const summary = useMemo(() => {
-    const availableGross = earnings
-      .filter((earning) => earning.settlement_status === "available")
-      .reduce((total, earning) => total + Number(earning.net_amount_mc ?? 0), 0);
-    const reservedInPayouts = payouts
-      .filter((payout) => ["requested", "approved"].includes(payout.status))
-      .reduce((total, payout) => total + Number(payout.total_amount_mc ?? 0), 0);
-    const settled = payouts
-      .filter((payout) => payout.status === "paid")
-      .reduce((total, payout) => total + Number(payout.total_amount_mc ?? 0), 0);
-
-    return {
-      available: Math.max(availableGross - reservedInPayouts, 0),
-      reservedInPayouts,
-      settled,
-    };
-  }, [earnings, payouts]);
+  const summary = useMemo(() => summarizeRiderEarnings(earnings, payouts), [earnings, payouts]);
+  // After a failed load the totals are unknown, not zero.
+  const show = (value) => (isLoading ? "..." : error ? "—" : value);
 
   const handleCashOutSubmit = async (event) => {
     event.preventDefault();
@@ -211,31 +197,14 @@ export default function RiderWallet() {
   return (
     <main className="min-h-screen bg-zinc-50 text-zinc-950 dark:bg-zinc-950 dark:text-white">
       <section className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <Button asChild variant="ghost" className="mb-4 h-10 rounded-full px-3">
-              <Link to="/">
-                <ArrowLeft className="size-4" />
-                Jobs
-              </Link>
-            </Button>
-            <p className="text-xs font-black uppercase tracking-[0.28em] text-orange-500">Rider wallet</p>
-            <h1 className="mt-2 text-4xl font-black tracking-tight md:text-6xl">
-              Earnings
-            </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-              Completed delivery earnings become available for cash out as soon as the settlement workflow releases them.
-            </p>
-          </div>
-          <Button
-            type="button"
-            onClick={() => setIsModalOpen(true)}
-            disabled={summary.available <= 0}
-            className="h-12 rounded-2xl bg-orange-500 px-5 text-sm font-black uppercase tracking-[0.16em] text-white hover:bg-orange-400"
-          >
-            <Banknote className="size-4" />
-            Cash Out
+        <div>
+          <Button asChild variant="ghost" className="mb-3 h-10 rounded-full px-3">
+            <Link to="/">
+              <ArrowLeft className="size-4" />
+              Jobs
+            </Link>
           </Button>
+          <h1 className="text-4xl font-black tracking-tight md:text-6xl">Earnings</h1>
         </div>
 
         {error ? (
@@ -245,29 +214,50 @@ export default function RiderWallet() {
           </div>
         ) : null}
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <BalancePanel
-            icon={Wallet}
-            label="Available balance"
-            value={isLoading ? "..." : formatMc(summary.available)}
-            helper={summary.reservedInPayouts > 0 ? `${formatMc(summary.reservedInPayouts)} is already reserved in pending cash outs.` : "Ready for cash out."}
-            dark
-          />
-          <BalancePanel
+        <div className="flex flex-col gap-5 rounded-[2rem] bg-zinc-950 p-6 text-white shadow-xl shadow-zinc-950/10 dark:border dark:border-zinc-800 dark:bg-zinc-900 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-bold text-zinc-400">Ready to cash out</p>
+            <p className="mt-1 text-5xl font-black tracking-tight">{show(formatMc(summary.available))}</p>
+          </div>
+          <Button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            disabled={summary.available <= 0}
+            className="h-13 rounded-2xl bg-orange-500 px-7 text-base font-black text-white hover:bg-orange-400"
+          >
+            <Banknote className="size-5" />
+            Cash out
+          </Button>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-3">
+          <StatTile
             icon={ReceiptText}
-            label="Settled"
-            value={isLoading ? "..." : formatMc(summary.settled)}
-            helper="Lifetime paid-out rider earnings."
+            label="Total earned"
+            value={show(formatMc(summary.totalEarned))}
+            helper={`${show(formatMc(summary.paidOut))} already paid out`}
+          />
+          <StatTile
+            icon={Bike}
+            label="Rides completed"
+            value={show(summary.ridesCompleted)}
+            helper="You keep the full delivery fee"
+          />
+          <StatTile
+            icon={Clock3}
+            label="On hold"
+            value={show(formatMc(summary.onHold))}
+            helper={isLoading || error ? "Waiting to be released" : summary.cashingOut > 0 ? `${formatMc(summary.cashingOut)} is in a cash out being processed` : summary.onHold > 0 ? "Waiting to be released" : "Nothing on hold"}
           />
         </div>
 
         <Card className="rounded-[2rem] border-zinc-200 bg-white py-0 shadow-xl shadow-zinc-950/5 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
           <CardHeader className="border-b border-zinc-100 px-5 py-5 dark:border-zinc-800">
             <CardTitle className="text-xl font-black tracking-tight text-zinc-950 dark:text-white">
-              Delivery History
+              Delivery history
             </CardTitle>
             <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              Completed delivery earnings and payout state.
+              What you earned on each delivery.
             </p>
           </CardHeader>
           <CardContent className="p-0">
@@ -279,7 +269,13 @@ export default function RiderWallet() {
               </div>
             ) : null}
 
-            {!isLoading && earnings.length === 0 ? (
+            {!isLoading && error ? (
+              <p className="px-5 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                We couldn't load your deliveries. Refresh the page to try again.
+              </p>
+            ) : null}
+
+            {!isLoading && !error && earnings.length === 0 ? (
               <div className="flex min-h-56 flex-col items-center justify-center px-5 py-10 text-center">
                 <div className="flex size-14 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
                   <Bike className="size-6" />

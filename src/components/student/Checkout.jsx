@@ -35,6 +35,7 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
   const {
     menuItems,
     dropoffLocations,
+    deliveryFeeMc,
     isVendorSuspended,
     isLoading,
     isSubmitting,
@@ -85,11 +86,12 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
     [ticketItems]
   );
 
-  const deliveryFeeMc = 0;
-  const finalTotal = subtotal + deliveryFeeMc;
+  const isDeliveryFeeKnown = deliveryFeeMc !== null;
+  const finalTotal = selectedItems.length > 0 ? subtotal + Number(deliveryFeeMc ?? 0) : 0;
   const availableBalance = Number(wallet?.available_balance_mc ?? 0);
   const deficit = Math.max(finalTotal - availableBalance, 0);
   const canPay = selectedItems.length > 0
+    && isDeliveryFeeKnown
     && Boolean(dropoffLocationId)
     && availableBalance >= finalTotal
     && !isSuspended
@@ -158,7 +160,6 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
 
     await submitOrder({
       items: selectedItems,
-      deliveryFeeMc,
       dropoffLocationId,
       dropoffRoomNote,
       note,
@@ -348,7 +349,7 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-zinc-400">Delivery fee</span>
-                  <span className="font-bold">{formatMc(deliveryFeeMc)} MC</span>
+                  <span className="font-bold">{isDeliveryFeeKnown ? `${formatMc(deliveryFeeMc)} MC` : "Unavailable"}</span>
                 </div>
                 <div className="flex justify-between border-t border-white/10 pt-3 text-xl font-black">
                   <span>Total</span>

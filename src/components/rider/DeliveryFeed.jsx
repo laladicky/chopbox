@@ -1,4 +1,4 @@
-import { Bike, Clock3, MapPin, PackageSearch, Power, RefreshCw, Route, ShieldCheck, Wallet } from "lucide-react";
+import { Bike, Clock3, MapPin, PackageSearch, Power, RefreshCw, Route, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 import ActiveRoute from "@/components/rider/ActiveRoute";
 import useAvailableDeliveries from "@/hooks/useAvailableDeliveries";
@@ -198,22 +198,22 @@ export default function DeliveryFeed() {
                 Available Jobs
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400 md:text-base">
-                Claim verified pickup-ready orders. Batch-compatible jobs are prioritized automatically by the logistics backend.
+                Pick up ready orders from campus kitchens and keep the full delivery fee.
               </p>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="grid grid-cols-2 gap-2 sm:flex">
               <Link
                 to="/wallet"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-white/15 px-5 text-sm font-black uppercase tracking-[0.16em] text-white transition hover:bg-white/10"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-white/15 px-5 text-sm font-black text-white transition hover:bg-white/10"
               >
                 <Wallet className="size-4" />
-                Wallet
+                Earnings
               </Link>
               <button
                 type="button"
                 onClick={() => refresh({ quiet: true })}
                 disabled={isRefreshing}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-white px-5 text-sm font-black uppercase tracking-[0.16em] text-zinc-950 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-white px-5 text-sm font-black text-zinc-950 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <RefreshCw className={`size-4 ${isRefreshing ? "animate-spin" : ""}`} />
                 Refresh
@@ -228,41 +228,11 @@ export default function DeliveryFeed() {
           onChange={changeOnlineState}
         />
 
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-3xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center gap-3">
-              <div className="flex size-11 items-center justify-center rounded-2xl bg-orange-100 text-orange-600 dark:bg-orange-950/40 dark:text-orange-300">
-                <PackageSearch className="size-5" />
-              </div>
-              <div>
-                <p className="text-2xl font-black">{jobs.length}</p>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-500">Open jobs</p>
-              </div>
-            </div>
-          </div>
-          <div className="rounded-3xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center gap-3">
-              <div className="flex size-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300">
-                <ShieldCheck className="size-5" />
-              </div>
-              <div>
-                <p className="text-2xl font-black">Live</p>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-500">Realtime sync</p>
-              </div>
-            </div>
-          </div>
-          <div className="rounded-3xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center gap-3">
-              <div className="flex size-11 items-center justify-center rounded-2xl bg-sky-100 text-sky-600 dark:bg-sky-950/40 dark:text-sky-300">
-                <Route className="size-5" />
-              </div>
-              <div>
-                <p className="text-2xl font-black">Batch</p>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-500">Smart routing</p>
-              </div>
-            </div>
-          </div>
-        </div>
+        {isOnline && !isLoading && jobs.length > 0 ? (
+          <h2 className="text-lg font-black">
+            {jobs.length} {jobs.length === 1 ? "pickup" : "pickups"} ready
+          </h2>
+        ) : null}
 
         {isSuspended ? <SuspendedNotice>You can't claim new deliveries.</SuspendedNotice> : null}
 
@@ -296,12 +266,12 @@ export default function DeliveryFeed() {
               <PackageSearch className="size-8" />
             </div>
             <h2 className="mt-5 text-2xl font-black tracking-tight">
-              {isOnline === false ? "Go online to see pickups" : "No pickup-ready jobs yet"}
+              {isOnline === false ? "Go online to see pickups" : "No pickups ready yet"}
             </h2>
             <p className="mt-2 max-w-md text-sm leading-6 text-zinc-500 dark:text-zinc-400">
               {isOnline === false
                 ? "You're offline, so pickups are hidden. Turn on the switch above when you're ready to deliver."
-                : "New jobs appear here when vendors mark orders ready for pickup. Keep this page open for realtime updates."}
+                : "New pickups show up here on their own as soon as a kitchen marks an order ready."}
             </p>
           </div>
         ) : null}
