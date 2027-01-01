@@ -1,11 +1,22 @@
 import { Bike, Clock3, MapPin, PackageSearch, Power, RefreshCw, Route, Wallet } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import SoundToggle from "@/components/SoundToggle";
+import DeliveryCelebration, { deliveriesLabel } from "@/components/rider/DeliveryCelebration";
 import RiderThemeToggle from "@/components/rider/RiderThemeToggle";
 import ActiveRoute from "@/components/rider/ActiveRoute";
 import useAvailableDeliveries from "@/hooks/useAvailableDeliveries";
 import SuspendedNotice from "@/components/SuspendedNotice";
 import useMySuspension from "@/hooks/useMySuspension";
 import usePageTitle from "@/hooks/usePageTitle";
+import { playChaChing } from "@/lib/sounds";
+import { getMyRiderEarnings } from "@/services/api";
+
+// Ghana is on UTC all year, so the day is the UTC day.
+const utcDay = (value) => new Date(value).toISOString().slice(0, 10);
+const countToday = (earnings) => earnings.filter((earning) => (
+  earning.settlement_status !== "reversed" && utcDay(earning.created_at) === utcDay(Date.now())
+)).length;
 
 function vendorName(job) {
   return job?.vendor_profile?.business_name
@@ -175,14 +186,50 @@ export default function DeliveryFeed() {
   } = useAvailableDeliveries();
 
   const isSuspended = useMySuspension();
+  const [deliveriesToday, setDeliveriesToday] = useState(0);
+  const [celebration, setCelebration] = useState(null);
+  const endCelebration = useCallback(() => setCelebration(null), []);
+
+  useEffect(() => {
+    let isMounted = true;
+    getMyRiderEarnings()
+      .then((earnings) => {
+        if (isMounted) setDeliveriesToday(countToday(earnings));
+      })
+      // The count is a bonus, so the jobs page works without it.
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const handleCompleted = async (order) => {
+    playChaChing();
+    const [earnings] = await Promise.all([
+      getMyRiderEarnings().catch(() => []),
+      refresh({ quiet: true }),
+    ]);
+    const earning = earnings.find((row) => row.order_id === order.id);
+    const count = countToday(earnings);
+    if (count > 0) setDeliveriesToday(count);
+    setCelebration({ id: order.id, earnedMc: earning ? Number(earning.net_amount_mc) : null, deliveriesToday: count });
+  };
+
+  const celebrationView = celebration ? (
+    <DeliveryCelebration
+      key={celebration.id}
+      earnedMc={celebration.earnedMc}
+      deliveriesToday={celebration.deliveriesToday}
+      onDone={endCelebration}
+    />
+  ) : null;
 
   if (activeOrder) {
     return (
-      <ActiveRoute
-        order={activeOrder}
-        onRefresh={refresh}
-        onCompleted={() => refresh({ quiet: true })}
-      />
+      <>
+        <ActiveRoute key={activeOrder.id} order={activeOrder} onRefresh={refresh} onCompleted={handleCompleted} />
+        {celebrationView}
+      </>
     );
   }
 
@@ -196,7 +243,10 @@ export default function DeliveryFeed() {
                 <p className="text-xs font-black uppercase tracking-[0.28em] text-orange-300">
                   ChopBox Rider
                 </p>
-                <RiderThemeToggle onDark />
+                <div className="flex items-center gap-2">
+                  <SoundToggle onDark />
+                  <RiderThemeToggle onDark />
+                </div>
               </div>
               <h1 className="mt-3 text-4xl font-black tracking-tight md:text-6xl">
                 Available Jobs
@@ -204,6 +254,11 @@ export default function DeliveryFeed() {
               <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400 md:text-base">
                 Pick up ready orders from campus kitchens and keep the full delivery fee.
               </p>
+              {deliveriesToday > 0 ? (
+                <p className="mt-4 inline-flex rounded-full bg-white px-4 py-1.5 text-sm font-black text-zinc-950">
+                  {deliveriesLabel(deliveriesToday)}
+                </p>
+              ) : null}
             </div>
             <div className="grid grid-cols-2 gap-2 sm:flex">
               <Link
@@ -280,6 +335,7 @@ export default function DeliveryFeed() {
           </div>
         ) : null}
       </section>
+      {celebrationView}
     </main>
   );
 }

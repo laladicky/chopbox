@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { playNewOrderChime } from "@/lib/sounds";
 import { supabase } from "@/lib/supabase";
 import { cancelOrder, getVendorOrders, updateOrderStatus } from "@/services/api";
 
@@ -15,29 +16,6 @@ function isActiveKdsOrder(order) {
   return ACTIVE_KDS_STATUSES.has(order?.status);
 }
 
-function playNewOrderTone() {
-  try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-
-    const context = new AudioContext();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(880, context.currentTime);
-    gain.gain.setValueAtTime(0.001, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.28);
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-    oscillator.start();
-    oscillator.stop(context.currentTime + 0.3);
-  } catch {
-    // Audio is best-effort and may be blocked until the vendor interacts with the page.
-  }
-}
-
 function orderLabel(order) {
   return order?.order_code ? `#${order.order_code}` : `#${String(order?.id ?? "").slice(0, 8).toUpperCase()}`;
 }
@@ -47,6 +25,7 @@ export default function useKDSOrders(vendorProfileId) {
   const [isLoading, setIsLoading] = useState(Boolean(vendorProfileId));
   const [error, setError] = useState(null);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [newOrderIds, setNewOrderIds] = useState(() => new Set());
   const refreshRef = useRef(null);
 
   const refreshOrders = useCallback(async () => {
@@ -127,7 +106,8 @@ export default function useKDSOrders(vendorProfileId) {
               return [...currentOrders, nextOrder];
             });
             toast.success(`New order received: ${orderLabel(nextOrder)}`);
-            playNewOrderTone();
+            playNewOrderChime();
+            setNewOrderIds((ids) => new Set(ids).add(nextOrder.id));
           }
 
           try {
@@ -147,6 +127,10 @@ export default function useKDSOrders(vendorProfileId) {
         },
         async (payload) => {
           const nextOrder = payload.new;
+
+          if (nextOrder.status === "picked_up") {
+            toast(`Sent off! ${orderLabel(nextOrder)}`);
+          }
 
           setOrders((currentOrders) => {
             if (!isActiveKdsOrder(nextOrder)) {
@@ -244,6 +228,7 @@ export default function useKDSOrders(vendorProfileId) {
     isLoading,
     error,
     updatingOrderId,
+    newOrderIds,
     refreshOrders,
     advanceOrderStatus,
     cancelKitchenOrder,

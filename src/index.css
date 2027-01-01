@@ -136,3 +136,31 @@
     @apply border border-transparent transition-all duration-300 hover:border-primary/20 hover:shadow-lg;
   }
 }
+
+/* Rider delivery celebration and new kitchen orders. */
+@keyframes cbx-confetti {
+  from { transform: translate(-50%, -50%); opacity: 1; }
+  70% { opacity: 1; }
+  to { transform: translate(var(--x), calc(var(--y) + 60px)) rotate(var(--spin)); opacity: 0; }
+}
+
+@keyframes cbx-float-up {
+  0% { transform: translateY(24px) scale(0.9); opacity: 0; }
+  12%, 75% { transform: none; opacity: 1; }
+  100% { transform: translateY(-60px); opacity: 0; }
+}
+
+@keyframes cbx-new-order {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(113 113 122 / 0); }
+  50% { box-shadow: 0 0 0 8px rgb(113 113 122 / 0.55); }
+}
+
+.cbx-confetti { animation: cbx-confetti 1.3s cubic-bezier(0.15, 0.7, 0.4, 1) both; }
+.cbx-float-up { animation: cbx-float-up 2.8s ease-out both; }
+.cbx-new-order { animation: cbx-new-order 1s ease-in-out 6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cbx-confetti,
+  .cbx-float-up { animation: none; }
+  .cbx-new-order { animation: none; outline: 4px solid #71717a; }
+}

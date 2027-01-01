@@ -1,17 +1,18 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
-  ArrowRight,
-  CheckCircle2,
   Clock3,
   MapPin,
   Navigation,
   PackageCheck,
   Phone,
-  RefreshCw,
 } from "lucide-react";
+import SoundToggle from "@/components/SoundToggle";
 import RiderThemeToggle from "@/components/rider/RiderThemeToggle";
+import SlideToConfirm from "@/components/rider/SlideToConfirm";
 import { confirmDelivery, confirmOrderPickup, transitionOrder } from "@/services/api";
+
+const INPUT_CLASS = "mb-3 h-14 w-full rounded-2xl border border-zinc-300 bg-white px-4 text-lg font-black tracking-wide text-zinc-950 outline-none transition focus:border-zinc-950 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus:border-white";
 
 function displayCode(order) {
   return order?.order_code || `CBX-${String(order?.id ?? "").slice(0, 8).toUpperCase()}`;
@@ -68,9 +69,7 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
   const isPickupStep = order?.status === "rider_assigned";
   const phone = order?.student_profile?.phone;
 
-  const handleConfirmPickup = async (event) => {
-    event.preventDefault();
-
+  const handleConfirmPickup = async () => {
     const normalizedCode = orderCode.trim().toUpperCase();
 
     if (!normalizedCode) {
@@ -107,9 +106,7 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
     }
   };
 
-  const handleConfirmDelivery = async (event) => {
-    event.preventDefault();
-
+  const handleConfirmDelivery = async () => {
     const normalizedPin = studentPin.trim();
 
     if (!normalizedPin) {
@@ -138,10 +135,10 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
         },
       });
 
-      toast.success("Delivery confirmed. Nice run.");
       setStudentPin("");
-      onCompleted?.();
-      await onRefresh?.({ quiet: true });
+      // Clears any earlier "wrong PIN" message.
+      toast.dismiss();
+      await onCompleted?.(order);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Delivery confirmation failed.");
     } finally {
@@ -152,7 +149,7 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
   if (!order) return null;
 
   return (
-    <section className="min-h-screen bg-zinc-50 px-4 py-5 text-zinc-950 dark:bg-zinc-950 dark:text-white sm:px-6 lg:px-8">
+    <section className="min-h-screen bg-zinc-50 px-4 pb-60 pt-5 text-zinc-950 dark:bg-zinc-950 dark:text-white sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-5xl flex-col gap-5">
         <header className="flex flex-col gap-4 rounded-[2rem] border border-zinc-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04] shadow-xl shadow-zinc-950/5 backdrop-blur dark:shadow-2xl dark:shadow-black/30 md:flex-row md:items-center md:justify-between">
           <div>
@@ -160,7 +157,10 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
               <p className="text-xs font-black uppercase tracking-[0.28em] text-orange-600 dark:text-orange-300">
                 Active Route
               </p>
-              <RiderThemeToggle />
+              <div className="flex items-center gap-2">
+                <SoundToggle />
+                <RiderThemeToggle />
+              </div>
             </div>
             <h1 className="mt-2 text-4xl font-black tracking-tight md:text-6xl">
               #{displayCode(order)}
@@ -253,58 +253,68 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
           </div>
         </div>
 
-        {isPickupStep ? (
-          <form onSubmit={handleConfirmPickup} className="sticky bottom-4 rounded-[2rem] border border-zinc-200 bg-white/95 p-4 shadow-2xl shadow-zinc-950/10 dark:border-white/10 dark:bg-zinc-900/95 dark:shadow-black/40 backdrop-blur">
-            <label className="block">
-              <span className="mb-2 block text-xs font-black uppercase tracking-[0.2em] text-zinc-500">
-                Vendor Order Code
-              </span>
-              <input
-                value={orderCode}
-                onChange={(event) => setOrderCode(event.target.value)}
-                placeholder="CBX-000025"
-                className="h-14 w-full rounded-2xl border border-zinc-300 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-950 text-lg font-black uppercase tracking-wide text-zinc-950 outline-none dark:text-white transition focus:border-orange-400"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={isConfirmingPickup}
-              className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 text-sm font-black uppercase tracking-[0.18em] text-white transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 dark:disabled:bg-zinc-800"
-            >
-              {isConfirmingPickup ? <RefreshCw className="size-4 animate-spin" /> : <PackageCheck className="size-4" />}
-              Confirm Pickup
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleConfirmDelivery} className="sticky bottom-4 rounded-[2rem] border border-zinc-200 bg-white/95 p-4 shadow-2xl shadow-zinc-950/10 dark:border-white/10 dark:bg-zinc-900/95 dark:shadow-black/40 backdrop-blur">
-            <label className="block">
-              <span className="mb-2 block text-xs font-black uppercase tracking-[0.2em] text-zinc-500">
-                Student PIN
-              </span>
-              <input
-                value={studentPin}
-                onChange={(event) => setStudentPin(event.target.value)}
-                placeholder="Enter delivery PIN"
-                className="h-14 w-full rounded-2xl border border-zinc-300 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-950 text-lg font-black tracking-wide text-zinc-950 outline-none dark:text-white transition focus:border-emerald-400"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={isConfirmingDelivery}
-              className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 text-sm font-black uppercase tracking-[0.18em] text-white transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 dark:disabled:bg-zinc-800"
-            >
-              {isConfirmingDelivery ? <RefreshCw className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
-              Confirm Delivery
-              <ArrowRight className="size-4" />
-            </button>
-          </form>
-        )}
-
         <div className="flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-white/[0.03] px-4 py-3 text-xs font-semibold text-zinc-500">
           <Clock3 className="size-4" />
           Keep this screen open. Live order status changes sync automatically.
         </div>
       </div>
+
+      <form
+        onSubmit={(event) => {
+          // Enter on the keyboard only closes it. Confirming takes the slider.
+          event.preventDefault();
+          document.activeElement?.blur();
+        }}
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-white/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 backdrop-blur dark:border-white/10 dark:bg-zinc-900/95"
+      >
+        <div className="mx-auto max-w-xl">
+          {isPickupStep ? (
+            <>
+              <label className="block">
+                <span className="mb-2 block text-sm font-black">Vendor order code</span>
+                <input
+                  value={orderCode}
+                  onChange={(event) => setOrderCode(event.target.value)}
+                  placeholder="CBX-000025"
+                  autoComplete="off"
+                  className={`${INPUT_CLASS} uppercase`}
+                />
+              </label>
+              <SlideToConfirm
+                key="pickup"
+                label="Slide to confirm pickup"
+                disabledLabel="Enter the order code"
+                busyLabel="Confirming pickup"
+                disabled={!orderCode.trim()}
+                isBusy={isConfirmingPickup}
+                onConfirm={handleConfirmPickup}
+              />
+            </>
+          ) : (
+            <>
+              <label className="block">
+                <span className="mb-2 block text-sm font-black">Student's delivery PIN</span>
+                <input
+                  value={studentPin}
+                  onChange={(event) => setStudentPin(event.target.value)}
+                  placeholder="Enter delivery PIN"
+                  autoComplete="off"
+                  className={INPUT_CLASS}
+                />
+              </label>
+              <SlideToConfirm
+                key="delivery"
+                label="Slide to confirm delivery"
+                disabledLabel="Enter the student's PIN"
+                busyLabel="Confirming delivery"
+                disabled={!studentPin.trim()}
+                isBusy={isConfirmingDelivery}
+                onConfirm={handleConfirmDelivery}
+              />
+            </>
+          )}
+        </div>
+      </form>
     </section>
   );
 }

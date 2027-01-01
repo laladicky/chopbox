@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Flame, RefreshCw, X } from "lucide-react";
+import SoundToggle from "@/components/SoundToggle";
 import useKDSOrders from "@/hooks/useKDSOrders";
 
 const columns = [
@@ -125,6 +126,7 @@ function OrderTicket({
   action,
   nextStatus,
   buttonClass,
+  isNew,
   isUpdating,
   now,
   onAdvance,
@@ -135,7 +137,7 @@ function OrderTicket({
   const displayCode = orderDisplayCode(order);
 
   return (
-    <article className="relative overflow-hidden rounded-sm border border-zinc-300 bg-yellow-50 text-zinc-950 shadow-xl shadow-black/30 transition-transform duration-200 hover:-translate-y-0.5">
+    <article className={`relative overflow-hidden rounded-sm border border-zinc-300 bg-yellow-50 text-zinc-950 shadow-xl shadow-black/30 transition-transform duration-200 hover:-translate-y-0.5 ${isNew ? "cbx-new-order" : ""}`}>
       <div className="absolute inset-x-0 top-0 h-1 bg-[repeating-linear-gradient(90deg,#18181b_0,#18181b_8px,transparent_8px,transparent_16px)] opacity-20" />
       <div className="border-b border-dashed border-zinc-400 px-4 pb-3 pt-5">
         <div className="flex items-start justify-between gap-4">
@@ -331,6 +333,7 @@ export default function KitchenDisplay() {
     isLoading,
     error,
     updatingOrderId,
+    newOrderIds,
     refreshOrders,
     advanceOrderStatus,
     cancelKitchenOrder,
@@ -404,7 +407,8 @@ export default function KitchenDisplay() {
             Kitchen Display System
           </h2>
         </div>
-        <div className="flex flex-col gap-3 md:items-end">
+        <div className="flex items-center gap-2">
+          <SoundToggle />
           <button
             type="button"
             onClick={refreshOrders}
@@ -470,6 +474,7 @@ export default function KitchenDisplay() {
 
                   return (
                     <OrderTicket
+                      isNew={newOrderIds.has(order.id) && order.status === "placed"}
                       key={order.id}
                       order={order}
                       action={action}
