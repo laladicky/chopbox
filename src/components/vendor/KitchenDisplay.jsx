@@ -405,9 +405,6 @@ export default function KitchenDisplay() {
           </h2>
         </div>
         <div className="flex flex-col gap-3 md:items-end">
-          <p className="max-w-xl text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-            Live orders sync from Supabase Realtime. Ready tickets remain visible until rider pickup moves them forward.
-          </p>
           <button
             type="button"
             onClick={refreshOrders}

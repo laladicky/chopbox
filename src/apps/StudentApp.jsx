@@ -18,10 +18,10 @@ const TermsOfUse = lazy(() => import("@/components/student/TermsOfUse"));
 
 function StudentRouteFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f6f6f3] px-4 text-zinc-950">
+    <div className="flex min-h-screen items-center justify-center bg-white px-4 text-zinc-950">
       <div className="flex flex-col items-center gap-5">
         <div className="space-y-2 text-center">
-          <p className="text-4xl font-extrabold tracking-tight text-orange-500">
+          <p className="text-4xl font-extrabold tracking-tight text-zinc-950">
             ChopBox
           </p>
           <div className="mx-auto h-2 w-40 overflow-hidden rounded-full bg-zinc-200">

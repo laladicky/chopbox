@@ -58,6 +58,11 @@
       addTag("link", { rel: "manifest", href: `/manifests/${role}.webmanifest` });
       addTag("meta", { name: "theme-color", content: "#0a0a0a" });
       addTag("meta", { name: "apple-mobile-web-app-title", content: title });
+
+      // Keeps the page white until the student loading screen appears.
+      if (role === "student") {
+        addTag("style", { textContent: "body:has(> #root:empty) { background: #ffffff; }" });
+      }
     })();
   </script>
 </head>
