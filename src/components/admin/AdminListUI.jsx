@@ -1,4 +1,7 @@
 import { RefreshCw } from "lucide-react";
+import SuspensionAction from "@/components/admin/SuspensionAction";
+
+const GREYED = "opacity-50 grayscale";
 
 export function LivePageHeader({ eyebrow, title, copy, query }) {
   return (
@@ -64,7 +67,8 @@ export function CountCell({ value, note }) {
 }
 
 // Table on wide screens, stacked cards on phones. The first column is the name.
-export function AdminList({ query, columns, emptyText }) {
+// Suspended rows are greyed out, except for the button that lifts the suspension.
+export function AdminList({ query, columns, emptyText, suspendEffect }) {
   const rows = query.data;
 
   if (!rows) {
@@ -97,14 +101,18 @@ export function AdminList({ query, columns, emptyText }) {
                   {column.label}
                 </th>
               ))}
+              <th scope="col" className="px-5 py-4"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {rows.map((row) => (
               <tr key={row.id}>
                 {columns.map((column) => (
-                  <td key={column.label} className="px-5 py-4 align-top">{column.render(row)}</td>
+                  <td key={column.label} className={`px-5 py-4 align-top ${row.suspension ? GREYED : ""}`}>{column.render(row)}</td>
                 ))}
+                <td className="px-5 py-4 text-right align-top">
+                  <SuspensionAction row={row} effect={suspendEffect} onChanged={query.refresh} />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -114,15 +122,20 @@ export function AdminList({ query, columns, emptyText }) {
       <div className="grid gap-4 md:grid-cols-2 xl:hidden">
         {rows.map((row) => (
           <article key={row.id} className="rounded-[1.75rem] border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            {nameColumn.render(row)}
-            <dl className="mt-4 divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
-              {detailColumns.map((column) => (
-                <div key={column.label} className="flex items-start justify-between gap-4 py-2.5">
-                  <dt className="text-zinc-500 dark:text-zinc-400">{column.label}</dt>
-                  <dd className="text-right">{column.render(row)}</dd>
-                </div>
-              ))}
-            </dl>
+            <div className={row.suspension ? GREYED : ""}>
+              {nameColumn.render(row)}
+              <dl className="mt-4 divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
+                {detailColumns.map((column) => (
+                  <div key={column.label} className="flex items-start justify-between gap-4 py-2.5">
+                    <dt className="text-zinc-500 dark:text-zinc-400">{column.label}</dt>
+                    <dd className="text-right">{column.render(row)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <div className="mt-4">
+              <SuspensionAction row={row} effect={suspendEffect} onChanged={query.refresh} />
+            </div>
           </article>
         ))}
       </div>
@@ -135,6 +148,13 @@ export function NameCell({ row }) {
     <div className="min-w-0">
       <p className="text-base font-black tracking-tight">{row.name}</p>
       <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{row.detail}</p>
+      {row.suspension ? (
+        <div className="mt-2 max-w-xs text-xs leading-5">
+          <StatusBadge active>Suspended</StatusBadge>
+          <p className="mt-1.5 break-words font-semibold">{row.suspension.reason}</p>
+          <p>By {row.suspension.by}, {row.suspension.at}</p>
+        </div>
+      ) : null}
     </div>
   );
 }

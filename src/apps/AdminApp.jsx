@@ -9,6 +9,7 @@ import Insights from "@/pages/admin/Insights";
 import RiderList from "@/pages/admin/RiderList";
 import RiderVerification from "@/pages/admin/RiderVerification";
 import StaffManagement from "@/pages/admin/StaffManagement";
+import StudentList from "@/pages/admin/StudentList";
 import VendorApprovals from "@/pages/admin/VendorApprovals";
 import VendorList from "@/pages/admin/VendorList";
 
@@ -27,6 +28,7 @@ export default function AdminApp() {
               <Route path="/admin/insights" element={<Insights />} />
               <Route path="/admin/vendor-list" element={<VendorList />} />
               <Route path="/admin/rider-list" element={<RiderList />} />
+              <Route path="/admin/student-list" element={<StudentList />} />
               <Route path="/admin/vendors" element={<VendorApprovals />} />
               <Route path="/admin/riders" element={<RiderVerification />} />
               <Route path="/admin/staff" element={<StaffManagement />} />

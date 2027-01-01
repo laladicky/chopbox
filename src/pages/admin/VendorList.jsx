@@ -3,6 +3,9 @@ import useLiveQuery from "@/hooks/useLiveQuery";
 import usePageTitle from "@/hooks/usePageTitle";
 import { getAdminVendorList } from "@/services/adminOverview";
 
+const SUSPEND_EFFECT =
+  "Students will see them greyed out and can't order from them. Orders already in their kitchen can still be finished.";
+
 const columns = [
   { label: "Vendor", render: (row) => <NameCell row={row} /> },
   { label: "Approval", render: (row) => <StatusBadge active={row.isApproved}>{row.approval}</StatusBadge> },
@@ -46,7 +49,7 @@ export default function VendorList() {
         query={query}
       />
       <LoadError query={query} />
-      <AdminList query={query} columns={columns} emptyText="No vendors have signed up yet." />
+      <AdminList query={query} columns={columns} emptyText="No vendors have signed up yet." suspendEffect={SUSPEND_EFFECT} />
     </div>
   );
 }

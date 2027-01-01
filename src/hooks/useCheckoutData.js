@@ -4,10 +4,12 @@ import {
   getVendorMenuItems,
   placeOrder,
 } from "@/services/api";
+import { getSuspendedVendorIds } from "@/services/suspensions";
 
 export function useCheckoutData(vendorProfileId) {
   const [menuItems, setMenuItems] = useState([]);
   const [dropoffLocations, setDropoffLocations] = useState([]);
+  const [isVendorSuspended, setIsVendorSuspended] = useState(false);
   const [isLoading, setIsLoading] = useState(Boolean(vendorProfileId));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
@@ -21,13 +23,15 @@ export function useCheckoutData(vendorProfileId) {
       setError(null);
 
       try {
-        const [items, locations] = await Promise.all([
+        const [items, locations, suspendedIds] = await Promise.all([
           getVendorMenuItems(vendorProfileId),
           getDropoffLocations(),
+          getSuspendedVendorIds(),
         ]);
 
         setMenuItems((items || []).filter((item) => item.is_active !== false));
         setDropoffLocations(locations || []);
+        setIsVendorSuspended(suspendedIds.has(vendorProfileId));
       } catch (err) {
         setError(err.message || "Unable to load checkout data.");
       } finally {
@@ -87,6 +91,7 @@ export function useCheckoutData(vendorProfileId) {
   return {
     menuItems,
     dropoffLocations,
+    isVendorSuspended,
     isLoading,
     isSubmitting,
     error,

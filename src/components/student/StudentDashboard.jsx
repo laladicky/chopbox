@@ -86,10 +86,17 @@ function HeroSlideshow({ images }) {
 }
 
 function VendorCard({ vendor, index }) {
+  const isSuspended = vendor.isSuspended;
+  const Card = isSuspended ? "div" : "a";
+
   return (
-    <a
-      href={`/checkout/${vendor.id}`}
-      className="group overflow-hidden rounded-[1.75rem] border border-zinc-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-zinc-300 hover:shadow-2xl hover:shadow-zinc-950/10 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700 dark:hover:shadow-black/30"
+    <Card
+      {...(isSuspended ? { "aria-disabled": true } : { href: `/checkout/${vendor.id}` })}
+      className={`overflow-hidden rounded-[1.75rem] border border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 ${
+        isSuspended
+          ? "cursor-not-allowed opacity-50 grayscale"
+          : "group transition duration-300 hover:-translate-y-1 hover:border-zinc-300 hover:shadow-2xl hover:shadow-zinc-950/10 dark:hover:border-zinc-700 dark:hover:shadow-black/30"
+      }`}
     >
       <div className="relative aspect-video overflow-hidden bg-zinc-100 dark:bg-zinc-800">
         <VendorImage imageUrl={vendor.imageUrl} name={vendor.businessName} index={index} />
@@ -98,12 +105,12 @@ function VendorCard({ vendor, index }) {
         </span>
         <span
           className={`absolute right-3 top-3 rounded-full px-3 py-1.5 text-xs font-black shadow-sm backdrop-blur-md ${
-            vendor.isOpen
+            vendor.isOpen && !isSuspended
               ? "bg-emerald-400 text-zinc-950"
               : "bg-zinc-950/75 text-white"
           }`}
         >
-          {vendor.isOpen ? "Open" : "Closed"}
+          {isSuspended ? "Unavailable" : vendor.isOpen ? "Open" : "Closed"}
         </span>
       </div>
 
@@ -125,12 +132,12 @@ function VendorCard({ vendor, index }) {
             </p>
           </div>
           <span className="inline-flex items-center gap-1 text-sm font-semibold text-zinc-950 dark:text-white">
-            View Menu
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+            {isSuspended ? "Not taking orders" : "View Menu"}
+            {isSuspended ? null : <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />}
           </span>
         </div>
       </div>
-    </a>
+    </Card>
   );
 }
 
@@ -214,7 +221,7 @@ export default function StudentDashboard() {
             </p>
           </div>
           <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-zinc-500 shadow-sm dark:bg-zinc-900 dark:text-zinc-400">
-            {filteredVendors.length} live
+            {filteredVendors.filter((vendor) => !vendor.isSuspended).length} live
           </span>
         </div>
 

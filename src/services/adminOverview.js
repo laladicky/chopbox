@@ -1,4 +1,4 @@
-// Read-only queries behind the admin dashboard and the Vendors / Riders lists.
+// Read-only queries behind the admin dashboard and the Vendors / Riders / Students lists.
 // Nothing in this file writes to the database.
 import { supabase } from "../lib/supabase.js";
 import { isAdminDelayedOrder } from "./api.js";
@@ -40,7 +40,7 @@ function fetchOrdersInProgress() {
   return fetchAll("orders in progress", () =>
     supabase
       .from("orders")
-      .select("id, vendor_profile_id, rider_profile_id, status, scheduled_for, placed_at, accepted_at, ready_at, picked_up_at")
+      .select("id, student_profile_id, vendor_profile_id, rider_profile_id, status, scheduled_for, placed_at, accepted_at, ready_at, picked_up_at")
       .not("status", "in", `(${FINISHED_ORDER_STATUSES.join(",")})`)
       .order("id"),
   );
@@ -50,9 +50,31 @@ function fetchOpenIssues() {
   return fetchAll("open complaints", () =>
     supabase
       .from("order_issues")
-      .select("id, vendor_profile_id, rider_profile_id")
+      .select("id, reported_by_profile_id, vendor_profile_id, rider_profile_id")
       .in("status", OPEN_ISSUE_STATUSES)
       .order("id"),
+  );
+}
+
+// Active suspensions by account, with who did it, when and why.
+async function fetchSuspensions() {
+  const rows = await fetchAll("suspensions", () =>
+    supabase
+      .from("account_suspensions")
+      .select("profile_id, reason, suspended_at, admin:profiles!account_suspensions_suspended_by_fkey(full_name, business_name, username)")
+      .is("lifted_at", null)
+      .order("profile_id"),
+  );
+
+  return new Map(
+    rows.map((row) => [
+      row.profile_id,
+      {
+        reason: row.reason,
+        by: row.admin?.full_name || row.admin?.business_name || row.admin?.username || "an admin",
+        at: new Date(row.suspended_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }),
+      },
+    ]),
   );
 }
 
@@ -96,6 +118,17 @@ function startOfTodayInGhana() {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
 }
 
+async function fetchOpenVendorCount() {
+  const [openVendors, suspensions] = await Promise.all([
+    fetchAll("open vendors", () =>
+      supabase.from("vendors").select("profile_id").eq("is_approved", true).eq("is_open", true).order("profile_id"),
+    ),
+    fetchSuspensions(),
+  ]);
+
+  return openVendors.filter((row) => !suspensions.has(row.profile_id)).length;
+}
+
 export async function getAdminDashboardNumbers() {
   const [
     ordersToday,
@@ -115,7 +148,7 @@ export async function getAdminDashboardNumbers() {
     fetchCount("payouts waiting", "payout_requests", "id", (query) => query.eq("status", "requested")),
     fetchCount("approved payouts", "payout_requests", "id", (query) => query.eq("status", "approved")),
     fetchCount("failed top-ups", "payment_transactions", "id", (query) => query.eq("status", "failed")),
-    fetchCount("open vendors", "vendors", "profile_id", (query) => query.eq("is_approved", true).eq("is_open", true)),
+    fetchOpenVendorCount(),
     fetchCount("approved vendors", "vendors", "profile_id", (query) => query.eq("is_approved", true)),
     fetchCount("online riders", "riders", "profile_id", (query) => query.eq("is_verified", true).eq("is_online", true)),
     fetchCount("verified riders", "riders", "profile_id", (query) => query.eq("is_verified", true)),
@@ -156,7 +189,7 @@ function byName(left, right) {
 }
 
 export async function getAdminVendorList() {
-  const [profiles, statuses, orders, issues, payouts, limits] = await Promise.all([
+  const [profiles, statuses, orders, issues, payouts, limits, suspensions] = await Promise.all([
     fetchAll("vendor profiles", () =>
       supabase.from("profiles").select("id, business_name, full_name, campus, phone").eq("role", "vendor").order("id"),
     ),
@@ -177,6 +210,7 @@ export async function getAdminVendorList() {
         .order("id"),
     ),
     fetchLimits(),
+    fetchSuspensions(),
   ]);
 
   const ordersByVendor = countBy(orders, "vendor_profile_id");
@@ -197,6 +231,7 @@ export async function getAdminVendorList() {
       const ownLimit = status ? Number(status.max_active_orders ?? 6) : limits.vendor;
       return {
         id: profile.id,
+        suspension: suspensions.get(profile.id) ?? null,
         name: profile.business_name || profile.full_name || "Unnamed kitchen",
         detail: [profile.campus, profile.phone].filter(Boolean).join(" · ") || "No contact details",
         approval: status?.is_approved ? "Approved" : status?.rejected_at ? "Rejected" : "Not approved",
@@ -215,7 +250,7 @@ export async function getAdminVendorList() {
 }
 
 export async function getAdminRiderList() {
-  const [profiles, statuses, orders, issues, limits] = await Promise.all([
+  const [profiles, statuses, orders, issues, limits, suspensions] = await Promise.all([
     fetchAll("rider profiles", () =>
       supabase.from("profiles").select("id, full_name, username, campus, phone").eq("role", "rider").order("id"),
     ),
@@ -228,6 +263,7 @@ export async function getAdminRiderList() {
     fetchOrdersInProgress(),
     fetchOpenIssues(),
     fetchLimits(),
+    fetchSuspensions(),
   ]);
 
   const jobsByRider = countBy(orders.filter((order) => RIDER_LOAD_STATUSES.has(order.status)), "rider_profile_id");
@@ -238,6 +274,7 @@ export async function getAdminRiderList() {
       const ownLimit = status ? Number(status.max_active_orders ?? 2) : limits.rider;
       return {
         id: profile.id,
+        suspension: suspensions.get(profile.id) ?? null,
         name: profile.full_name || profile.username || "Unnamed rider",
         detail: [profile.campus, profile.phone].filter(Boolean).join(" · ") || "No contact details",
         verification: status?.is_verified ? "Verified" : status?.rejected_at ? "Rejected" : "Not verified",
@@ -249,5 +286,31 @@ export async function getAdminRiderList() {
         openComplaints: issuesByRider.get(profile.id) ?? 0,
       };
     })
+    .sort(byName);
+}
+
+export async function getAdminStudentList() {
+  const [profiles, orders, issues, suspensions] = await Promise.all([
+    fetchAll("students", () =>
+      supabase.from("profiles").select("id, full_name, username, campus, phone, created_at").eq("role", "student").order("id"),
+    ),
+    fetchOrdersInProgress(),
+    fetchOpenIssues(),
+    fetchSuspensions(),
+  ]);
+
+  const ordersByStudent = countBy(orders, "student_profile_id");
+  const issuesByStudent = countBy(issues, "reported_by_profile_id");
+
+  return profiles
+    .map((profile) => ({
+      id: profile.id,
+      suspension: suspensions.get(profile.id) ?? null,
+      name: profile.full_name || profile.username || "Unnamed student",
+      detail: [profile.campus, profile.phone].filter(Boolean).join(" · ") || "No contact details",
+      joined: new Date(profile.created_at).toLocaleDateString([], { dateStyle: "medium" }),
+      ordersInProgress: ordersByStudent.get(profile.id) ?? 0,
+      openComplaints: issuesByStudent.get(profile.id) ?? 0,
+    }))
     .sort(byName);
 }

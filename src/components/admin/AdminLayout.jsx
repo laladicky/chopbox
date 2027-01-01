@@ -4,6 +4,7 @@ import {
   Bike,
   ChartColumn,
   ChefHat,
+  GraduationCap,
   LayoutDashboard,
   LogOut,
   Shield,
@@ -34,6 +35,11 @@ const baseNavItems = [
     label: "Riders",
     to: "/admin/rider-list",
     icon: Bike,
+  },
+  {
+    label: "Students",
+    to: "/admin/student-list",
+    icon: GraduationCap,
   },
   {
     label: "Vendor Approvals",

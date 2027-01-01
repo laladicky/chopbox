@@ -3,6 +3,9 @@ import useLiveQuery from "@/hooks/useLiveQuery";
 import usePageTitle from "@/hooks/usePageTitle";
 import { getAdminRiderList } from "@/services/adminOverview";
 
+const SUSPEND_EFFECT =
+  "They go offline and can't claim new jobs. A delivery they're already carrying can still be finished.";
+
 const columns = [
   { label: "Rider", render: (row) => <NameCell row={row} /> },
   { label: "Verification", render: (row) => <StatusBadge active={row.isVerified}>{row.verification}</StatusBadge> },
@@ -37,7 +40,7 @@ export default function RiderList() {
         query={query}
       />
       <LoadError query={query} />
-      <AdminList query={query} columns={columns} emptyText="No riders have signed up yet." />
+      <AdminList query={query} columns={columns} emptyText="No riders have signed up yet." suspendEffect={SUSPEND_EFFECT} />
     </div>
   );
 }
