@@ -139,15 +139,6 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
     });
   };
 
-  const handleMenuItemTap = (item) => {
-    if (hasAddons(item)) {
-      setBuilderItem(item);
-      return;
-    }
-
-    upsertCartLine({ item });
-  };
-
   const handleBuilderAddToCart = ({ item, selectedAddons, unitPrice }) => {
     upsertCartLine({ item, selectedAddons, unitPrice });
     setBuilderItem(null);
@@ -269,7 +260,7 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
                   <div key={item.id} className="flex items-center justify-between gap-4 rounded-2xl p-1 transition hover:bg-zinc-50">
                     <button
                       type="button"
-                      onClick={() => handleMenuItemTap(item)}
+                      onClick={() => setBuilderItem(item)}
                       className="min-w-0 flex-1 text-left"
                     >
                       <p className="truncate text-sm font-bold text-zinc-950">{item.name}</p>
@@ -305,7 +296,8 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
                         <span className="w-6 text-center text-sm font-black">{plainQuantity}</span>
                         <button
                           type="button"
-                          onClick={() => handleMenuItemTap(item)}
+                          onClick={() => upsertCartLine({ item })}
+                          aria-label={`Add one ${item.name}`}
                           className="flex size-9 items-center justify-center rounded-xl bg-zinc-950 text-white shadow-sm"
                         >
                           <Plus className="size-4" />

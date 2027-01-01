@@ -77,7 +77,7 @@ export default function ItemBuilderModal({ item, onClose, onAddToCart }) {
                 <div className="min-w-0">
                   <h2 className="text-2xl font-black tracking-tight">{item.name}</h2>
                   <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-                    {item.description || "Customize this plate with extras before adding it to your ticket."}
+                    {item.description || (addons.length > 0 ? "Customize this plate with extras before adding it to your ticket." : "")}
                   </p>
                 </div>
                 <div className="rounded-2xl bg-zinc-950 px-3 py-2 text-right text-white dark:bg-zinc-900">
@@ -87,45 +87,47 @@ export default function ItemBuilderModal({ item, onClose, onAddToCart }) {
               </div>
             </div>
 
-            <section>
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-zinc-400">
-                Extras & add-ons
-              </p>
-              <div className="mt-3 space-y-2">
-                {addons.map((addon) => {
-                  const key = addonKey(addon);
-                  const isSelected = selectedAddonIds.has(key);
+            {addons.length > 0 ? (
+              <section>
+                <p className="text-xs font-black uppercase tracking-[0.18em] text-zinc-400">
+                  Extras & add-ons
+                </p>
+                <div className="mt-3 space-y-2">
+                  {addons.map((addon) => {
+                    const key = addonKey(addon);
+                    const isSelected = selectedAddonIds.has(key);
 
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => toggleAddon(addon)}
-                      className={`flex min-h-16 w-full items-center justify-between gap-4 rounded-2xl border p-4 text-left transition ${
-                        isSelected
-                          ? "border-orange-300 bg-orange-50 shadow-sm dark:border-orange-400/50 dark:bg-orange-950/30"
-                          : "border-zinc-200 bg-zinc-50 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
-                      }`}
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-black">{addon.name}</span>
-                        <span className="mt-1 block text-xs font-bold text-zinc-500 dark:text-zinc-400">
-                          + {formatMc(addon.price_mc ?? addon.price)} MC
-                        </span>
-                      </span>
-                      <span className={`flex size-7 shrink-0 items-center justify-center rounded-full border transition ${
-                        isSelected
-                          ? "border-orange-500 bg-orange-500 text-white"
-                          : "border-zinc-300 bg-white text-transparent dark:border-zinc-700 dark:bg-zinc-950"
-                      }`}
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => toggleAddon(addon)}
+                        className={`flex min-h-16 w-full items-center justify-between gap-4 rounded-2xl border p-4 text-left transition ${
+                          isSelected
+                            ? "border-orange-300 bg-orange-50 shadow-sm dark:border-orange-400/50 dark:bg-orange-950/30"
+                            : "border-zinc-200 bg-zinc-50 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
+                        }`}
                       >
-                        <Check className="size-4" />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-black">{addon.name}</span>
+                          <span className="mt-1 block text-xs font-bold text-zinc-500 dark:text-zinc-400">
+                            + {formatMc(addon.price_mc ?? addon.price)} MC
+                          </span>
+                        </span>
+                        <span className={`flex size-7 shrink-0 items-center justify-center rounded-full border transition ${
+                          isSelected
+                            ? "border-orange-500 bg-orange-500 text-white"
+                            : "border-zinc-300 bg-white text-transparent dark:border-zinc-700 dark:bg-zinc-950"
+                        }`}
+                        >
+                          <Check className="size-4" />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
           </div>
         </div>
 
