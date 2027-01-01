@@ -26,7 +26,7 @@ const KITCHENS = {
 const STEPS = [
   {
     title: "Top up",
-    text: "Add money with mobile money. GH₵ 1 gives you 1 Meal Credit.",
+    text: "Add money with mobile money. You get Meal Credits (MC): 1 MC = 1 GHS.",
     icon: Smartphone,
   },
   {
@@ -71,9 +71,10 @@ function getPortalUrl(subdomain) {
   return `${protocol}//${subdomain}.chopbox.club`;
 }
 
-function formatCedis(value) {
+// 1 MC = 1 GHS, so the same number is right for both.
+function formatMc(value) {
   const amount = Number(value);
-  return `GH₵ ${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
+  return `${Number.isInteger(amount) ? amount : amount.toFixed(2)} MC`;
 }
 
 function getInitialTheme() {
@@ -161,7 +162,7 @@ function DishCard({ dish, isPicked, onToggle }) {
         <h3>{dish.name}</h3>
         <span className="k">{dish.kitchen}</span>
         {dish.detail ? <span className="k">{dish.detail}</span> : null}
-        <span className="pr">{formatCedis(dish.price)}</span>
+        <span className="pr">{formatMc(dish.price)}</span>
         <button
           type="button"
           className={isPicked ? "add on" : "add"}
@@ -199,12 +200,12 @@ function PhoneScreen({ step, amount, order, onStep }) {
       <>
         <div className="scr-top">
           Top up
-          <b>{formatCedis(amount)}</b>
+          <b>{formatMc(amount)}</b>
           <span>with mobile money</span>
         </div>
         <div className="scr-body">
-          <div className="pill"><span>You pay</span><b>{formatCedis(amount)}</b></div>
-          <div className="pill"><span>You get</span><b>{amount} Meal Credits</b></div>
+          <div className="pill"><span>You pay</span><b>GH₵ {amount}</b></div>
+          <div className="pill"><span>You get</span><b>{formatMc(amount)}</b></div>
           <button type="button" className="btn" onClick={() => onStep(1)}>Lock it for food</button>
         </div>
       </>
@@ -216,8 +217,8 @@ function PhoneScreen({ step, amount, order, onStep }) {
       <>
         <div className="scr-top">
           Locked for food
-          <b>{formatCedis(amount)}</b>
-          <span>{amount} Meal Credits</span>
+          <b>{formatMc(amount)}</b>
+          <span>Meal Credits</span>
         </div>
         <div className="scr-body">
           <div className="pill okk"><span>Not tied to one kitchen</span><Check className="size-4" /></div>
@@ -232,12 +233,12 @@ function PhoneScreen({ step, amount, order, onStep }) {
     <>
       <div className="scr-top">
         {order ? "Left after this order" : "Ready to spend"}
-        <b>{formatCedis(Math.max(amount - (order?.total ?? 0), 0))}</b>
+        <b>{formatMc(Math.max(amount - (order?.total ?? 0), 0))}</b>
         <span>still locked for food</span>
       </div>
       <div className="scr-body">
         {order ? (
-          <div className="pill"><span>{order.label}</span><b>{formatCedis(order.total)}</b></div>
+          <div className="pill"><span>{order.label}</span><b>{formatMc(order.total)}</b></div>
         ) : null}
         <div className="pill"><span>1. Kitchen cooks it</span></div>
         <div className="pill"><span>2. Rider picks it up</span></div>
@@ -289,8 +290,17 @@ export default function LandingPage() {
 
   const slide = (direction) => {
     const row = rowRef.current;
-    const cardWidth = row?.querySelector(".food")?.offsetWidth ?? 300;
-    row?.scrollBy({ left: direction * (cardWidth + 16), behavior: "smooth" });
+    if (!row) return;
+
+    const cardWidth = row.querySelector(".food")?.offsetWidth ?? 300;
+    const end = row.scrollWidth - row.clientWidth;
+    let target = row.scrollLeft + direction * (cardWidth + 16);
+
+    // Past either end, wrap around so the arrows always do something.
+    if (direction > 0 && row.scrollLeft >= end - 8) target = 0;
+    if (direction < 0 && row.scrollLeft <= 8) target = end;
+
+    row.scrollTo({ left: target, behavior: "smooth" });
   };
 
   return (
@@ -343,12 +353,12 @@ export default function LandingPage() {
               })}
               {heroDishes.map((dish, index) => (
                 <div key={dish.id} className={`tag tag-${index === 0 ? "a" : "b"}`}>
-                  <b>{dish.name} · {formatCedis(dish.price)}</b>
+                  <b>{dish.name} · {formatMc(dish.price)}</b>
                   {dish.kitchen}
                 </div>
               ))}
               <div className="tag tag-lock">
-                <b><i />{formatCedis(amount)} locked</b>
+                <b><i />{formatMc(amount)} locked</b>
                 Only for food
               </div>
             </div>
@@ -360,7 +370,7 @@ export default function LandingPage() {
             <div className="sect-h">
               <div>
                 <h2>What's cooking on campus</h2>
-                <p>Tap + to see how far your food money goes.</p>
+                <p>Prices are in Meal Credits. <b>1 MC = 1 GHS.</b></p>
               </div>
               <div className="arrows">
                 <button type="button" className="round" aria-label="Previous cards" onClick={() => slide(-1)}>
@@ -436,14 +446,15 @@ export default function LandingPage() {
                   max="600"
                   step="10"
                   value={amount}
-                  aria-valuetext={formatCedis(amount)}
+                  aria-valuetext={formatMc(amount)}
                   onChange={(event) => setAmount(Number(event.target.value))}
                 />
                 <div>
-                  <b>{formatCedis(amount)}</b>
+                  <b>{formatMc(amount)}</b>
+                  <span>costs GH₵ {amount}</span>
                   {plates > 0 ? (
                     <span>
-                      {plates} {plates === 1 ? "plate" : "plates"} of {cheapest.name} at {formatCedis(cheapest.price)}
+                      {plates} {plates === 1 ? "plate" : "plates"} of {cheapest.name} at {formatMc(cheapest.price)}
                     </span>
                   ) : null}
                 </div>
@@ -506,14 +517,14 @@ export default function LandingPage() {
         <p aria-live="polite">
           {picked.length > 0 ? (
             <>
-              <b>{picked.length} {picked.length === 1 ? "dish" : "dishes"} · {formatCedis(pickedTotal)}</b>
+              <b>{picked.length} {picked.length === 1 ? "dish" : "dishes"} · {formatMc(pickedTotal)}</b>
               {left >= 0
-                ? `${formatCedis(left)} left of ${formatCedis(amount)}`
-                : `${formatCedis(-left)} over your ${formatCedis(amount)}`}
+                ? `${formatMc(left)} left of ${formatMc(amount)}`
+                : `${formatMc(-left)} over your ${formatMc(amount)}`}
             </>
           ) : (
             <>
-              <b>{formatCedis(amount)} for food</b>
+              <b>{formatMc(amount)} for food</b>
               Tap + on a dish
             </>
           )}
