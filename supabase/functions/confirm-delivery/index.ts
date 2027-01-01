@@ -18,6 +18,11 @@ Deno.serve(async (request) => {
       p_actor_profile_id: user.id,
     });
 
+    // A wrong PIN is returned, not raised, so the database can keep the attempt count.
+    if (result?.pin_rejected) {
+      return jsonResponse({ error: result.message ?? "Delivery PIN is incorrect." }, 400);
+    }
+
     try {
       const order = await getOrderPushContext(payload.p_order_id);
 
