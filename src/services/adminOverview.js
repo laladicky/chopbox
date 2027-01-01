@@ -5,13 +5,14 @@ import { isAdminDelayedOrder } from "./api.js";
 
 const PAGE_SIZE = 1000;
 const FINISHED_ORDER_STATUSES = ["delivered", "cancelled", "rejected", "delivery_failed", "refunded"];
-const OPEN_ISSUE_STATUSES = ["open", "in_review"];
+export const FINISHED_EXCEPT_FAILED = FINISHED_ORDER_STATUSES.filter((status) => status !== "delivery_failed");
+export const OPEN_ISSUE_STATUSES = ["open", "in_review"];
 
 // Same statuses the backend counts against each limit (place_order / rider batching).
 const VENDOR_LOAD_STATUSES = new Set(["placed", "accepted", "preparing", "ready_for_pickup", "rider_assigned"]);
 const RIDER_LOAD_STATUSES = new Set(["rider_assigned", "picked_up", "in_transit"]);
 
-function assertOk(result, label) {
+export function assertOk(result, label) {
   if (result.error) {
     throw new Error(result.error.message || `Unable to load ${label}.`);
   }
@@ -93,7 +94,9 @@ function isScheduledForLater(order) {
   return Boolean(order.scheduled_for) && new Date(order.scheduled_for).getTime() > Date.now();
 }
 
-function isStuckOrder(order) {
+// Waiting too long at one step, or a failed delivery whose Meal Credits are still held until someone cancels it.
+export function isStuckOrder(order) {
+  if (order.status === "delivery_failed") return true;
   if (isScheduledForLater(order)) return false;
 
   // A scheduled order only starts waiting once its scheduled time arrives.
@@ -133,6 +136,7 @@ export async function getAdminDashboardNumbers() {
   const [
     ordersToday,
     ordersInProgress,
+    failedDeliveries,
     openComplaints,
     payoutsWaiting,
     payoutsApprovedUnpaid,
@@ -144,6 +148,7 @@ export async function getAdminDashboardNumbers() {
   ] = await Promise.all([
     fetchCount("orders today", "orders", "id", (query) => query.gte("placed_at", startOfTodayInGhana())),
     fetchOrdersInProgress(),
+    fetchCount("failed deliveries", "orders", "id", (query) => query.eq("status", "delivery_failed")),
     fetchCount("open complaints", "order_issues", "id", (query) => query.in("status", OPEN_ISSUE_STATUSES)),
     fetchCount("payouts waiting", "payout_requests", "id", (query) => query.eq("status", "requested")),
     fetchCount("approved payouts", "payout_requests", "id", (query) => query.eq("status", "approved")),
@@ -157,7 +162,7 @@ export async function getAdminDashboardNumbers() {
   return {
     ordersToday,
     ordersInProgress: ordersInProgress.length,
-    stuckOrders: ordersInProgress.filter(isStuckOrder).length,
+    stuckOrders: ordersInProgress.filter(isStuckOrder).length + failedDeliveries,
     openComplaints,
     payoutsWaiting,
     payoutsApprovedUnpaid,

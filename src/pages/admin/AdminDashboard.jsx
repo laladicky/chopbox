@@ -8,15 +8,16 @@ import { getAdminDashboardNumbers } from "@/services/adminOverview";
 const stats = [
   { key: "ordersToday", label: "Orders today", note: () => "Since midnight, Ghana time" },
   { key: "ordersInProgress", label: "Orders in progress", note: () => "Placed but not finished" },
-  { key: "stuckOrders", label: "Stuck orders", note: () => "Waiting too long at one step", needsAttention: true },
-  { key: "openComplaints", label: "Open complaints", note: () => "Not yet resolved or rejected", needsAttention: true },
+  { key: "stuckOrders", label: "Stuck orders", note: () => "Waiting too long, or failed and not refunded", needsAttention: true, to: "/admin/stuck-orders" },
+  { key: "openComplaints", label: "Open complaints", note: () => "Not yet resolved or rejected", needsAttention: true, to: "/admin/complaints" },
   {
     key: "payoutsWaiting",
     label: "Payouts waiting",
     note: (data) => `To approve, plus ${data.payoutsApprovedUnpaid} approved but not paid`,
     needsAttention: true,
+    to: "/admin/payouts",
   },
-  { key: "failedTopups", label: "Failed top-ups", note: () => "All time" },
+  { key: "failedTopups", label: "Failed top-ups", note: () => "All time", to: "/admin/failed-topups" },
   {
     key: "vendorsOpen",
     label: "Vendors open now",
