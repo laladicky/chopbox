@@ -1,10 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
+import { Download } from "lucide-react";
+import { toast } from "sonner";
 import { LivePageHeader, LoadError } from "@/components/admin/AdminListUI";
 import { ChartCard, ColumnChart, EmptyChart, RankedBars } from "@/components/admin/InsightCharts";
 import useLiveQuery from "@/hooks/useLiveQuery";
 import usePageTitle from "@/hooks/usePageTitle";
 import { formatDropoffZone } from "@/lib/dropoff";
 import { WEEKDAYS, buildInsights, describePeaks, formatHour, hourRange, resolveRange } from "@/lib/insights";
+import { describeRange, downloadInsights } from "@/lib/insightsExport";
 import { getInsightData } from "@/services/adminInsights";
 
 const PRESETS = [
@@ -134,6 +137,19 @@ export default function Insights() {
     data.names,
   ), [data, deliveredOnly]);
 
+  const [isExporting, setIsExporting] = useState(false);
+
+  async function handleExport() {
+    setIsExporting(true);
+    try {
+      await downloadInsights(insights, { rangeLabel: describeRange(filters), deliveredOnly, exportedAt: new Date() });
+    } catch {
+      toast.error("Couldn't create the Excel file. Please try again.");
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-7xl">
       <LivePageHeader eyebrow="Marketing" title="Insights" copy="Who's busy, when students order, and where the food goes." query={query} />
@@ -142,10 +158,21 @@ export default function Insights() {
 
       {insights?.total ? (
         <>
-          <p className="mb-5 text-sm font-semibold">
-            {count(insights.total, "order")} from {count(insights.students, "student")}, {insights.delivered.toLocaleString()} delivered.
-            {insights.total < SMALL_SAMPLE ? " That's too few to base marketing decisions on yet." : ""}
-          </p>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm font-semibold">
+              {count(insights.total, "order")} from {count(insights.students, "student")}, {insights.delivered.toLocaleString()} delivered.
+              {insights.total < SMALL_SAMPLE ? " That's too few to base marketing decisions on yet." : ""}
+            </p>
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={isExporting}
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-zinc-950 px-4 text-sm font-black text-white transition hover:bg-zinc-700 disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-300"
+            >
+              <Download className="size-4" />
+              {isExporting ? "Exporting..." : "Export to Excel"}
+            </button>
+          </div>
           <Charts insights={insights} />
         </>
       ) : null}
