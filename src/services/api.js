@@ -2284,6 +2284,10 @@ export async function requestVendorPayout(payload = {}) {
   return invokeFunction("vendor-request-payout", payload);
 }
 
+export async function adminPayoutAction(action) {
+  return invokeFunction("process-payouts", { action });
+}
+
 export async function adminApprovePayout(payload) {
   return invokeFunction("admin-approve-payout", payload);
 }

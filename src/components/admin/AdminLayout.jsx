@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate, useOutletContext } from "react-router-dom";
 import {
   BadgeCheck,
+  Banknote,
   Bike,
   ChartColumn,
   ChefHat,
@@ -40,6 +41,11 @@ const baseNavItems = [
     label: "Students",
     to: "/admin/student-list",
     icon: GraduationCap,
+  },
+  {
+    label: "Payouts",
+    to: "/admin/payouts",
+    icon: Banknote,
   },
   {
     label: "Vendor Approvals",

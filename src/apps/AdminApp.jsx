@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import AdminLogin from "@/pages/admin/AdminLogin";
 import Insights from "@/pages/admin/Insights";
+import Payouts from "@/pages/admin/Payouts";
 import RiderList from "@/pages/admin/RiderList";
 import RiderVerification from "@/pages/admin/RiderVerification";
 import StaffManagement from "@/pages/admin/StaffManagement";
@@ -29,6 +30,7 @@ export default function AdminApp() {
               <Route path="/admin/vendor-list" element={<VendorList />} />
               <Route path="/admin/rider-list" element={<RiderList />} />
               <Route path="/admin/student-list" element={<StudentList />} />
+              <Route path="/admin/payouts" element={<Payouts />} />
               <Route path="/admin/vendors" element={<VendorApprovals />} />
               <Route path="/admin/riders" element={<RiderVerification />} />
               <Route path="/admin/staff" element={<StaffManagement />} />

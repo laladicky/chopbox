@@ -104,36 +104,74 @@ export async function createTransferRecipient(
   return recipientCode;
 }
 
-export async function initiateTransfer(
-  amount_ghs: number,
-  recipient_code: string,
-  reference: string,
-) {
+// Whether the configured key moves real money. Never returns the key itself.
+export function paystackMode() {
+  const secretKey = Deno.env.get("PAYSTACK_SECRET_KEY") ?? "";
+  if (secretKey.startsWith("sk_live_")) return "live";
+  if (secretKey.startsWith("sk_test_")) return "test";
+  return secretKey ? "unknown" : "missing";
+}
+
+// accepted: Paystack took it. refused: Paystack said no. unclear: it may or may not have gone through.
+export async function sendTransfer(amount_ghs: number, recipient_code: string, reference: string) {
   if (!Number.isFinite(amount_ghs) || amount_ghs <= 0) {
     throw new Error("amount_ghs must be a positive number");
   }
 
-  const response = await fetch(`${PAYSTACK_BASE_URL}/transfer`, {
-    method: "POST",
+  const secretKey = getPaystackSecretKey();
+
+  try {
+    const response = await fetch(`${PAYSTACK_BASE_URL}/transfer`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${secretKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        source: "balance",
+        amount: Math.round(amount_ghs * 100),
+        recipient: recipient_code,
+        reference,
+        reason: "ChopBox payout",
+        currency: "GHS",
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+    const body = await response.json();
+
+    if (response.ok && body?.status === true) {
+      return { outcome: "accepted", status: String(body?.data?.status ?? ""), message: "" };
+    }
+
+    const refused = response.status >= 400 && response.status < 500;
+    return { outcome: refused ? "refused" : "unclear", status: "", message: String(body?.message ?? `HTTP ${response.status}`) };
+  } catch (error) {
+    return { outcome: "unclear", status: "", message: error instanceof Error ? error.message : "No response" };
+  }
+}
+
+export async function verifyTransfer(reference: string) {
+  const response = await fetch(`${PAYSTACK_BASE_URL}/transfer/verify/${encodeURIComponent(reference)}`, {
     headers: {
       Authorization: `Bearer ${getPaystackSecretKey()}`,
-      "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      source: "balance",
-      amount: Math.round(amount_ghs * 100),
-      recipient: recipient_code,
-      reference,
-      reason: "ChopBox payout",
-      currency: "GHS",
-    }),
+    signal: AbortSignal.timeout(20000),
   });
-
   const body = await response.json();
+  const message = String(body?.message ?? `HTTP ${response.status}`);
 
-  if (!response.ok || body?.status !== true) {
-    throw new Error(body?.message ?? "Failed to initiate Paystack transfer");
+  if (response.ok && body?.status === true && body?.data?.status) {
+    return {
+      status: String(body.data.status).toLowerCase(),
+      amountSubunit: Number(body.data.amount),
+      message: String(body.data.reason_for_failure ?? body.data.status),
+    };
   }
 
-  return body;
+  // Only "transfer not found" means it was never sent. Bad keys and outages do not.
+  if ([400, 404].includes(response.status) && /transfer.*not found|not found.*transfer/i.test(message)) {
+    return { status: "not_found", amountSubunit: 0, message };
+  }
+
+  throw new Error(message);
 }

@@ -1,125 +1,121 @@
 import { requirePost, jsonResponse } from "../_shared/http.ts";
 import { requireAdminUser, requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createServiceRoleClient } from "../_shared/service-role.ts";
-import { createTransferRecipient, initiateTransfer } from "../_shared/paystack.ts";
+import { createTransferRecipient, paystackMode, sendTransfer, verifyTransfer } from "../_shared/paystack.ts";
 
-type PayoutRequest = {
-  id: string;
-  beneficiary_profile_id: string;
-  beneficiary_role: string;
-  total_amount_mc: number;
-  payout_reference: string | null;
-};
+// Actions:
+//   preview  who would be paid, held or rolled over. Changes nothing. The default.
+//   check    asks Paystack what happened to transfers already sent.
+//   run      prepares and sends one role's payouts. Scheduler only, and only while
+//            payout_settings.auto_send_enabled is true. The database makes every pay or hold decision.
 
-type BeneficiaryProfile = {
-  id: string;
-  role: string;
-  full_name: string | null;
-  business_name: string | null;
-  momo_network: string | null;
-  momo_number: string | null;
-  paystack_recipient_code: string | null;
-};
+type Supabase = ReturnType<typeof createServiceRoleClient>;
 
-type PayoutBalance = {
-  available_amount_ghs?: number | string;
-  reserved_amount_ghs?: number | string;
-};
+const ROLES = ["vendor", "rider"];
+// Leave a transfer alone this long before trusting "Paystack has never heard of it".
+const SETTLE_MS = 10 * 60 * 1000;
 
-function buildTransferReference(payoutRequestId: string) {
-  const compactId = payoutRequestId.replace(/-/g, "").slice(0, 24).toLowerCase();
-  return `cbxpo-${Date.now()}-${compactId}`.slice(0, 50);
+async function callRpc(supabase: Supabase, name: string, args: Record<string, unknown>) {
+  const { data, error } = await supabase.rpc(name, args);
+  if (error) throw new Error(error.message);
+  return data;
 }
 
-async function resolveActorProfileId(request: Request) {
-  const processSecret = Deno.env.get("PAYOUT_PROCESS_SECRET");
-  const providedSecret = request.headers.get("x-process-secret") ?? request.headers.get("x-cron-secret");
+async function isScheduler(request: Request, supabase: Supabase) {
+  const secret = request.headers.get("x-process-secret");
+  return Boolean(secret) && (await callRpc(supabase, "check_payout_process_secret", { p_secret: secret })) === true;
+}
 
-  if (processSecret && providedSecret === processSecret) {
-    const configuredActor = Deno.env.get("PAYOUT_ADMIN_PROFILE_ID");
+async function record(supabase: Supabase, reference: string, outcome: string, note: string) {
+  await callRpc(supabase, "record_payout_transfer", { p_reference: reference, p_outcome: outcome, p_note: note });
+  return { reference, outcome, note };
+}
 
-    if (configuredActor) {
-      return configuredActor;
+// Only an explicit answer from Paystack counts as success or failure. Anything unclear stays pending for the next check.
+async function checkTransfer(supabase: Supabase, reference: string, amountGhs: number, canTrustMissing: boolean) {
+  const result = await verifyTransfer(reference);
+
+  if (result.status === "success") {
+    if (result.amountSubunit !== Math.round(amountGhs * 100)) {
+      return record(supabase, reference, "pending", "Paystack reports a different amount. Check this payout in Paystack.");
     }
+    return record(supabase, reference, "success", "Paid automatically. Paystack confirmed it.");
+  }
+  if (["failed", "reversed", "abandoned", "blocked", "rejected"].includes(result.status)) {
+    return record(supabase, reference, "failed", `Paystack did not pay this: ${result.message}`);
+  }
+  if (result.status === "not_found" && canTrustMissing) {
+    return record(supabase, reference, "failed", "Paystack has no record of this transfer, so nothing was sent.");
+  }
+  if (result.status === "otp") {
+    return record(supabase, reference, "pending", "Paystack is waiting for a one-time code. Finish it in Paystack.");
+  }
+  return { reference, outcome: "pending", note: `Waiting on Paystack (${result.status}).` };
+}
 
-    const supabase = createServiceRoleClient();
-    const { data, error } = await supabase
+async function checkOpenTransfers(supabase: Supabase) {
+  const { data, error } = await supabase
+    .from("payout_requests")
+    .select("payout_reference, total_amount_mc, approved_at")
+    .eq("source", "automatic")
+    .eq("status", "approved")
+    .in("transfer_status", ["sending", "pending"])
+    .order("approved_at", { ascending: true });
+  if (error) throw new Error(error.message);
+
+  const results = [];
+  for (const row of data ?? []) {
+    try {
+      const isOld = Date.now() - new Date(row.approved_at).getTime() > SETTLE_MS;
+      results.push(await checkTransfer(supabase, row.payout_reference, Number(row.total_amount_mc), isOld));
+    } catch (error) {
+      results.push({ reference: row.payout_reference, outcome: "pending", note: error instanceof Error ? error.message : "Check failed" });
+    }
+  }
+  return results;
+}
+
+async function sendPayout(supabase: Supabase, payoutRequestId: string) {
+  const claim = await callRpc(supabase, "claim_automatic_payout", { p_payout_request_id: payoutRequestId });
+  if (!claim?.claimed) {
+    return { payout_request_id: payoutRequestId, outcome: "held", note: (claim?.reasons ?? []).join(", ") };
+  }
+
+  let recipientCode = claim.recipient_code as string | null;
+  if (!recipientCode) {
+    try {
+      recipientCode = await createTransferRecipient(claim.name, claim.momo_number, claim.momo_network);
+    } catch (error) {
+      // No transfer has been asked for yet, so this is a definite failure.
+      return record(supabase, claim.reference, "failed", `Could not register the number with Paystack: ${error instanceof Error ? error.message : "unknown error"}`);
+    }
+    // Saved only if the number is still the one just registered. If saving fails it is registered again next time.
+    await supabase
       .from("profiles")
-      .select("id")
-      .eq("role", "admin")
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
+      .update({ paystack_recipient_code: recipientCode })
+      .eq("id", claim.profile_id)
+      .eq("momo_number", claim.momo_number)
+      .eq("momo_network", claim.momo_network);
+  }
 
-    if (error) {
-      throw new Error(error.message);
+  const sent = await sendTransfer(Number(claim.amount_ghs), recipientCode, claim.reference);
+  if (sent.outcome === "accepted") {
+    return record(supabase, claim.reference, "pending", sent.status === "otp"
+      ? "Paystack is waiting for a one-time code. Finish it in Paystack."
+      : "Sent to Paystack. Waiting for it to confirm.");
+  }
+  if (sent.outcome === "refused") {
+    // Paystack said no outright. Confirm by reference, in case an earlier attempt did go through.
+    try {
+      const checked = await verifyTransfer(claim.reference);
+      if (checked.status === "not_found") {
+        return record(supabase, claim.reference, "failed", `Paystack refused this payout: ${sent.message}`);
+      }
+    } catch {
+      // Unclear, so leave it for the next check.
     }
-
-    if (!data?.id) {
-      throw new Error("No admin profile found for automated payout processing");
-    }
-
-    return data.id;
   }
-
-  const user = await requireAuthenticatedUser(request);
-  const adminProfile = await requireAdminUser(user);
-
-  return adminProfile.id;
-}
-
-function beneficiaryName(profile: BeneficiaryProfile) {
-  return profile.business_name || profile.full_name || "ChopBox Partner";
-}
-
-function toCents(amount: number) {
-  return Math.round(amount * 100);
-}
-
-async function validatePayoutSafety(
-  supabase: ReturnType<typeof createServiceRoleClient>,
-  payout: PayoutRequest,
-) {
-  const { data: payoutItems, error: itemsError } = await supabase
-    .from("payout_request_items")
-    .select("amount_mc")
-    .eq("payout_request_id", payout.id);
-
-  if (itemsError) {
-    throw new Error(itemsError.message);
-  }
-
-  const reservedForThisRequest = (payoutItems ?? []).reduce(
-    (sum, item) => sum + Number(item.amount_mc ?? 0),
-    0,
-  );
-  const requestedAmount = Number(payout.total_amount_mc);
-
-  if (toCents(reservedForThisRequest) !== toCents(requestedAmount)) {
-    throw new Error("Payout request items do not match requested payout total");
-  }
-
-  const { data: balance, error: balanceError } = await supabase.rpc("get_available_payout_balance", {
-    p_actor_profile_id: payout.beneficiary_profile_id,
-  });
-
-  if (balanceError) {
-    throw new Error(balanceError.message);
-  }
-
-  const availableAmount = Number((balance as PayoutBalance)?.available_amount_ghs ?? 0);
-  const mathematicallyAvailableBeforeThisRequest = availableAmount + reservedForThisRequest;
-
-  if (toCents(requestedAmount) > toCents(mathematicallyAvailableBeforeThisRequest)) {
-    throw new Error("Requested payout exceeds mathematically available balance");
-  }
-
-  return {
-    requestedAmount,
-    reservedForThisRequest,
-    availableAmount,
-    mathematicallyAvailableBeforeThisRequest,
-  };
+  return record(supabase, claim.reference, "pending", `No clear answer from Paystack yet: ${sent.message}`);
 }
 
 Deno.serve(async (request) => {
@@ -127,162 +123,46 @@ Deno.serve(async (request) => {
   if (earlyResponse) return earlyResponse;
 
   try {
-    let targetPayoutRequestId: string | null = null;
-
-    try {
-      const payload = await request.clone().json();
-      targetPayoutRequestId = typeof payload?.payout_request_id === "string"
-        ? payload.payout_request_id
-        : null;
-    } catch {
-      targetPayoutRequestId = null;
-    }
-
-    const actorProfileId = await resolveActorProfileId(request);
+    const payload = await request.json().catch(() => ({}));
+    const action = payload?.action ?? "preview";
     const supabase = createServiceRoleClient();
+    const scheduler = await isScheduler(request, supabase);
 
-    let payoutQuery = supabase
-      .from("payout_requests")
-      .select("id, beneficiary_profile_id, beneficiary_role, total_amount_mc, payout_reference")
-      .eq("status", "requested")
-      .is("payout_reference", null)
-      .order("requested_at", { ascending: true });
-
-    if (targetPayoutRequestId) {
-      payoutQuery = payoutQuery.eq("id", targetPayoutRequestId);
+    if (!scheduler) {
+      await requireAdminUser(await requireAuthenticatedUser(request));
     }
 
-    const { data: payoutRequests, error: payoutError } = await payoutQuery;
-
-    if (payoutError) {
-      throw new Error(payoutError.message);
+    if (action === "preview") {
+      const { data: settings, error } = await supabase.from("payout_settings").select("auto_send_enabled").single();
+      if (error) throw new Error(error.message);
+      const [vendor, rider] = await Promise.all(
+        ROLES.map((role) => callRpc(supabase, "preview_automatic_payouts", { p_role: role })),
+      );
+      return jsonResponse({ data: { enabled: settings.auto_send_enabled, paystack_mode: paystackMode(), vendor, rider } });
     }
+
+    if (action === "check") {
+      return jsonResponse({ data: { checked: await checkOpenTransfers(supabase) } });
+    }
+
+    if (action !== "run") throw new Error("Unknown action");
+    if (!scheduler) throw new Error("Only the payout schedule can send payouts");
+    if (!ROLES.includes(payload?.role)) throw new Error("role must be vendor or rider");
+
+    const checked = await checkOpenTransfers(supabase);
+    const prepared = await callRpc(supabase, "prepare_automatic_payouts", { p_role: payload.role });
 
     const results = [];
-
-    for (const payout of (payoutRequests ?? []) as PayoutRequest[]) {
-      let claimedTransferReference: string | null = null;
-
+    for (const payoutRequestId of prepared.pay as string[]) {
       try {
-        const safety = await validatePayoutSafety(supabase, payout);
-
-        const { data: profile, error: profileError } = await supabase
-          .from("profiles")
-          .select("id, role, full_name, business_name, momo_network, momo_number, paystack_recipient_code")
-          .eq("id", payout.beneficiary_profile_id)
-          .single();
-
-        if (profileError || !profile) {
-          throw new Error(profileError?.message ?? "Beneficiary profile not found");
-        }
-
-        const beneficiary = profile as BeneficiaryProfile;
-
-        if (!beneficiary.momo_network || !beneficiary.momo_number) {
-          throw new Error("Beneficiary is missing Mobile Money payout details");
-        }
-
-        let recipientCode = beneficiary.paystack_recipient_code;
-
-        if (!recipientCode) {
-          recipientCode = await createTransferRecipient(
-            beneficiaryName(beneficiary),
-            beneficiary.momo_number,
-            beneficiary.momo_network,
-          );
-
-          const { error: recipientUpdateError } = await supabase
-            .from("profiles")
-            .update({
-              paystack_recipient_code: recipientCode,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", beneficiary.id);
-
-          if (recipientUpdateError) {
-            throw new Error(recipientUpdateError.message);
-          }
-        }
-
-        const transferReference = buildTransferReference(payout.id);
-
-        const { data: claimedPayout, error: claimError } = await supabase
-          .from("payout_requests")
-          .update({
-            status: "approved",
-            approved_at: new Date().toISOString(),
-            approved_by_profile_id: actorProfileId,
-            payout_reference: transferReference,
-            admin_note: "Automated payout approved after balance validation. Awaiting Paystack transfer webhook.",
-          })
-          .eq("id", payout.id)
-          .eq("status", "requested")
-          .is("payout_reference", null)
-          .select("id")
-          .maybeSingle();
-
-        if (claimError) {
-          throw new Error(claimError.message);
-        }
-
-        if (!claimedPayout?.id) {
-          throw new Error("Payout request was already claimed for processing");
-        }
-
-        claimedTransferReference = transferReference;
-
-        const transferResponse = await initiateTransfer(
-          safety.requestedAmount,
-          recipientCode,
-          transferReference,
-        );
-
-        const { error: payoutUpdateError } = await supabase
-          .from("payout_requests")
-          .update({
-            admin_note: "Paystack transfer initiated. Awaiting transfer.success webhook.",
-          })
-          .eq("id", payout.id)
-          .eq("status", "approved")
-          .eq("payout_reference", transferReference);
-
-        if (payoutUpdateError) {
-          throw new Error(payoutUpdateError.message);
-        }
-
-        results.push({
-          payout_request_id: payout.id,
-          transfer_reference: transferReference,
-          paystack_status: transferResponse?.data?.status ?? null,
-          validated_amount_ghs: safety.requestedAmount,
-          status: "initiated",
-        });
+        results.push(await sendPayout(supabase, payoutRequestId));
       } catch (error) {
-        if (claimedTransferReference) {
-          await supabase
-            .from("payout_requests")
-            .update({
-              admin_note: `Automated payout processing failed after claim: ${
-                error instanceof Error ? error.message : "Unexpected error"
-              }`,
-            })
-            .eq("id", payout.id)
-            .eq("payout_reference", claimedTransferReference);
-        }
-
-        results.push({
-          payout_request_id: payout.id,
-          status: "failed_to_initiate",
-          error: error instanceof Error ? error.message : "Unexpected error",
-        });
+        results.push({ payout_request_id: payoutRequestId, outcome: "error", note: error instanceof Error ? error.message : "Unexpected error" });
       }
     }
 
     return jsonResponse({
-      data: {
-        processed: results.length,
-        results,
-      },
+      data: { enabled: prepared.enabled, held: prepared.held, rolled_over: prepared.rolled_over, results, checked },
     });
   } catch (error) {
     return jsonResponse({ error: error instanceof Error ? error.message : "Unexpected error" }, 400);

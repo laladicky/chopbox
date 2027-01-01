@@ -15,6 +15,7 @@ import {
   getMyVendorEarnings,
   requestVendorPayout,
 } from "@/services/api";
+import PayoutNumberCard from "@/components/PayoutNumberCard";
 import usePageTitle from "@/hooks/usePageTitle";
 
 const STATUS_STYLES = {
@@ -299,6 +300,8 @@ export default function VendorWallet() {
           helper="Lifetime paid-out funds."
         />
       </div>
+
+      <PayoutNumberCard />
 
       <Card className="rounded-[2rem] border-zinc-200 bg-white py-0 shadow-xl shadow-zinc-950/5 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
         <CardHeader className="border-b border-zinc-100 px-5 py-5 dark:border-zinc-800">

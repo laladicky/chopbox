@@ -16,6 +16,7 @@ import {
   getMyRiderEarnings,
   requestRiderPayout,
 } from "@/services/api";
+import PayoutNumberCard from "@/components/PayoutNumberCard";
 import RiderThemeToggle from "@/components/rider/RiderThemeToggle";
 import usePageTitle from "@/hooks/usePageTitle";
 import { summarizeRiderEarnings } from "@/lib/riderEarnings";
@@ -254,6 +255,8 @@ export default function RiderWallet() {
             helper={isLoading || error ? "Waiting to be released" : summary.cashingOut > 0 ? `${formatMc(summary.cashingOut)} is in a cash out being processed` : summary.onHold > 0 ? "Waiting to be released" : "Nothing on hold"}
           />
         </div>
+
+        <PayoutNumberCard />
 
         <Card className="rounded-[2rem] border-zinc-200 bg-white py-0 shadow-xl shadow-zinc-950/5 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
           <CardHeader className="border-b border-zinc-100 px-5 py-5 dark:border-zinc-800">
