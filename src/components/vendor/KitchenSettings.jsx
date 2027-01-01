@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
 import { RefreshCw, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import KitchenLocationCard from "@/components/vendor/KitchenLocationCard";
 import usePageTitle from "@/hooks/usePageTitle";
 import { getVendorProfile, updateVendorCapacity } from "@/services/api";
 
@@ -192,6 +193,8 @@ export default function KitchenSettings() {
           {capacitySummary}
         </p>
       </div>
+
+      <KitchenLocationCard />
     </section>
   );
 }

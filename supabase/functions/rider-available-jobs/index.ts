@@ -2,6 +2,7 @@ import { requirePost, jsonResponse } from "../_shared/http.ts";
 import { requireAuthenticatedUser } from "../_shared/auth.ts";
 import { createServiceRoleClient } from "../_shared/service-role.ts";
 import { requireAvailableRider } from "../_shared/approval.ts";
+import { distanceKm } from "../_shared/distance.ts";
 
 const DEFAULT_BATCH_LIMIT = 2;
 const BATCH_WINDOW_MS = 10 * 60 * 1000;
@@ -159,6 +160,8 @@ Deno.serve(async (request) => {
         dropoff_location_code,
         dropoff_location_name,
         dropoff_zone,
+        dropoff_lat,
+        dropoff_lng,
         dropoff_room_note,
         dropoff_display_address,
         student_username,
@@ -191,6 +194,19 @@ Deno.serve(async (request) => {
       throw new Error(error.message);
     }
 
+    const vendorIds = [...new Set((data ?? []).map((order) => order.vendor_profile_id))];
+    const { data: kitchens, error: kitchensError } = await supabase
+      .from("vendors")
+      .select("profile_id, lat, lng")
+      .in("profile_id", vendorIds);
+
+    // A missing location must never hide jobs, so fall back to the zone estimate.
+    if (kitchensError) {
+      console.error("Could not load kitchen locations", kitchensError.message);
+    }
+
+    const kitchenById = new Map((kitchens ?? []).map((kitchen) => [kitchen.profile_id, kitchen]));
+
     const visibleJobs = (data ?? [])
       .filter((order) => {
         if (batchMode !== "add_to_run") return true;
@@ -210,7 +226,10 @@ Deno.serve(async (request) => {
         batch_limit: batchLimit,
         batched_with_order_code: batchMode === "add_to_run" ? anchorOrderCode : null,
         pickup_distance_km: 0.8,
-        distance_km: estimateDistance(order.dropoff_zone),
+        distance_km: distanceKm(
+          kitchenById.get(order.vendor_profile_id),
+          { lat: order.dropoff_lat, lng: order.dropoff_lng },
+        ) ?? estimateDistance(order.dropoff_zone),
       }))
       .sort(compareAvailableJobs);
 
