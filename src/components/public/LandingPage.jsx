@@ -289,8 +289,17 @@ export default function LandingPage() {
 
   const slide = (direction) => {
     const row = rowRef.current;
-    const cardWidth = row?.querySelector(".food")?.offsetWidth ?? 300;
-    row?.scrollBy({ left: direction * (cardWidth + 16), behavior: "smooth" });
+    if (!row) return;
+
+    const cardWidth = row.querySelector(".food")?.offsetWidth ?? 300;
+    const end = row.scrollWidth - row.clientWidth;
+    let target = row.scrollLeft + direction * (cardWidth + 16);
+
+    // Past either end, wrap around so the arrows always do something.
+    if (direction > 0 && row.scrollLeft >= end - 8) target = 0;
+    if (direction < 0 && row.scrollLeft <= 8) target = end;
+
+    row.scrollTo({ left: target, behavior: "smooth" });
   };
 
   return (
