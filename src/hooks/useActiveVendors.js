@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { getSuspendedVendorIds } from "@/services/suspensions";
 
 const DEFAULT_HERO_IMAGES = [
   "linear-gradient(135deg, rgba(15,23,42,0.95), rgba(22,101,52,0.78)), radial-gradient(circle at 20% 20%, rgba(251,146,60,0.55), transparent 34%)",
@@ -130,9 +131,10 @@ async function loadActiveVendorFeed() {
     .map(normalizeVendor)
     .filter((vendor) => vendor.id && vendor.isApproved);
 
-  const { byVendorId, heroImages } = await fetchMenuSummaries(
-    approvedVendors.map((vendor) => vendor.id)
-  );
+  const [{ byVendorId, heroImages }, suspendedIds] = await Promise.all([
+    fetchMenuSummaries(approvedVendors.map((vendor) => vendor.id)),
+    getSuspendedVendorIds(),
+  ]);
 
   return {
     heroImages: heroImages.length > 0 ? heroImages : DEFAULT_HERO_IMAGES,
@@ -144,8 +146,9 @@ async function loadActiveVendorFeed() {
         imageUrl: vendor.imageUrl ?? menuSummary.menuImageUrl ?? null,
         menuImageUrl: menuSummary.menuImageUrl ?? null,
         startingFromMc: menuSummary.startingFromMc ?? null,
+        isSuspended: suspendedIds.has(vendor.id),
       };
-    }),
+    }).sort((left, right) => Number(left.isSuspended) - Number(right.isSuspended)),
   };
 }
 

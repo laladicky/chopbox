@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ChevronDown, LogOut, RefreshCw } from "lucide-react";
+import SuspendedNotice from "@/components/SuspendedNotice";
 import { ThemeToggle } from "@/components/theme-toggle";
+import useMySuspension from "@/hooks/useMySuspension";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -90,6 +92,7 @@ function VendorTab({ to, end = false, children }) {
 
 export default function VendorLayout() {
   const navigate = useNavigate();
+  const isSuspended = useMySuspension();
   const [profile, setProfile] = useState(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -259,6 +262,11 @@ export default function VendorLayout() {
         </main>
       ) : (
         <main className="min-h-[calc(100vh-8rem)] bg-zinc-50 px-4 py-5 transition-colors duration-300 dark:bg-zinc-950 md:px-6">
+          {isSuspended ? (
+            <SuspendedNotice className="mb-5">
+              Students can't place new orders with you. You can still finish orders already in your kitchen.
+            </SuspendedNotice>
+          ) : null}
           <Outlet context={{ vendor: profile, isOpen, setVendorProfile: setProfile }} />
         </main>
       )}

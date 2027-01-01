@@ -76,7 +76,7 @@ export default function StaffManagement() {
     try {
       const targetProfileId = await resolveTargetProfileId();
       const { error } = await supabase.rpc("promote_to_admin", {
-        p_target_profile_id: targetProfileId,
+        target_uuid: targetProfileId,
       });
 
       if (error) throw error;
@@ -96,7 +96,7 @@ export default function StaffManagement() {
 
     try {
       const { error } = await supabase.rpc("revoke_admin", {
-        p_target_profile_id: profileId,
+        target_uuid: profileId,
       });
 
       if (error) throw error;
@@ -112,9 +112,9 @@ export default function StaffManagement() {
 
   if (!isSuperAdmin) {
     return (
-      <div className="rounded-[2rem] border border-red-200 bg-white p-8">
+      <div className="rounded-[2rem] border border-red-200 bg-white p-8 dark:border-red-900 dark:bg-zinc-900">
         <h2 className="text-2xl font-black tracking-tight">Super admin only.</h2>
-        <p className="mt-2 text-sm text-zinc-500">
+        <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
           Staff management is hidden from regular admins and blocked here as well.
         </p>
       </div>
@@ -124,28 +124,28 @@ export default function StaffManagement() {
   return (
     <div className="mx-auto max-w-7xl">
       <div className="mb-7">
-        <p className="text-xs font-black uppercase tracking-[0.22em] text-zinc-500">
+        <p className="text-xs font-black uppercase tracking-[0.22em] text-zinc-500 dark:text-zinc-400">
           God level
         </p>
-        <h2 className="mt-2 text-4xl font-black tracking-tight text-zinc-950">
+        <h2 className="mt-2 text-4xl font-black tracking-tight text-zinc-950 dark:text-zinc-50">
           Staff management
         </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-600">
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
           Promote trusted operators into admin seats and revoke access when roles change.
         </p>
       </div>
 
       <form
         onSubmit={promoteToAdmin}
-        className="mb-6 rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-sm"
+        className="mb-6 rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
       >
         <div className="flex items-center gap-3">
-          <div className="grid size-12 place-items-center rounded-2xl bg-zinc-950 text-white">
+          <div className="grid size-12 place-items-center rounded-2xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950">
             <UserPlus className="size-5" />
           </div>
           <div>
             <h3 className="text-xl font-black tracking-tight">Promote to admin</h3>
-            <p className="text-sm text-zinc-500">Profile UUID is preferred. Name/username exact match is supported.</p>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">Profile UUID is preferred. Name/username exact match is supported.</p>
           </div>
         </div>
 
@@ -154,47 +154,47 @@ export default function StaffManagement() {
             value={target}
             onChange={(event) => setTarget(event.target.value)}
             placeholder="Profile ID, username, or exact name"
-            className="h-12 flex-1 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 text-sm font-semibold outline-none transition placeholder:text-zinc-400 focus:border-zinc-950 focus:bg-white focus:ring-4 focus:ring-zinc-950/10"
+            className="h-12 flex-1 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 text-sm font-semibold outline-none transition placeholder:text-zinc-400 focus:border-zinc-950 focus:bg-white focus:ring-4 focus:ring-zinc-950/10 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:border-white dark:focus:bg-zinc-950"
           />
           <button
             type="submit"
             disabled={isPromoting || !target.trim()}
-            className="h-12 rounded-2xl bg-zinc-950 px-5 text-sm font-black text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-12 rounded-2xl bg-zinc-950 px-5 text-sm font-black text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-300"
           >
             {isPromoting ? "Promoting..." : "Promote to Admin"}
           </button>
         </div>
       </form>
 
-      <section className="rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-sm">
+      <section className="rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h3 className="text-xl font-black tracking-tight">Current admins</h3>
-            <p className="mt-1 text-sm text-zinc-500">Regular admin accounts only.</p>
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Regular admin accounts only.</p>
           </div>
           <button
             type="button"
             onClick={loadAdmins}
-            className="rounded-full border border-zinc-200 px-4 py-2 text-xs font-black text-zinc-600 transition hover:border-zinc-950 hover:text-zinc-950"
+            className="rounded-full border border-zinc-200 px-4 py-2 text-xs font-black text-zinc-600 transition hover:border-zinc-950 hover:text-zinc-950 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-white dark:hover:text-white"
           >
             Refresh
           </button>
         </div>
 
-        <div className="mt-5 divide-y divide-zinc-100">
+        <div className="mt-5 divide-y divide-zinc-100 dark:divide-zinc-800">
           {isLoading ? (
-            <p className="py-6 text-sm font-semibold text-zinc-500">Loading admins...</p>
+            <p className="py-6 text-sm font-semibold text-zinc-500 dark:text-zinc-400">Loading admins...</p>
           ) : admins.length === 0 ? (
-            <p className="py-6 text-sm font-semibold text-zinc-500">No regular admins found.</p>
+            <p className="py-6 text-sm font-semibold text-zinc-500 dark:text-zinc-400">No regular admins found.</p>
           ) : (
             admins.map((admin) => (
               <div key={admin.id} className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="grid size-11 place-items-center rounded-full bg-orange-100 text-orange-700">
+                  <div className="grid size-11 place-items-center rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950">
                     <ShieldCheck className="size-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-black text-zinc-950">{displayName(admin)}</p>
+                    <p className="truncate text-sm font-black text-zinc-950 dark:text-zinc-50">{displayName(admin)}</p>
                     <p className="truncate font-mono text-xs text-zinc-400">{admin.id}</p>
                   </div>
                 </div>
@@ -203,7 +203,7 @@ export default function StaffManagement() {
                   type="button"
                   disabled={busyId === admin.id}
                   onClick={() => revokeAdmin(admin.id)}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-2xl border border-red-200 px-4 text-xs font-black text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-2xl border border-red-200 px-4 text-xs font-black text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950"
                 >
                   <UserRoundMinus className="size-4" />
                   {busyId === admin.id ? "Revoking..." : "Revoke"}

@@ -2,6 +2,8 @@ import { Bike, Clock3, MapPin, PackageSearch, Power, RefreshCw, Route, ShieldChe
 import { Link } from "react-router-dom";
 import ActiveRoute from "@/components/rider/ActiveRoute";
 import useAvailableDeliveries from "@/hooks/useAvailableDeliveries";
+import SuspendedNotice from "@/components/SuspendedNotice";
+import useMySuspension from "@/hooks/useMySuspension";
 import usePageTitle from "@/hooks/usePageTitle";
 
 function vendorName(job) {
@@ -46,7 +48,7 @@ function readyLabel(job) {
   });
 }
 
-function JobCard({ job, isClaiming, onAccept }) {
+function JobCard({ job, isClaiming, isSuspended, onAccept }) {
   return (
     <article className="group rounded-[2rem] border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-950/5 transition duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl hover:shadow-orange-500/10 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20 dark:hover:border-orange-500/30">
       <div className="flex items-start justify-between gap-4">
@@ -99,7 +101,7 @@ function JobCard({ job, isClaiming, onAccept }) {
 
       <button
         type="button"
-        disabled={isClaiming}
+        disabled={isClaiming || isSuspended}
         onClick={() => onAccept(job.id)}
         className="mt-5 flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 text-sm font-black uppercase tracking-[0.16em] text-white transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 dark:disabled:bg-zinc-800"
       >
@@ -170,6 +172,8 @@ export default function DeliveryFeed() {
     isChangingOnline,
     changeOnlineState,
   } = useAvailableDeliveries();
+
+  const isSuspended = useMySuspension();
 
   if (activeOrder) {
     return (
@@ -260,6 +264,8 @@ export default function DeliveryFeed() {
           </div>
         </div>
 
+        {isSuspended ? <SuspendedNotice>You can't claim new deliveries.</SuspendedNotice> : null}
+
         {error ? (
           <div className="rounded-3xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-200">
             {error}
@@ -278,6 +284,7 @@ export default function DeliveryFeed() {
               key={job.id}
               job={job}
               isClaiming={claimingOrderId === job.id}
+              isSuspended={isSuspended}
               onAccept={acceptDelivery}
             />
           ))}

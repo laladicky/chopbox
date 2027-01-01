@@ -59,6 +59,14 @@ function vendorChunk(id) {
     return "vendor-ui-utils"
   }
 
+  // Only the admin Excel export loads these, on click.
+  if (
+    id.includes("node_modules/write-excel-file/") ||
+    id.includes("node_modules/fflate/")
+  ) {
+    return "vendor-xlsx"
+  }
+
   return "vendor-misc"
 }
 

@@ -21,7 +21,7 @@ function adminOrderStatusTimestamp(order) {
   return order.placed_at;
 }
 
-function isAdminDelayedOrder(order) {
+export function isAdminDelayedOrder(order) {
   const threshold = ADMIN_DELAY_THRESHOLDS_MINUTES[order?.status];
   if (threshold == null) return false;
 

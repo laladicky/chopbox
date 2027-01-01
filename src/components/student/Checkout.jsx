@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, MapPin, Minus, Plus, ReceiptText, Wallet } from "lucide-react";
 import { useCheckoutData } from "@/hooks/useCheckoutData";
 import useStudentDashboardData from "@/hooks/useStudentDashboardData";
+import SuspendedNotice from "@/components/SuspendedNotice";
+import useMySuspension from "@/hooks/useMySuspension";
 import ItemBuilderModal from "@/components/student/ItemBuilderModal";
 import {
   formatDropoffSelectionPreview,
@@ -33,6 +35,7 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
   const {
     menuItems,
     dropoffLocations,
+    isVendorSuspended,
     isLoading,
     isSubmitting,
     error,
@@ -44,6 +47,8 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
     isLoading: isWalletLoading,
     error: walletError,
   } = useStudentDashboardData();
+
+  const isSuspended = useMySuspension();
 
   const [cartLines, setCartLines] = useState([]);
   const [builderItem, setBuilderItem] = useState(null);
@@ -87,6 +92,8 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
   const canPay = selectedItems.length > 0
     && Boolean(dropoffLocationId)
     && availableBalance >= finalTotal
+    && !isSuspended
+    && !isVendorSuspended
     && !isSubmitting;
 
   const upsertCartLine = ({ item, selectedAddons = [], unitPrice = Number(item.price_mc || 0) }) => {
@@ -216,6 +223,16 @@ export default function Checkout({ vendorProfileId, vendorName = "Campus Kitchen
             <h1 className="text-2xl font-black tracking-tight text-zinc-950">{vendorName}</h1>
           </div>
         </header>
+
+        {isSuspended ? (
+          <SuspendedNotice>You can't place new orders. Your Meal Credits are safe.</SuspendedNotice>
+        ) : null}
+
+        {isVendorSuspended ? (
+          <div role="status" className="rounded-3xl border border-zinc-300 bg-white p-4 text-sm font-semibold text-zinc-700">
+            This vendor is not taking orders right now. Please choose another vendor.
+          </div>
+        ) : null}
 
         {(error || walletError) ? (
           <div className="rounded-3xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">

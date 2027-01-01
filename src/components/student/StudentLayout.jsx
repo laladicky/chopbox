@@ -16,7 +16,9 @@ import {
   OrderDetailModal,
   TransactionDetailModal,
 } from "@/components/student/HistoryDetails";
+import SuspendedNotice from "@/components/SuspendedNotice";
 import NotificationPopover from "@/components/student/NotificationPopover";
+import useMySuspension from "@/hooks/useMySuspension";
 import useStudentDashboardData from "@/hooks/useStudentDashboardData";
 import {
   getMyOrders,
@@ -184,6 +186,7 @@ function ViewProfileModal({ displayName, initial, location, onClose, profile, us
 
 function StudentLayoutShell() {
   const { profile, actionItems, refetch } = useStudentDashboardData();
+  const isSuspended = useMySuspension();
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [selectedTransaction, setSelectedTransaction] = useState(null);
@@ -353,6 +356,11 @@ function StudentLayoutShell() {
 
       <main className="min-h-screen overflow-y-auto bg-zinc-50 pt-16 transition-colors duration-300 dark:bg-zinc-950 md:pl-72 md:pt-0">
         <div className="mx-auto min-h-screen w-full max-w-[1600px] px-4 pb-28 pt-5 sm:px-6 md:px-8 md:py-8 xl:px-10">
+          {isSuspended ? (
+            <SuspendedNotice className="mb-6">
+              You can't place new orders. You can still see your wallet, and refunds still reach you.
+            </SuspendedNotice>
+          ) : null}
           <Outlet
             context={{
               openOrderDetails: setSelectedOrder,
