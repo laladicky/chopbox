@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
 import AdminActionDialog, { BUTTON, CARD, PRIMARY } from "@/components/admin/AdminActionDialog";
 import { LivePageHeader, LoadError, StatusBadge } from "@/components/admin/AdminListUI";
 import ContactLine from "@/components/admin/ContactLine";
 import useLiveQuery from "@/hooks/useLiveQuery";
 import usePageTitle from "@/hooks/usePageTitle";
-import { canRun } from "@/lib/adminActions";
 import { adminUpdateOrderIssue } from "@/services/api";
 import { getOpenComplaints } from "@/services/adminQueues";
 
@@ -20,18 +19,13 @@ const ACTIONS = {
 
 export default function Complaints() {
   usePageTitle("ChopBox Admin | Complaints");
-  const { role } = useOutletContext();
   const query = useLiveQuery(getOpenComplaints);
   const [dialog, setDialog] = useState(null);
-  const canUpdate = canRun("updateComplaint", role);
 
   return (
     <div className="mx-auto max-w-7xl">
       <LivePageHeader eyebrow="Needs attention" title="Open complaints" copy="Problems students reported with an order, oldest first." query={query} />
       <LoadError query={query} />
-      {!canUpdate ? (
-        <p className={`${CARD} mb-6 text-sm font-semibold`}>Super admins can read and follow up complaints here, but can't close them yet.</p>
-      ) : null}
       {query.data?.length === 0 ? <p className={`${CARD} text-sm text-zinc-500 dark:text-zinc-400`}>No open complaints.</p> : null}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -52,13 +46,11 @@ export default function Complaints() {
               <ContactLine label="Rider" person={issue.rider} />
             </dl>
             {issue.resolution_note ? <p className="mt-4 break-words rounded-2xl bg-zinc-100 px-4 py-3 text-sm dark:bg-zinc-800">{issue.resolution_note}</p> : null}
-            {canUpdate ? (
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" onClick={() => setDialog({ issue, status: "resolved" })} className={PRIMARY}>Resolve</button>
-                {issue.status === "open" ? <button type="button" onClick={() => setDialog({ issue, status: "in_review" })} className={BUTTON}>Start review</button> : null}
-                <button type="button" onClick={() => setDialog({ issue, status: "rejected" })} className={BUTTON}>Reject</button>
-              </div>
-            ) : null}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" onClick={() => setDialog({ issue, status: "resolved" })} className={PRIMARY}>Resolve</button>
+              {issue.status === "open" ? <button type="button" onClick={() => setDialog({ issue, status: "in_review" })} className={BUTTON}>Start review</button> : null}
+              <button type="button" onClick={() => setDialog({ issue, status: "rejected" })} className={BUTTON}>Reject</button>
+            </div>
           </article>
         ))}
       </div>

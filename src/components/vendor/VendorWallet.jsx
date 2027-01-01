@@ -16,6 +16,7 @@ import {
   requestVendorPayout,
 } from "@/services/api";
 import PayoutNumberCard from "@/components/PayoutNumberCard";
+import { formatDueDate, isPayoutLate } from "@/lib/payoutDue";
 import usePageTitle from "@/hooks/usePageTitle";
 
 const STATUS_STYLES = {
@@ -57,6 +58,44 @@ function StatusBadge({ status }) {
     <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[0.7rem] font-black uppercase tracking-[0.12em] ring-1 ${STATUS_STYLES[normalizedStatus] ?? STATUS_STYLES.pending}`}>
       {statusLabel(normalizedStatus)}
     </span>
+  );
+}
+
+const PAYOUT_LABELS = { requested: "Waiting for approval", approved: "Approved", paid: "Paid", rejected: "Not approved" };
+
+function payoutTiming(payout) {
+  if (payout.status === "paid") return `Paid ${formatDate(payout.paid_at)}`;
+  if (payout.status === "rejected") return "The money is back in your balance.";
+  if (isPayoutLate(payout)) return `Late: was due ${formatDueDate(payout)}. The ChopBox team can see this.`;
+  return `Due ${formatDueDate(payout)}`;
+}
+
+function PayoutStatusCard({ payouts }) {
+  return (
+    <Card className="rounded-[2rem] border-zinc-200 bg-white py-0 shadow-xl shadow-zinc-950/5 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
+      <CardHeader className="border-b border-zinc-100 px-5 py-5 dark:border-zinc-800">
+        <CardTitle className="text-xl font-black tracking-tight text-zinc-950 dark:text-white">Payouts</CardTitle>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">Kitchens are paid on Mondays.</p>
+      </CardHeader>
+      <CardContent className="p-0">
+        {payouts.length === 0 ? <p className="px-5 py-5 text-sm text-zinc-500 dark:text-zinc-400">No payouts yet.</p> : null}
+        <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          {payouts.slice(0, 5).map((payout) => (
+            <li key={payout.id} className="flex items-start justify-between gap-4 px-5 py-4">
+              <div className="min-w-0">
+                <p className="text-lg font-black tabular-nums text-zinc-950 dark:text-white">{formatMc(payout.total_amount_mc)}</p>
+                <p className={`mt-0.5 text-sm ${isPayoutLate(payout) ? "font-black text-zinc-950 dark:text-white" : "text-zinc-500 dark:text-zinc-400"}`}>
+                  {payoutTiming(payout)}
+                </p>
+              </div>
+              <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-black ring-1 ${STATUS_STYLES[payout.status] ?? STATUS_STYLES.pending}`}>
+                {PAYOUT_LABELS[payout.status] ?? statusLabel(payout.status)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -300,6 +339,8 @@ export default function VendorWallet() {
           helper="Lifetime paid-out funds."
         />
       </div>
+
+      {!isLoading && !error ? <PayoutStatusCard payouts={payouts} /> : null}
 
       <PayoutNumberCard />
 

@@ -1,5 +1,6 @@
 // Read-only queries behind the admin dashboard and the Vendors / Riders / Students lists.
 // Nothing in this file writes to the database.
+import { isPayoutLate } from "../lib/payoutDue.js";
 import { supabase } from "../lib/supabase.js";
 import { isAdminDelayedOrder } from "./api.js";
 
@@ -138,8 +139,7 @@ export async function getAdminDashboardNumbers() {
     ordersInProgress,
     failedDeliveries,
     openComplaints,
-    payoutsWaiting,
-    payoutsApprovedUnpaid,
+    openPayouts,
     failedTopups,
     vendorsOpen,
     vendorsApproved,
@@ -150,8 +150,13 @@ export async function getAdminDashboardNumbers() {
     fetchOrdersInProgress(),
     fetchCount("failed deliveries", "orders", "id", (query) => query.eq("status", "delivery_failed")),
     fetchCount("open complaints", "order_issues", "id", (query) => query.in("status", OPEN_ISSUE_STATUSES)),
-    fetchCount("payouts waiting", "payout_requests", "id", (query) => query.eq("status", "requested")),
-    fetchCount("approved payouts", "payout_requests", "id", (query) => query.eq("status", "approved")),
+    fetchAll("open payouts", () =>
+      supabase
+        .from("payout_requests")
+        .select("id, status, beneficiary_role, source, requested_at")
+        .in("status", ["requested", "approved"])
+        .order("id"),
+    ),
     fetchCount("failed top-ups", "payment_transactions", "id", (query) => query.eq("status", "failed")),
     fetchOpenVendorCount(),
     fetchCount("approved vendors", "vendors", "profile_id", (query) => query.eq("is_approved", true)),
@@ -164,8 +169,9 @@ export async function getAdminDashboardNumbers() {
     ordersInProgress: ordersInProgress.length,
     stuckOrders: ordersInProgress.filter(isStuckOrder).length + failedDeliveries,
     openComplaints,
-    payoutsWaiting,
-    payoutsApprovedUnpaid,
+    payoutsWaiting: openPayouts.length,
+    payoutsLate: openPayouts.filter((payout) => isPayoutLate(payout)).length,
+    payoutsApprovedUnpaid: openPayouts.filter((payout) => payout.status === "approved").length,
     failedTopups,
     vendorsOpen,
     vendorsApproved,

@@ -21,18 +21,20 @@ export async function getStuckOrders() {
   return orders.filter(isStuckOrder);
 }
 
-// An order that is already on its way has to be marked as a failed delivery before it can be cancelled and refunded.
-export async function cancelAndRefundOrder(order, note) {
-  if (order.status !== "in_transit") {
-    await adminCancelStuckOrder({ order_id: order.id, note });
-    return;
-  }
+// The steps that lead to a failed delivery, which an order past pickup needs before it can be cancelled and refunded.
+const STEPS_TO_FAILED = { picked_up: ["in_transit", "delivery_failed"], in_transit: ["delivery_failed"] };
 
-  await adminOverrideOrderStatus({ order_id: order.id, next_status: "delivery_failed", note, reason: "admin_manual_intervention" });
+export async function cancelAndRefundOrder(order, note) {
+  let isChanged = false;
   try {
+    for (const nextStatus of STEPS_TO_FAILED[order.status] ?? []) {
+      await adminOverrideOrderStatus({ order_id: order.id, next_status: nextStatus, note, reason: "admin_manual_intervention" });
+      isChanged = true;
+    }
     await adminCancelStuckOrder({ order_id: order.id, note });
   } catch (error) {
-    throw new Error(`The delivery is marked as failed, but the refund didn't go through. Go back and cancel the order again. (${error.message})`);
+    if (!isChanged) throw error;
+    throw new Error(`The order moved on, but the refund didn't go through. Go back and cancel the order again. (${error.message})`);
   }
 }
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import AdminActionDialog, { BUTTON, CARD, PRIMARY } from "@/components/admin/AdminActionDialog";
 import { LivePageHeader, LoadError, StatusBadge } from "@/components/admin/AdminListUI";
+import { formatDueDate, isPayoutLate } from "@/lib/payoutDue";
 import useLiveQuery from "@/hooks/useLiveQuery";
 import usePageTitle from "@/hooks/usePageTitle";
 import { adminApprovePayout, adminMarkPayoutPaid, adminPayoutAction, adminRejectPayout } from "@/services/api";
@@ -57,6 +58,9 @@ function PayoutCard({ payout, onAction, onCheck }) {
         </div>
         <StatusBadge active={!withPaystack}>{statusText(payout)}</StatusBadge>
       </div>
+      <p className={`mt-3 text-sm ${isPayoutLate(payout) ? "font-black" : "text-zinc-600 dark:text-zinc-300"}`}>
+        {isPayoutLate(payout) ? "Late: was due" : "Due"} {formatDueDate(payout)}
+      </p>
       <p className="mt-4 text-3xl font-black tracking-tight tabular-nums">{formatMc(payout.total_amount_mc)}</p>
       <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
         {payout.person?.momo_number ? `${payout.person.momo_network} ${payout.person.momo_number}` : "No mobile money number saved"}

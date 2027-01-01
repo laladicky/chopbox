@@ -1,9 +1,5 @@
--- NOT RUN YET: waits for the owner's yes.
--- Lets super admins run the four order and complaint actions that only "admin" can run today,
+-- Lets super admins run the four order and complaint actions that only "admin" could run,
 -- and stops people outside the backend from calling the complaint function directly.
--- After running it: move this file to supabase/migrations and change ADMIN_ONLY to ANY_ADMIN in src/lib/adminActions.js.
-begin;
-
 do $change$
 declare
   v_function regprocedure;
@@ -28,5 +24,3 @@ $change$;
 -- It trusts the admin id it is given, so only the backend (which checks who is signed in) may call it.
 revoke all on function public.admin_update_order_issue(uuid, uuid, text, text) from public, anon, authenticated;
 grant execute on function public.admin_update_order_issue(uuid, uuid, text, text) to service_role;
-
-commit;

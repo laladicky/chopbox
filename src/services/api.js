@@ -2153,7 +2153,7 @@ export async function getMyPayoutRequests() {
     const userId = await requireCurrentUserId();
     const { data, error } = await supabase
       .from("payout_requests")
-      .select("id, request_type, status, total_amount_mc, requested_at, approved_at, rejected_at, paid_at")
+      .select("id, request_type, beneficiary_role, source, status, total_amount_mc, requested_at, approved_at, rejected_at, paid_at, payout_reference")
       .eq("beneficiary_profile_id", userId)
       .order("requested_at", { ascending: false });
 

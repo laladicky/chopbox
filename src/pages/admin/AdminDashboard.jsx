@@ -13,7 +13,7 @@ const stats = [
   {
     key: "payoutsWaiting",
     label: "Payouts waiting",
-    note: (data) => `To approve, plus ${data.payoutsApprovedUnpaid} approved but not paid`,
+    note: (data) => `${data.payoutsLate} late. ${data.payoutsApprovedUnpaid} approved but not paid`,
     needsAttention: true,
     to: "/admin/payouts",
   },
