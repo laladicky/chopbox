@@ -1,5 +1,6 @@
 import { Bike, Clock3, MapPin, PackageSearch, Power, RefreshCw, Route, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
+import RiderThemeToggle from "@/components/rider/RiderThemeToggle";
 import ActiveRoute from "@/components/rider/ActiveRoute";
 import useAvailableDeliveries from "@/hooks/useAvailableDeliveries";
 import SuspendedNotice from "@/components/SuspendedNotice";
@@ -191,9 +192,12 @@ export default function DeliveryFeed() {
         <header className="rounded-[2rem] bg-zinc-950 p-5 text-white shadow-2xl shadow-zinc-950/20 dark:border dark:border-zinc-800">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.28em] text-orange-300">
-                ChopBox Rider
-              </p>
+              <div className="flex items-center justify-between gap-4 md:justify-start">
+                <p className="text-xs font-black uppercase tracking-[0.28em] text-orange-300">
+                  ChopBox Rider
+                </p>
+                <RiderThemeToggle onDark />
+              </div>
               <h1 className="mt-3 text-4xl font-black tracking-tight md:text-6xl">
                 Available Jobs
               </h1>

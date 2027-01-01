@@ -16,6 +16,7 @@ import {
   getMyRiderEarnings,
   requestRiderPayout,
 } from "@/services/api";
+import RiderThemeToggle from "@/components/rider/RiderThemeToggle";
 import usePageTitle from "@/hooks/usePageTitle";
 import { summarizeRiderEarnings } from "@/lib/riderEarnings";
 
@@ -198,12 +199,15 @@ export default function RiderWallet() {
     <main className="min-h-screen bg-zinc-50 text-zinc-950 dark:bg-zinc-950 dark:text-white">
       <section className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8">
         <div>
-          <Button asChild variant="ghost" className="mb-3 h-10 rounded-full px-3">
-            <Link to="/">
-              <ArrowLeft className="size-4" />
-              Jobs
-            </Link>
-          </Button>
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <Button asChild variant="ghost" className="h-10 rounded-full px-3">
+              <Link to="/">
+                <ArrowLeft className="size-4" />
+                Jobs
+              </Link>
+            </Button>
+            <RiderThemeToggle />
+          </div>
           <h1 className="text-4xl font-black tracking-tight md:text-6xl">Earnings</h1>
         </div>
 

@@ -10,6 +10,7 @@ import {
   Phone,
   RefreshCw,
 } from "lucide-react";
+import RiderThemeToggle from "@/components/rider/RiderThemeToggle";
 import { confirmDelivery, confirmOrderPickup, transitionOrder } from "@/services/api";
 
 function displayCode(order) {
@@ -151,21 +152,24 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
   if (!order) return null;
 
   return (
-    <section className="min-h-screen bg-zinc-950 px-4 py-5 text-white sm:px-6 lg:px-8">
+    <section className="min-h-screen bg-zinc-50 px-4 py-5 text-zinc-950 dark:bg-zinc-950 dark:text-white sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-5xl flex-col gap-5">
-        <header className="flex flex-col gap-4 rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 shadow-2xl shadow-black/30 backdrop-blur md:flex-row md:items-center md:justify-between">
+        <header className="flex flex-col gap-4 rounded-[2rem] border border-zinc-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04] shadow-xl shadow-zinc-950/5 backdrop-blur dark:shadow-2xl dark:shadow-black/30 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.28em] text-orange-300">
-              Active Route
-            </p>
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-xs font-black uppercase tracking-[0.28em] text-orange-600 dark:text-orange-300">
+                Active Route
+              </p>
+              <RiderThemeToggle />
+            </div>
             <h1 className="mt-2 text-4xl font-black tracking-tight md:text-6xl">
               #{displayCode(order)}
             </h1>
-            <p className="mt-2 text-sm font-medium text-zinc-400">
+            <p className="mt-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">
               {vendorName(order)} to {dropoffLabel(order)}
             </p>
           </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-zinc-900 px-4 py-3">
+          <div className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 dark:border-white/10 dark:bg-zinc-900 py-3">
             <StatusIcon className={`size-5 ${copy.accent}`} />
             <div>
               <p className="text-sm font-black">{copy.label}</p>
@@ -175,31 +179,31 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
         </header>
 
         <div className="grid gap-5 lg:grid-cols-[1fr_0.85fr]">
-          <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5">
+          <div className="rounded-[2rem] border border-zinc-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04]">
             <div className="flex items-start gap-4">
               <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-white">
                 <MapPin className="size-6" />
               </div>
               <div>
                 <h2 className="text-xl font-black tracking-tight">Route Details</h2>
-                <p className="mt-1 text-sm leading-6 text-zinc-400">{copy.body}</p>
+                <p className="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{copy.body}</p>
               </div>
             </div>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-3xl border border-white/10 bg-zinc-900 p-4">
+              <div className="rounded-3xl border border-zinc-200 bg-zinc-50 p-4 dark:border-white/10 dark:bg-zinc-900">
                 <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-500">Pickup</p>
                 <p className="mt-2 text-lg font-black">{vendorName(order)}</p>
-                <p className="mt-1 text-sm text-zinc-400">{order?.vendor_profile?.campus || "Campus vendor"}</p>
+                <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{order?.vendor_profile?.campus || "Campus vendor"}</p>
               </div>
-              <div className="rounded-3xl border border-white/10 bg-zinc-900 p-4">
+              <div className="rounded-3xl border border-zinc-200 bg-zinc-50 p-4 dark:border-white/10 dark:bg-zinc-900">
                 <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-500">Drop-off</p>
                 <p className="mt-2 text-lg font-black">{dropoffLabel(order)}</p>
-                <p className="mt-1 text-sm text-zinc-400">{order.dropoff_room_note || "No room note"}</p>
+                <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{order.dropoff_room_note || "No room note"}</p>
               </div>
             </div>
 
-            <div className="mt-5 rounded-3xl border border-white/10 bg-zinc-900 p-4">
+            <div className="mt-5 rounded-3xl border border-zinc-200 bg-zinc-50 p-4 dark:border-white/10 dark:bg-zinc-900">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-500">Student</p>
@@ -208,7 +212,7 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
                 {phone ? (
                   <a
                     href={`tel:${phone}`}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-white px-4 text-sm font-black text-zinc-950 transition hover:bg-zinc-200"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-zinc-950 px-4 text-sm font-black text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
                   >
                     <Phone className="size-4" />
                     Call
@@ -218,7 +222,7 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
             </div>
           </div>
 
-          <div className="rounded-[2rem] border border-white/10 bg-yellow-50 p-5 text-zinc-950 shadow-2xl shadow-black/30">
+          <div className="rounded-[2rem] border border-zinc-200 bg-yellow-50 p-5 text-zinc-950 shadow-xl shadow-zinc-950/5 dark:border-white/10 dark:shadow-2xl dark:shadow-black/30">
             <div className="border-b border-dashed border-zinc-400 pb-4">
               <p className="font-mono text-2xl font-black">ORDER TICKET</p>
               <p className="mt-1 text-xs font-black uppercase tracking-[0.18em] text-zinc-500">
@@ -250,7 +254,7 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
         </div>
 
         {isPickupStep ? (
-          <form onSubmit={handleConfirmPickup} className="sticky bottom-4 rounded-[2rem] border border-white/10 bg-zinc-900/95 p-4 shadow-2xl shadow-black/40 backdrop-blur">
+          <form onSubmit={handleConfirmPickup} className="sticky bottom-4 rounded-[2rem] border border-zinc-200 bg-white/95 p-4 shadow-2xl shadow-zinc-950/10 dark:border-white/10 dark:bg-zinc-900/95 dark:shadow-black/40 backdrop-blur">
             <label className="block">
               <span className="mb-2 block text-xs font-black uppercase tracking-[0.2em] text-zinc-500">
                 Vendor Order Code
@@ -259,20 +263,20 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
                 value={orderCode}
                 onChange={(event) => setOrderCode(event.target.value)}
                 placeholder="CBX-000025"
-                className="h-14 w-full rounded-2xl border border-zinc-800 bg-zinc-950 px-4 text-lg font-black uppercase tracking-wide text-white outline-none transition focus:border-orange-400"
+                className="h-14 w-full rounded-2xl border border-zinc-300 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-950 text-lg font-black uppercase tracking-wide text-zinc-950 outline-none dark:text-white transition focus:border-orange-400"
               />
             </label>
             <button
               type="submit"
               disabled={isConfirmingPickup}
-              className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 text-sm font-black uppercase tracking-[0.18em] text-white transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
+              className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 text-sm font-black uppercase tracking-[0.18em] text-white transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 dark:disabled:bg-zinc-800"
             >
               {isConfirmingPickup ? <RefreshCw className="size-4 animate-spin" /> : <PackageCheck className="size-4" />}
               Confirm Pickup
             </button>
           </form>
         ) : (
-          <form onSubmit={handleConfirmDelivery} className="sticky bottom-4 rounded-[2rem] border border-white/10 bg-zinc-900/95 p-4 shadow-2xl shadow-black/40 backdrop-blur">
+          <form onSubmit={handleConfirmDelivery} className="sticky bottom-4 rounded-[2rem] border border-zinc-200 bg-white/95 p-4 shadow-2xl shadow-zinc-950/10 dark:border-white/10 dark:bg-zinc-900/95 dark:shadow-black/40 backdrop-blur">
             <label className="block">
               <span className="mb-2 block text-xs font-black uppercase tracking-[0.2em] text-zinc-500">
                 Student PIN
@@ -281,13 +285,13 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
                 value={studentPin}
                 onChange={(event) => setStudentPin(event.target.value)}
                 placeholder="Enter delivery PIN"
-                className="h-14 w-full rounded-2xl border border-zinc-800 bg-zinc-950 px-4 text-lg font-black tracking-wide text-white outline-none transition focus:border-emerald-400"
+                className="h-14 w-full rounded-2xl border border-zinc-300 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-950 text-lg font-black tracking-wide text-zinc-950 outline-none dark:text-white transition focus:border-emerald-400"
               />
             </label>
             <button
               type="submit"
               disabled={isConfirmingDelivery}
-              className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 text-sm font-black uppercase tracking-[0.18em] text-white transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
+              className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 text-sm font-black uppercase tracking-[0.18em] text-white transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 dark:disabled:bg-zinc-800"
             >
               {isConfirmingDelivery ? <RefreshCw className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
               Confirm Delivery
@@ -296,7 +300,7 @@ export default function ActiveRoute({ order, onRefresh, onCompleted }) {
           </form>
         )}
 
-        <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs font-semibold text-zinc-500">
+        <div className="flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-white/[0.03] px-4 py-3 text-xs font-semibold text-zinc-500">
           <Clock3 className="size-4" />
           Keep this screen open. Live order status changes sync automatically.
         </div>
