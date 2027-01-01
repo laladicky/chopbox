@@ -1,73 +1,103 @@
-import { Link } from "react-router-dom";
-import { BadgeCheck, Store, UsersRound } from "lucide-react";
+import { Link, useOutletContext } from "react-router-dom";
+import { ArrowRight, BadgeCheck, Store, UsersRound } from "lucide-react";
+import { LivePageHeader, LoadError } from "@/components/admin/AdminListUI";
+import useLiveQuery from "@/hooks/useLiveQuery";
 import usePageTitle from "@/hooks/usePageTitle";
+import { getAdminDashboardNumbers } from "@/services/adminOverview";
 
-const cards = [
+const stats = [
+  { key: "ordersToday", label: "Orders today", note: () => "Since midnight, Ghana time" },
+  { key: "ordersInProgress", label: "Orders in progress", note: () => "Placed but not finished" },
+  { key: "stuckOrders", label: "Stuck orders", note: () => "Waiting too long at one step", needsAttention: true },
+  { key: "openComplaints", label: "Open complaints", note: () => "Not yet resolved or rejected", needsAttention: true },
   {
-    title: "Vendor Approvals",
-    copy: "Review campus kitchens waiting for marketplace activation.",
-    to: "/admin/vendors",
-    icon: Store,
-    accent: "bg-orange-500",
+    key: "payoutsWaiting",
+    label: "Payouts waiting",
+    note: (data) => `To approve, plus ${data.payoutsApprovedUnpaid} approved but not paid`,
+    needsAttention: true,
+  },
+  { key: "failedTopups", label: "Failed top-ups", note: () => "All time" },
+  {
+    key: "vendorsOpen",
+    label: "Vendors open now",
+    note: (data) => `Of ${data.vendorsApproved} approved`,
+    to: "/admin/vendor-list",
   },
   {
-    title: "Rider Verification",
-    copy: "Approve fleet operators before they touch live delivery jobs.",
-    to: "/admin/riders",
-    icon: BadgeCheck,
-    accent: "bg-emerald-500",
-  },
-  {
-    title: "Staff Management",
-    copy: "Super admin controls for elevating trusted operators.",
-    to: "/admin/staff",
-    icon: UsersRound,
-    accent: "bg-zinc-950",
+    key: "ridersOnline",
+    label: "Riders online now",
+    note: (data) => `Of ${data.ridersVerified} verified`,
+    to: "/admin/rider-list",
   },
 ];
 
+const workflows = [
+  { title: "Vendor Approvals", copy: "Kitchens waiting to be approved.", to: "/admin/vendors", icon: Store },
+  { title: "Rider Verification", copy: "Riders waiting to be verified.", to: "/admin/riders", icon: BadgeCheck },
+  { title: "Staff Management", copy: "Who has admin access.", to: "/admin/staff", icon: UsersRound, superAdminOnly: true },
+];
+
+function StatCard({ stat, data }) {
+  const value = data?.[stat.key];
+  const isAlert = stat.needsAttention && value > 0;
+  const className = [
+    "block rounded-[1.5rem] border p-5 shadow-sm",
+    isAlert
+      ? "border-zinc-950 bg-zinc-950 text-white dark:border-white dark:bg-white dark:text-zinc-950"
+      : "border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900",
+    stat.to ? "transition hover:border-zinc-950 dark:hover:border-white" : "",
+  ].join(" ");
+  const noteColor = isAlert ? "text-zinc-300 dark:text-zinc-600" : "text-zinc-500 dark:text-zinc-400";
+
+  const content = (
+    <>
+      <p className="flex items-center justify-between gap-2 text-sm font-bold">
+        {stat.label}
+        {stat.to ? <ArrowRight className="size-4 shrink-0" /> : null}
+      </p>
+      <p className="mt-3 text-4xl font-black tracking-tight tabular-nums">{value ?? "–"}</p>
+      <p className={`mt-2 text-xs leading-5 ${noteColor}`}>{data ? stat.note(data) : "\u00a0"}</p>
+    </>
+  );
+
+  return stat.to ? <Link to={stat.to} className={className}>{content}</Link> : <div className={className}>{content}</div>;
+}
+
 export default function AdminDashboard() {
   usePageTitle("ChopBox Admin | Mission Control");
+  const { role } = useOutletContext();
+  const query = useLiveQuery(getAdminDashboardNumbers);
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-8">
-      <section className="relative overflow-hidden rounded-[2.25rem] bg-zinc-950 p-7 text-white shadow-2xl shadow-zinc-950/10 sm:p-10">
-        <div className="absolute right-[-5rem] top-[-7rem] h-64 w-64 rounded-full bg-orange-400/25 blur-3xl" />
-        <div className="absolute bottom-[-7rem] left-[20%] h-72 w-72 rounded-full bg-emerald-300/10 blur-3xl" />
-        <div className="relative max-w-3xl">
-          <p className="text-xs font-black uppercase tracking-[0.24em] text-orange-200">
-            Operational command
-          </p>
-          <h2 className="mt-4 text-4xl font-black tracking-tight sm:text-6xl">
-            Keep the marketplace clean, trusted, and moving.
-          </h2>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-zinc-400">
-            This portal is intentionally narrow: approve identity, protect access,
-            and leave wallet settlement logic to the locked backend.
-          </p>
-        </div>
+    <div className="mx-auto max-w-7xl">
+      <LivePageHeader
+        eyebrow="Right now"
+        title="Dashboard"
+        copy="Live numbers from across ChopBox. They refresh every 30 seconds."
+        query={query}
+      />
+      <LoadError query={query} />
+
+      <section aria-label="Live numbers" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {stats.map((stat) => <StatCard key={stat.key} stat={stat} data={query.data} />)}
       </section>
 
-      <section className="grid gap-4 md:grid-cols-3">
-        {cards.map((card, index) => {
-          const Icon = card.icon;
+      <section aria-label="Workflows" className="mt-8 grid gap-3 sm:gap-4 md:grid-cols-3">
+        {workflows.filter((item) => !item.superAdminOnly || role === "super_admin").map((item) => {
+          const Icon = item.icon;
           return (
             <Link
-              key={card.title}
-              to={card.to}
-              className={[
-                "group rounded-[1.75rem] border border-zinc-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-2xl hover:shadow-zinc-900/10",
-                index === 1 ? "md:translate-y-5" : "",
-              ].join(" ")}
+              key={item.to}
+              to={item.to}
+              className="flex items-center gap-4 rounded-[1.5rem] border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-white"
             >
-              <div className={`grid size-12 place-items-center rounded-2xl ${card.accent} text-white`}>
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950">
                 <Icon className="size-5" />
-              </div>
-              <h3 className="mt-6 text-xl font-black tracking-tight">{card.title}</h3>
-              <p className="mt-3 text-sm leading-6 text-zinc-500">{card.copy}</p>
-              <p className="mt-6 text-sm font-black text-orange-600 transition group-hover:translate-x-1">
-                Open workflow
-              </p>
+              </span>
+              <span>
+                <span className="block font-black tracking-tight">{item.title}</span>
+                <span className="mt-0.5 block text-sm text-zinc-500 dark:text-zinc-400">{item.copy}</span>
+              </span>
             </Link>
           );
         })}

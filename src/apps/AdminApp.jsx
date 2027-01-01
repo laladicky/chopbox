@@ -2,36 +2,43 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import AdminGuard from "@/components/admin/AdminGuard";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { ThemeProvider } from "@/components/theme-provider";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import AdminLogin from "@/pages/admin/AdminLogin";
+import RiderList from "@/pages/admin/RiderList";
 import RiderVerification from "@/pages/admin/RiderVerification";
 import StaffManagement from "@/pages/admin/StaffManagement";
 import VendorApprovals from "@/pages/admin/VendorApprovals";
+import VendorList from "@/pages/admin/VendorList";
 
 export default function AdminApp() {
   return (
-    <BrowserRouter>
-      <Toaster richColors position="top-center" />
-      <Routes>
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/login" element={<Navigate to="/admin/login" replace />} />
+    <ThemeProvider>
+      <BrowserRouter>
+        <Toaster richColors position="top-center" />
+        <Routes>
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/login" element={<Navigate to="/admin/login" replace />} />
 
-        <Route element={<AdminGuard />}>
-          <Route element={<AdminLayout />}>
-            <Route path="/admin/dashboard" element={<AdminDashboard />} />
-            <Route path="/admin/vendors" element={<VendorApprovals />} />
-            <Route path="/admin/riders" element={<RiderVerification />} />
-            <Route path="/admin/staff" element={<StaffManagement />} />
+          <Route element={<AdminGuard />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin/dashboard" element={<AdminDashboard />} />
+              <Route path="/admin/vendor-list" element={<VendorList />} />
+              <Route path="/admin/rider-list" element={<RiderList />} />
+              <Route path="/admin/vendors" element={<VendorApprovals />} />
+              <Route path="/admin/riders" element={<RiderVerification />} />
+              <Route path="/admin/staff" element={<StaffManagement />} />
 
-            <Route path="/dashboard" element={<Navigate to="/admin/dashboard" replace />} />
-            <Route path="/vendors" element={<Navigate to="/admin/vendors" replace />} />
-            <Route path="/riders" element={<Navigate to="/admin/riders" replace />} />
-            <Route path="/staff" element={<Navigate to="/admin/staff" replace />} />
+              <Route path="/dashboard" element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="/vendors" element={<Navigate to="/admin/vendors" replace />} />
+              <Route path="/riders" element={<Navigate to="/admin/riders" replace />} />
+              <Route path="/staff" element={<Navigate to="/admin/staff" replace />} />
+            </Route>
           </Route>
-        </Route>
 
-        <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
-      </Routes>
-    </BrowserRouter>
+          <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }
