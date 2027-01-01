@@ -37,6 +37,29 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
   <title>ChopBox | Never skip a meal again</title>
+  <script>
+    // All portals share this page, so each subdomain points to its own app manifest and icons.
+    (() => {
+      const host = window.location.hostname;
+      const role = ["vendor", "rider", "student", "admin"].find((name) => host.includes(name));
+
+      if (!role) {
+        return;
+      }
+
+      const title = `ChopBox ${role[0].toUpperCase()}${role.slice(1)}`;
+      const addTag = (tagName, attributes) => {
+        document.head.append(Object.assign(document.createElement(tagName), attributes));
+      };
+
+      document.title = title;
+      document.querySelector("link[rel='icon']").href = `/icons/${role}.svg`;
+      document.querySelector("link[rel='apple-touch-icon']").href = `/icons/${role}-apple-180.png`;
+      addTag("link", { rel: "manifest", href: `/manifests/${role}.webmanifest` });
+      addTag("meta", { name: "theme-color", content: "#0a0a0a" });
+      addTag("meta", { name: "apple-mobile-web-app-title", content: title });
+    })();
+  </script>
 </head>
 
 <body>
