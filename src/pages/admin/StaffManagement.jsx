@@ -76,7 +76,7 @@ export default function StaffManagement() {
     try {
       const targetProfileId = await resolveTargetProfileId();
       const { error } = await supabase.rpc("promote_to_admin", {
-        p_target_profile_id: targetProfileId,
+        target_uuid: targetProfileId,
       });
 
       if (error) throw error;
@@ -96,7 +96,7 @@ export default function StaffManagement() {
 
     try {
       const { error } = await supabase.rpc("revoke_admin", {
-        p_target_profile_id: profileId,
+        target_uuid: profileId,
       });
 
       if (error) throw error;
